@@ -39,6 +39,7 @@ class GenerateFlightDestinationAirportRanking implements ShouldQueue
                 DB::raw('sum(flight_time) as total_duration'),
                 DB::raw('sum(distance) as total_distance')
             )
+            ->where('throwback_id', $this->throwback->id)
             ->groupBy('icao')
             ->orderBy('arrivals', 'desc')
             ->get()

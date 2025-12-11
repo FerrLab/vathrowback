@@ -40,6 +40,7 @@ class GenerateFlightPairRanking implements ShouldQueue
                 DB::raw('sum(flight_time) as total_duration'),
                 DB::raw('sum(distance) as total_distance')
             )
+            ->where('throwback_id', $this->throwback->id)
             ->groupBy('departure', 'destination')
             ->orderBy('operations', 'desc')
             ->get()

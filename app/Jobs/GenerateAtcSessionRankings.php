@@ -38,6 +38,7 @@ class GenerateAtcSessionRankings implements ShouldQueue
                 DB::raw('count(id) as sessions'),
                 DB::raw('sum(duration) as total_duration')
             )
+            ->where('throwback_id', $this->throwback->id)
             ->groupBy('callsign')
             ->orderBy('total_duration', 'desc')
             ->get()

@@ -39,6 +39,7 @@ class GenerateAtcSessionData implements ShouldQueue
                 DB::raw('sum(duration) as total_duration'),
                 DB::raw('date(logged_on) as date')
             )
+            ->where('throwback_id', $this->throwback->id)
             ->groupBy('date', 'callsign')
             ->orderBy('date', 'asc')
             ->get()

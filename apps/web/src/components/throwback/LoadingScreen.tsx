@@ -125,8 +125,9 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         </div>
 
         {/* Tips */}
-        <div className="text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '500ms' }}>
+        <div className="text-sm text-muted-foreground animate-fade-in space-y-2" style={{ animationDelay: '500ms' }}>
           <p>💡 Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate</p>
+          <p>🔄 You can close this page and come back later — just enter your CID again to check your status</p>
         </div>
       </div>
     </div>

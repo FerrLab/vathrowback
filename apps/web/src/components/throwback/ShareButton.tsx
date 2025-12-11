@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Share2, Download, Loader2 } from 'lucide-react';
+import { Share2, Download, Loader2, Twitter, Facebook } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

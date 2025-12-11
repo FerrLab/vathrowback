@@ -217,7 +217,7 @@ return [
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
             'maxTime' => 0,
-            'maxJobs' => 5,
+            'maxJobs' => 11,
             'memory' => 512,
             'tries' => 3,
             'timeout' => 480,

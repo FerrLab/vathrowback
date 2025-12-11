@@ -49,7 +49,7 @@ export interface ThrowbackData {
   status: string;
   atc_session_rankings: ATCSessionRanking[];
   flight_aircraft_ranking: FlightAircraftRanking[];
-  flight_departure_ranking: DepartureRanking[];
-  flight_arrival_ranking: ArrivalRanking[];
+  flight_departure_airport_ranking: DepartureRanking[];
+  flight_destination_airport_ranking: ArrivalRanking[];
   flight_pair_ranking: FlightPairRanking[];
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Plane, Radio, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { soundManager } from '@/lib/sounds';
@@ -9,59 +9,166 @@ interface IntroAnimationProps {
   onComplete: () => void;
 }
 
-// Individual plane with fast flight animation
-function FlyingPlane({ 
-  delay, 
-  startX, 
-  startY, 
-  endX, 
-  endY, 
-  size, 
-  rotation, 
-  duration,
-  isFlying,
-  isFading
-}: { 
+interface PlaneConfig {
+  id: number;
   delay: number;
-  startX: string;
-  startY: string;
-  endX: string;
-  endY: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
   size: number;
   rotation: number;
   duration: number;
+  contrailLength: number;
+}
+
+// Individual plane with contrail
+function FlyingPlane({ 
+  config,
+  isFlying,
+  isFading
+}: { 
+  config: PlaneConfig;
   isFlying: boolean;
   isFading: boolean;
 }) {
+  const { delay, startX, startY, endX, endY, size, rotation, duration, contrailLength } = config;
+  
+  // Calculate contrail angle (opposite of flight direction)
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const contrailAngle = Math.atan2(dy, dx) * (180 / Math.PI) + 180;
+  
   return (
     <div 
       className={cn(
         "absolute",
-        isFading && "opacity-0 scale-50 transition-all duration-300"
+        isFading && "opacity-0 transition-opacity duration-500"
       )}
       style={{
-        left: isFlying ? endX : startX,
-        top: isFlying ? endY : startY,
-        transition: isFlying ? `left ${duration}ms cubic-bezier(0.2, 0, 0.3, 1), top ${duration}ms cubic-bezier(0.2, 0, 0.3, 1)` : 'none',
+        left: isFlying ? `${endX}%` : `${startX}%`,
+        top: isFlying ? `${endY}%` : `${startY}%`,
+        transition: isFlying 
+          ? `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1), top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1)` 
+          : 'none',
         transitionDelay: `${delay}ms`,
       }}
     >
+      {/* Contrail */}
+      <div 
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: `${contrailLength}px`,
+          height: '3px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 30%, rgba(255,255,255,0.3) 70%, transparent 100%)',
+          transform: `rotate(${contrailAngle}deg)`,
+          transformOrigin: '0 50%',
+          filter: 'blur(1px)',
+          opacity: isFlying ? 1 : 0,
+          transition: `opacity ${duration * 0.3}ms ease-out`,
+          transitionDelay: `${delay + 100}ms`,
+        }}
+      />
+      {/* Secondary contrail for depth */}
+      <div 
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          marginTop: '-4px',
+          width: `${contrailLength * 0.7}px`,
+          height: '2px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
+          transform: `rotate(${contrailAngle}deg)`,
+          transformOrigin: '0 50%',
+          filter: 'blur(2px)',
+          opacity: isFlying ? 0.7 : 0,
+          transition: `opacity ${duration * 0.3}ms ease-out`,
+          transitionDelay: `${delay + 150}ms`,
+        }}
+      />
+      <div 
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          marginTop: '4px',
+          width: `${contrailLength * 0.7}px`,
+          height: '2px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
+          transform: `rotate(${contrailAngle}deg)`,
+          transformOrigin: '0 50%',
+          filter: 'blur(2px)',
+          opacity: isFlying ? 0.7 : 0,
+          transition: `opacity ${duration * 0.3}ms ease-out`,
+          transitionDelay: `${delay + 150}ms`,
+        }}
+      />
+      {/* Plane */}
       <Plane 
-        className="text-primary"
+        className="text-primary relative"
         style={{ 
           width: size, 
           height: size,
-          transform: `rotate(${rotation}deg)`,
-          filter: 'drop-shadow(0 0 12px hsl(195 100% 50% / 0.6))'
+          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+          filter: 'drop-shadow(0 0 8px hsl(195 100% 50% / 0.5))'
         }} 
       />
     </div>
   );
 }
 
+// Generate quasi-random plane configurations
+function generatePlanes(): PlaneConfig[] {
+  const planes: PlaneConfig[] = [];
+  
+  // Define entry zones: top, bottom, left, right
+  const entries = [
+    { minX: -15, maxX: -5, minY: 10, maxY: 90, targetMinX: 15, targetMaxX: 35, targetMinY: 20, targetMaxY: 80, rotBase: 0 },   // Left entry
+    { minX: 105, maxX: 115, minY: 10, maxY: 90, targetMinX: 65, targetMaxX: 85, targetMinY: 20, targetMaxY: 80, rotBase: 180 }, // Right entry
+    { minX: 10, maxX: 90, minY: -15, maxY: -5, targetMinX: 20, targetMaxX: 80, targetMinY: 15, targetMaxY: 35, rotBase: 90 },   // Top entry
+    { minX: 10, maxX: 90, minY: 105, maxY: 115, targetMinX: 20, targetMaxX: 80, targetMinY: 65, targetMaxY: 85, rotBase: -90 }, // Bottom entry
+  ];
+  
+  const rand = (min: number, max: number) => min + Math.random() * (max - min);
+  
+  for (let i = 0; i < 10; i++) {
+    const entry = entries[i % 4];
+    const startX = rand(entry.minX, entry.maxX);
+    const startY = rand(entry.minY, entry.maxY);
+    const endX = rand(entry.targetMinX, entry.targetMaxX);
+    const endY = rand(entry.targetMinY, entry.targetMaxY);
+    
+    // Calculate actual rotation based on flight direction
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const rotation = Math.atan2(dy, dx) * (180 / Math.PI) - 45; // -45 because plane icon points top-right
+    
+    planes.push({
+      id: i,
+      delay: rand(0, 400),
+      startX,
+      startY,
+      endX,
+      endY,
+      size: rand(32, 52),
+      rotation,
+      duration: rand(2000, 3500), // Slower: 2-3.5 seconds
+      contrailLength: rand(80, 150),
+    });
+  }
+  
+  return planes;
+}
+
 export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   const [phase, setPhase] = useState<'init' | 'planes' | 'converge' | 'tower' | 'reveal'>('init');
   const [canProceed, setCanProceed] = useState(false);
+  
+  // Generate planes once on mount
+  const planes = useMemo(() => generatePlanes(), []);
 
   useEffect(() => {
     soundManager.playEpicIntro();
@@ -70,10 +177,10 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   useEffect(() => {
     const timers = [
       setTimeout(() => setPhase('planes'), 100),
-      setTimeout(() => setPhase('converge'), 1200), // Fast! Only ~1 second of flight
-      setTimeout(() => setPhase('tower'), 1800),
-      setTimeout(() => setPhase('reveal'), 3300),
-      setTimeout(() => setCanProceed(true), 4300),
+      setTimeout(() => setPhase('converge'), 3000), // Longer flight time
+      setTimeout(() => setPhase('tower'), 3800),
+      setTimeout(() => setPhase('reveal'), 5300),
+      setTimeout(() => setCanProceed(true), 6300),
     ];
 
     return () => timers.forEach(clearTimeout);
@@ -83,18 +190,6 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     soundManager.playClick();
     onComplete();
   };
-
-  // Fast flight paths - planes zoom across screen
-  const planes = [
-    { delay: 0, startX: '-15%', startY: '10%', endX: '25%', endY: '30%', size: 56, rotation: 35, duration: 800 },
-    { delay: 50, startX: '115%', startY: '5%', endX: '70%', endY: '25%', size: 48, rotation: 210, duration: 750 },
-    { delay: 100, startX: '-15%', startY: '80%', endX: '30%', endY: '60%', size: 44, rotation: -25, duration: 850 },
-    { delay: 30, startX: '115%', startY: '85%', endX: '65%', endY: '65%', size: 52, rotation: 200, duration: 780 },
-    { delay: 80, startX: '40%', startY: '-15%', endX: '45%', endY: '20%', size: 40, rotation: 120, duration: 700 },
-    { delay: 120, startX: '60%', startY: '115%', endX: '55%', endY: '75%', size: 46, rotation: -70, duration: 820 },
-    { delay: 60, startX: '-15%', startY: '45%', endX: '18%', endY: '48%', size: 38, rotation: 5, duration: 760 },
-    { delay: 90, startX: '115%', startY: '50%', endX: '78%', endY: '45%', size: 42, rotation: 185, duration: 790 },
-  ];
 
   const isFlying = phase === 'planes' || phase === 'converge';
   const isFading = phase === 'converge';
@@ -109,13 +204,13 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-primary/15 rounded-full animate-ping" style={{ animationDuration: '2s', animationDelay: '1s' }} />
       </div>
 
-      {/* Flying planes */}
+      {/* Flying planes with contrails */}
       {(phase === 'planes' || phase === 'converge') && (
         <>
-          {planes.map((plane, i) => (
+          {planes.map((plane) => (
             <FlyingPlane 
-              key={i} 
-              {...plane} 
+              key={plane.id} 
+              config={plane}
               isFlying={isFlying}
               isFading={isFading}
             />

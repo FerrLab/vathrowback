@@ -49,6 +49,7 @@ export const pt: Translations = {
     sessions: "sessões",
     thanks: "Obrigado por fazer parte da VATSIM em 2025!",
     seeYou: "Nos vemos nos céus no próximo ano",
+    flightHoursDisclaimer: "As horas de voo refletem apenas o tempo efetivo em voo. O tempo no solo não está incluído.",
   },
   
   // AircraftSlide

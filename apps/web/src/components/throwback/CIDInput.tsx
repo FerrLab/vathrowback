@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { Plane, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+interface CIDInputProps {
+  onSubmit: (cid: string) => void;
+  isLoading: boolean;
+  error: string | null;
+}
+
+export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
+  const [cid, setCid] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cid.trim() && cid.length <= 7) {
+      onSubmit(cid.trim());
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Background effects */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(var(--primary)/0.15)_0%,_transparent_50%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_hsl(var(--accent)/0.1)_0%,_transparent_50%)] pointer-events-none" />
+      
+      {/* Floating plane animation */}
+      <div className="absolute top-20 left-1/4 animate-float opacity-20">
+        <Plane className="w-16 h-16 text-primary transform -rotate-12" />
+      </div>
+      <div className="absolute bottom-32 right-1/4 animate-float opacity-20" style={{ animationDelay: '2s' }}>
+        <Plane className="w-12 h-12 text-accent transform rotate-12" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-md space-y-8 text-center">
+        {/* Logo / Header */}
+        <div className="space-y-4 animate-fade-in">
+          <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-glow">
+            <Plane className="w-10 h-10 text-primary-foreground transform -rotate-45" />
+          </div>
+          <h1 className="text-4xl md:text-5xl font-bold">
+            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+              VATSIM
+            </span>
+            <br />
+            <span className="text-foreground">Throwback</span>
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            Your year in virtual skies, wrapped up beautifully
+          </p>
+        </div>
+
+        {/* Input Form */}
+        <form onSubmit={handleSubmit} className="space-y-4 animate-fade-in" style={{ animationDelay: '200ms' }}>
+          <div className="space-y-2">
+            <Input
+              type="text"
+              placeholder="Enter your VATSIM CID"
+              value={cid}
+              onChange={(e) => setCid(e.target.value.replace(/\D/g, '').slice(0, 7))}
+              className="h-14 text-center text-xl font-mono bg-card/50 border-border/50 focus:border-primary focus:ring-primary/20"
+              disabled={isLoading}
+            />
+            <p className="text-sm text-muted-foreground">
+              Your VATSIM Certificate ID (up to 7 digits)
+            </p>
+          </div>
+
+          {error && (
+            <p className="text-destructive text-sm animate-fade-in">{error}</p>
+          )}
+
+          <Button 
+            type="submit" 
+            disabled={!cid.trim() || isLoading}
+            className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground shadow-glow transition-all duration-300 hover:shadow-[0_0_40px_hsl(var(--primary)/0.5)]"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Loading your data...
+              </>
+            ) : (
+              'View My Throwback'
+            )}
+          </Button>
+        </form>
+
+        {/* Footer */}
+        <p className="text-xs text-muted-foreground animate-fade-in" style={{ animationDelay: '400ms' }}>
+          Data provided by VATSIM Throwback API
+        </p>
+      </div>
+    </div>
+  );
+}

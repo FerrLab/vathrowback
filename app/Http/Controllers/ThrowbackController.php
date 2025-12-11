@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enum\Throwback\Status;
 use App\Jobs\AssembleThrowback;
 use App\Models\Throwback;
 use App\Services\StatsimService;
@@ -16,6 +17,12 @@ class ThrowbackController extends Controller
 {
     public function get(string $cid)
     {
+        if (!is_numeric($cid)) {
+            return response()->json([
+                'message' => 'CID must be numeric.'
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        
         $throwback = Throwback::with([
             'atcSessionRankings',
             'atcSessionData',
@@ -34,9 +41,21 @@ class ThrowbackController extends Controller
         return new JsonResponse($throwback);
     }
 
+    public function getQueue()
+    {
+        $queue = Throwback::where('status', Status::QUEUED)->orderBy('created_at', 'asc')->get();
+        return new JsonResponse($queue);
+    }
+
     public function create(string $cid, Request $request): JsonResponse
     {
         try {
+            if (!is_numeric($cid)) {
+                return response()->json([
+                    'message' => 'CID must be numeric.'
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             if (Throwback::where('cid', $cid)->exists()) {
                 return response()->json([
                     'message' => 'Throwback already exists.'

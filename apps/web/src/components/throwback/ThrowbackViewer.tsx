@@ -41,7 +41,7 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
   const slides = [
     <ControllerSlide key="controller" data={data.atc_session_rankings || []} />,
     <AircraftSlide key="aircraft" data={data.flight_aircraft_ranking || []} />,
-    <AirportsSlide key="airports" departures={data.flight_departure_ranking || []} arrivals={data.flight_arrival_ranking || []} />,
+    <AirportsSlide key="airports" departures={data.flight_departure_airport_ranking || []} arrivals={data.flight_destination_airport_ranking || []} />,
     <RoutesSlide key="routes" data={data.flight_pair_ranking || []} />
   ];
 

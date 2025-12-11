@@ -4,30 +4,42 @@ import { ControllerSlide } from './ControllerSlide';
 import { AircraftSlide } from './AircraftSlide';
 import { AirportsSlide } from './AirportsSlide';
 import { RoutesSlide } from './RoutesSlide';
+import { SummarySlide } from './SummarySlide';
+import { IntroAnimation } from './IntroAnimation';
 import { SlideNavigation } from './SlideNavigation';
 import { ShareButton } from './ShareButton';
 import { soundManager } from '@/lib/sounds';
+import { useSwipeGesture } from '@/hooks/useSwipeGesture';
 import { cn } from '@/lib/utils';
 
 interface ThrowbackViewerProps {
   data: ThrowbackData;
 }
 
+const SLIDE_AMBIENT_MAP = ['atc', 'aircraft', 'airport', 'route', 'summary'] as const;
+
 export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
-  const totalSlides = 4;
+  const totalSlides = 5;
   const previousSlideRef = useRef(0);
 
-  // Play intro animation and sound on mount
-  useEffect(() => {
-    soundManager.playSuccess();
-    const timer = setTimeout(() => {
-      setShowIntro(false);
-    }, 1500);
-    return () => clearTimeout(timer);
+  // Handle intro animation complete
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+    soundManager.startAmbient(SLIDE_AMBIENT_MAP[0]);
   }, []);
+
+  // Update ambient sound when slide changes
+  useEffect(() => {
+    if (!showIntro) {
+      soundManager.startAmbient(SLIDE_AMBIENT_MAP[currentSlide]);
+    }
+    return () => {
+      soundManager.stopAmbient();
+    };
+  }, [currentSlide, showIntro]);
 
   const changeSlide = useCallback((newSlide: number) => {
     if (isAnimating || newSlide === currentSlide) return;
@@ -69,25 +81,23 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handlePrevious, handleNext]);
 
+  // Swipe navigation for mobile
+  useSwipeGesture({
+    onSwipeLeft: handleNext,
+    onSwipeRight: handlePrevious,
+    threshold: 50,
+  });
+
   const slides = [
     <ControllerSlide key="controller" data={data.atc_session_rankings || []} />,
     <AircraftSlide key="aircraft" data={data.flight_aircraft_ranking || []} />,
     <AirportsSlide key="airports" departures={data.flight_departure_airport_ranking || []} arrivals={data.flight_destination_airport_ranking || []} />,
-    <RoutesSlide key="routes" data={data.flight_pair_ranking || []} />
+    <RoutesSlide key="routes" data={data.flight_pair_ranking || []} />,
+    <SummarySlide key="summary" data={data} />
   ];
 
   if (showIntro) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center animate-scale-in">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-glow animate-glow-pulse">
-            <span className="text-4xl">✈️</span>
-          </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Your VATSIM Throwback</h1>
-          <p className="text-muted-foreground">CID: {data.cid}</p>
-        </div>
-      </div>
-    );
+    return <IntroAnimation cid={data.cid} onComplete={handleIntroComplete} />;
   }
 
   return (

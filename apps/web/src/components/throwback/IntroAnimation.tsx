@@ -79,16 +79,6 @@ function FlyingPlane({
           filter: 'drop-shadow(0 0 8px hsl(195 100% 50% / 0.5))'
         }} 
       />
-      {/* Plane - always facing north */}
-      <Plane 
-        className="text-primary relative"
-        style={{ 
-          width: size, 
-          height: size,
-          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-          filter: 'drop-shadow(0 0 8px hsl(195 100% 50% / 0.5))'
-        }} 
-      />
     </div>
   );
 }

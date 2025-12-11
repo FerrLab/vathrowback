@@ -32,7 +32,7 @@ class ThrowbackController extends Controller
 
             if(Throwback::where('cid', $cid)->exists()) {
                 return response()->json([
-                    'error'=> 'Throwback already exists.'
+                    'message'=> 'Throwback already exists.'
                 ], Response::HTTP_CONFLICT);
             }
 
@@ -41,7 +41,7 @@ class ThrowbackController extends Controller
 
             return response()->json($throwback, Response::HTTP_CREATED);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 }

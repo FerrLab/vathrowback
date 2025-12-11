@@ -5,6 +5,7 @@ import { AircraftSlide } from './AircraftSlide';
 import { AirportsSlide } from './AirportsSlide';
 import { RoutesSlide } from './RoutesSlide';
 import { SlideNavigation } from './SlideNavigation';
+import { ShareButton } from './ShareButton';
 import { cn } from '@/lib/utils';
 
 interface ThrowbackViewerProps {
@@ -47,6 +48,11 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
+      {/* Share button */}
+      <div className="absolute top-4 right-4 z-20">
+        <ShareButton data={data} />
+      </div>
+
       {/* Slides */}
       <div 
         className="flex transition-transform duration-500 ease-out"

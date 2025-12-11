@@ -42,12 +42,9 @@ class StatsimService
 
     public function get(string $url, array $params)
     {
-        return Http::get(
+        return Http::timeout(90)->get(
             $this->apiUrl . $url,
-            $params,
-            [
-                'timeout' => 60
-            ]
+            $params
         )->json();
     }
 }

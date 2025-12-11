@@ -31,12 +31,16 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
     soundManager.startAmbient(SLIDE_AMBIENT_MAP[0]);
   }, []);
 
-  // Update ambient sound when slide changes
+  // Update ambient sound when slide changes - keep lofi music playing throughout
   useEffect(() => {
     if (!showIntro) {
+      // Start lofi music on first slide and keep it playing
+      soundManager.startLofiMusic();
+      // Also play slide-specific ambient
       soundManager.startAmbient(SLIDE_AMBIENT_MAP[currentSlide]);
     }
     return () => {
+      // Only stop ambient on unmount, not lofi
       soundManager.stopAmbient();
     };
   }, [currentSlide, showIntro]);

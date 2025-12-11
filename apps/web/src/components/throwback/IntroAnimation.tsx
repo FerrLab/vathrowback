@@ -69,54 +69,15 @@ function FlyingPlane({
           : `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms, top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms`,
       }}
     >
-      {/* Contrail - centered behind plane, points down since planes fly up */}
-      <div 
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: '50%',
-          width: `${contrailLength}px`,
-          height: '3px',
-          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 30%, rgba(255,255,255,0.3) 70%, transparent 100%)',
-          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
-          transformOrigin: '50% 50%',
-          filter: 'blur(1px)',
-          opacity: animate ? 1 : 0,
-          transition: `opacity 300ms ease-out ${delay + 200}ms`,
-        }}
-      />
-      {/* Secondary contrails for depth */}
-      <div 
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: '50%',
-          marginLeft: '-3px',
-          width: `${contrailLength * 0.7}px`,
-          height: '2px',
-          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
-          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
-          transformOrigin: '50% 50%',
-          filter: 'blur(2px)',
-          opacity: animate ? 0.7 : 0,
-          transition: `opacity 300ms ease-out ${delay + 250}ms`,
-        }}
-      />
-      <div 
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: '50%',
-          marginLeft: '3px',
-          width: `${contrailLength * 0.7}px`,
-          height: '2px',
-          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
-          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
-          transformOrigin: '50% 50%',
-          filter: 'blur(2px)',
-          opacity: animate ? 0.7 : 0,
-          transition: `opacity 300ms ease-out ${delay + 250}ms`,
-        }}
+      {/* Plane - always facing north */}
+      <Plane 
+        className="text-primary relative"
+        style={{ 
+          width: size, 
+          height: size,
+          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+          filter: 'drop-shadow(0 0 8px hsl(195 100% 50% / 0.5))'
+        }} 
       />
       {/* Plane - always facing north */}
       <Plane 

@@ -190,7 +190,7 @@ const Index = () => {
           className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-sm border border-border/50 hover:bg-card"
         >
           <ArrowLeft className="w-4 h-4" />
-          Cancel
+          Back
         </Button>
         <LoadingScreen status={loadingStatus} queueStatus={queueStatus} />
       </div>

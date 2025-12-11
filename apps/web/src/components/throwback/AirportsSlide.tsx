@@ -45,12 +45,15 @@ function AirportItem({
   );
 }
 
-export function AirportsSlide({ departures, arrivals }: AirportsSlideProps) {
-  const topDepartures = departures.slice(0, 5);
-  const topArrivals = arrivals.slice(0, 5);
-  const totalDepartures = departures.reduce((sum, d) => sum + d.departures, 0);
-  const totalArrivals = arrivals.reduce((sum, a) => sum + a.arrivals, 0);
-  const uniqueAirports = new Set([...departures.map(d => d.icao), ...arrivals.map(a => a.icao)]).size;
+export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideProps) {
+  const safeDepartures = departures || [];
+  const safeArrivals = arrivals || [];
+  
+  const topDepartures = safeDepartures.slice(0, 5);
+  const topArrivals = safeArrivals.slice(0, 5);
+  const totalDepartures = safeDepartures.reduce((sum, d) => sum + d.departures, 0);
+  const totalArrivals = safeArrivals.reduce((sum, a) => sum + a.arrivals, 0);
+  const uniqueAirports = new Set([...safeDepartures.map(d => d.icao), ...safeArrivals.map(a => a.icao)]).size;
 
   return (
     <SlideContainer

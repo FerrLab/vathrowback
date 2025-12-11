@@ -8,15 +8,16 @@ interface AircraftSlideProps {
   data: FlightAircraftRanking[];
 }
 
-export function AircraftSlide({ data }: AircraftSlideProps) {
-  const topAircraft = data.slice(0, 5);
-  const totalFlights = data.reduce((sum, a) => sum + a.operations, 0);
-  const totalHours = Math.round(data.reduce((sum, a) => sum + a.total_duration, 0) / 3600);
+export function AircraftSlide({ data = [] }: AircraftSlideProps) {
+  const safeData = data || [];
+  const topAircraft = safeData.slice(0, 5);
+  const totalFlights = safeData.reduce((sum, a) => sum + a.operations, 0);
+  const totalHours = Math.round(safeData.reduce((sum, a) => sum + a.total_duration, 0) / 3600);
 
   return (
     <SlideContainer
       title="Your Fleet"
-      subtitle={`${totalFlights} flights, ${totalHours} hours in the air across ${data.length} aircraft types`}
+      subtitle={`${totalFlights} flights, ${totalHours} hours in the air across ${safeData.length} aircraft types`}
       icon={<Plane className="w-8 h-8 text-primary" />}
     >
       <div className="space-y-4">
@@ -37,7 +38,7 @@ export function AircraftSlide({ data }: AircraftSlideProps) {
         <h3 className="text-lg font-semibold text-foreground mb-4">Fleet Breakdown</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {['Heavy', 'Medium', 'Business', 'General', 'Helicopter', 'Other'].map((category) => {
-            const count = data.filter(a => getAircraftCategory(a.icao) === category)
+            const count = safeData.filter(a => getAircraftCategory(a.icao) === category)
               .reduce((sum, a) => sum + a.operations, 0);
             if (count === 0) return null;
             return (

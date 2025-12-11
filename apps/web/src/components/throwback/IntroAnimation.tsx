@@ -89,12 +89,13 @@ function generatePlanes(): PlaneConfig[] {
   const rand = (min: number, max: number) => min + Math.random() * (max - min);
   
   for (let i = 0; i < 12; i++) {
-    // All planes start from bottom, spread widely across the width
-    const startX = rand(5, 95);
+    // Spread planes evenly between left and right sides
+    const isLeftSide = i % 2 === 0;
+    const startX = isLeftSide ? rand(5, 45) : rand(55, 95);
     const startY = rand(105, 130); // Below screen
     
-    // Fly to widely distributed random positions on screen
-    const endX = rand(5, 95);
+    // Fly to positions spread across the screen
+    const endX = isLeftSide ? rand(10, 45) : rand(55, 90);
     const endY = rand(15, 85);
     
     planes.push({
@@ -203,7 +204,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
                 Your VATSIM Throwback
               </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground mb-2">2024 Year in Review</p>
+              <p className="text-xl md:text-2xl text-muted-foreground mb-2">2025 Year in Review</p>
               <p className="text-lg text-primary font-mono mb-8">CID: {cid}</p>
               
               {canProceed && (

@@ -139,7 +139,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               }}>
                 Your Year in Review
               </h1>
-              <p style={{ fontSize: '14px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2024</p>
+              <p style={{ fontSize: '14px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2025</p>
             </div>
 
             {/* Main Stats Grid */}
@@ -275,7 +275,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
             {/* Footer */}
             <div style={{ marginTop: 'auto', textAlign: 'center' }}>
               <p style={{ fontSize: '13px', color: '#94A3B8', margin: '0 0 4px 0' }}>
-                Thanks for being part of <span style={{ color: '#00B4FF', fontWeight: 600 }}>VATSIM</span> in 2024!
+                Thanks for being part of <span style={{ color: '#00B4FF', fontWeight: 600 }}>VATSIM</span> in 2025!
               </p>
               <p style={{ fontSize: '11px', color: '#64748B', margin: 0 }}>vathrowback.ferrlab.com</p>
             </div>

@@ -104,7 +104,7 @@ class ThrowbackService
 
     public function dispatchGenerateJobs(Throwback $throwback, array $jobs): Batch
     {
-        $batch = Bus::batch($jobs)->onQueue('statsim')
+        $batch = Bus::batch($jobs)
             //->before()
             //->progress()
             ->then(function (Batch $batch) use ($throwback, $jobs) {

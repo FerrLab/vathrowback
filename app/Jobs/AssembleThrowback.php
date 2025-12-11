@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enum\Throwback\Status;
 use App\Models\Throwback;
 use App\Services\ThrowbackService;
 use Carbon\Carbon;
@@ -27,10 +28,17 @@ class AssembleThrowback implements ShouldQueue
      */
     public function handle(ThrowbackService $throwbackService): void
     {
+        $this->throwback->update(['status' => Status::QUEUED]);
+
         $throwbackService->generateAndDispatchThrowbackAssemblyJobs(
             $this->throwback,
             Carbon::now()->startofYear(),
             Carbon::now()->endOfYear()
         );
+    }
+
+    public function failed(): void
+    {
+        $this->throwback->delete();
     }
 }

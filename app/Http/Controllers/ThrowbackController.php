@@ -9,15 +9,23 @@ use App\Services\ThrowbackService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class ThrowbackController extends Controller
 {
     public function get(string $cid)
     {
-        $throwback = Throwback::where('cid', $cid)->first();
+        $throwback = Throwback::with([
+            'atcSessionRankings',
+            'atcSessionData',
+            'flightAircraftRanking',
+            'flightDepartureAirportRanking',
+            'flightDestinationAirportRanking',
+            'flightPairRanking'
+        ])->where('cid', $cid)->first();
 
-        if(!$throwback) {
+        if (!$throwback) {
             return response()->json([
                 'message' => 'Throwback not found.'
             ], 404);
@@ -29,10 +37,9 @@ class ThrowbackController extends Controller
     public function create(string $cid, Request $request): JsonResponse
     {
         try {
-
-            if(Throwback::where('cid', $cid)->exists()) {
+            if (Throwback::where('cid', $cid)->exists()) {
                 return response()->json([
-                    'message'=> 'Throwback already exists.'
+                    'message' => 'Throwback already exists.'
                 ], Response::HTTP_CONFLICT);
             }
 

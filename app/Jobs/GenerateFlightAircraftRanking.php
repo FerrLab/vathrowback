@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Enum\Throwback\Status;
+use App\Models\Throwback;
+use Illuminate\Bus\Batchable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
+
+class GenerateFlightAircraftRanking implements ShouldQueue
+{
+    use Batchable, Queueable;
+
+    public $throwback;
+
+    /**
+     * Create a new job instance.
+     */
+    public function __construct(Throwback $throwback)
+    {
+        $this->throwback = $throwback;
+    }
+
+    /**
+     * Execute the job.
+     */
+    public function handle(): void
+    {
+        $this->throwback->update(['status' => Status::BUILDING]);
+
+        $this->throwback->flightAircraftRanking()->delete();
+
+        $data = DB::table('flights')
+            ->select(
+                DB::raw('aircraft as icao'),
+                DB::raw('count(id) as operations'),
+                DB::raw('sum(flight_time) as total_duration'),
+                DB::raw('sum(distance) as total_distance')
+            )
+            ->groupBy('aircraft')
+            ->orderBy('operations', 'desc')
+            ->get()
+            ->map(function ($item) {
+                return (array)$item;
+            })
+            ->toArray();
+
+
+        $this->throwback->flightAircraftRanking()->createMany($data);
+    }
+}

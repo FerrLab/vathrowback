@@ -37,6 +37,7 @@ class RunFetchTask implements ShouldQueue
     public function handle(): void
     {
         $this->fetchTask->update(['status' => Status::STARTED]);
+        $this->fetchTask->throwback->update(['status' => \App\Enum\Throwback\Status::FETCHING]);
 
         switch ($this->fetchTask->type) {
             case Type::FLIGHTS:

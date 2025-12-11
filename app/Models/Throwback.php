@@ -44,4 +44,36 @@ class Throwback extends Model
         );
     }
 
+
+    public function atcSessionRankings(): HasMany
+    {
+        return $this->hasMany(AtcSessionRanking::class);
+    }
+
+    public function atcSessionData(): HasMany
+    {
+        return $this->hasMany(AtcSessionData::class);
+    }
+
+
+    public function flightDepartureAirportRanking(): HasMany
+    {
+        return $this->hasMany(FlightDepartureAirportRanking::class);
+    }
+
+    public function flightDestinationAirportRanking(): HasMany
+    {
+        return $this->hasMany(FlightDestinationAirportRanking::class);
+    }
+
+    public function flightPairRanking(): HasMany
+    {
+        return $this->hasMany(FlightPairRanking::class);
+    }
+
+    public function flightAircraftRanking(): HasMany
+    {
+        return $this->hasMany(FlightAircraftRanking::class);
+    }
+
 }

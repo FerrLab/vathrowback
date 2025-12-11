@@ -6,6 +6,13 @@ use App\Enum\FetchTask\Type;
 use App\Enum\Throwback\Status;
 use App\Jobs\AssembleThrowback;
 use App\Jobs\FetchFlightAtc;
+use App\Jobs\GenerateAtcSessionData;
+use App\Jobs\GenerateAtcSessionRankings;
+use App\Jobs\GenerateFlightAircraftRanking;
+use App\Jobs\GenerateFlightDepartureAirportRanking;
+use App\Jobs\GenerateFlightDestinationAirportRanking;
+use App\Jobs\GenerateFlightPairRanking;
+use App\Jobs\ReleaseThrowback;
 use App\Jobs\RunFetchTask;
 use App\Models\FetchTask;
 use App\Models\Throwback;
@@ -41,7 +48,7 @@ class ThrowbackService
             $intervals = $this->breakdownInterval($start, $end);
         }
 
-        $jobs = [];
+        $fetchJobs = [];
 
         foreach ($intervals as $interval) {
             $fetchTaskFlight = $throwback->fetchTasks()->create([
@@ -58,17 +65,30 @@ class ThrowbackService
                 'status' => \App\Enum\FetchTask\Status::CREATED
             ]);
 
-            $jobs[] = new RunFetchTask($fetchTaskFlight);
-            $jobs[] = new RunFetchTask($fetchTaskAtc);
+            $fetchJobs[] = new RunFetchTask($fetchTaskFlight);
+            $fetchJobs[] = new RunFetchTask($fetchTaskAtc);
         }
 
-        $batch = Bus::batch(
-            $jobs
-        )
-            ->onQueue('statsim')
+        $generateJobs = [
+            new GenerateAtcSessionData($throwback),
+            new GenerateAtcSessionRankings($throwback),
+            new GenerateFlightAircraftRanking($throwback),
+            new GenerateFlightDepartureAirportRanking($throwback),
+            new GenerateFlightDestinationAirportRanking($throwback),
+            new GenerateFlightPairRanking($throwback),
+        ];
+
+        $this->dispatchJobsInSequence($throwback, $fetchJobs, $generateJobs);
+    }
+
+    public function dispatchJobsInSequence(Throwback $throwback, array $fetchJobs, array $generateJobs): Batch
+    {
+        $batch = Bus::batch($fetchJobs)->onQueue('statsim')
             //->before()
             //->progress()
-            //->then()
+            ->then(function (Batch $batch) use ($throwback, $generateJobs) {
+                $this->dispatchGenerateJobs($throwback, $generateJobs);
+            })
             ->catch(function (Batch $batch, \Throwable $exception) use ($throwback) {
                 $throwback->delete();
             })
@@ -78,6 +98,29 @@ class ThrowbackService
         $throwback->update([
             'job_batch_id' => $batch->id
         ]);
+
+        return $batch;
+    }
+
+    public function dispatchGenerateJobs(Throwback $throwback, array $jobs): Batch
+    {
+        $batch = Bus::batch($jobs)->onQueue('statsim')
+            //->before()
+            //->progress()
+            ->then(function (Batch $batch) use ($throwback, $jobs) {
+                ReleaseThrowback::dispatch($throwback);
+            })
+            ->catch(function (Batch $batch, \Throwable $exception) use ($throwback) {
+                $throwback->delete();
+            })
+            //->finally()
+            ->dispatch();
+
+        $throwback->update([
+            'job_batch_id' => $batch->id
+        ]);
+
+        return $batch;
     }
 
     public function breakdownInterval(Carbon $start, Carbon $end)

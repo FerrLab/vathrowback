@@ -21,6 +21,12 @@ class RunFetchTask implements ShouldQueue
     public StatsimService $statsimService;
 
     public $timeout = 120;
+    public $tries = 5;
+
+    public function backoff(): array
+    {
+        return [1, 5, 10, 30, 60];
+    }
 
     /**
      * Create a new job instance.

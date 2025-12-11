@@ -26,32 +26,50 @@ interface PlaneConfig {
 function FlyingPlane({ 
   config,
   animate,
+  isMerging,
   isFading
 }: { 
   config: PlaneConfig;
   animate: boolean;
+  isMerging: boolean;
   isFading: boolean;
 }) {
   const { delay, startX, startY, endX, endY, size, rotation, duration, contrailLength } = config;
   
-  // Calculate contrail angle (opposite of flight direction)
-  const dx = endX - startX;
-  const dy = endY - startY;
-  const contrailAngle = Math.atan2(dy, dx) * (180 / Math.PI) + 180;
+  // Center position for merging
+  const centerX = 50;
+  const centerY = 50;
+  
+  // Determine current target position
+  let targetX = startX;
+  let targetY = startY;
+  
+  if (animate && !isMerging) {
+    targetX = endX;
+    targetY = endY;
+  } else if (isMerging) {
+    targetX = centerX;
+    targetY = centerY;
+  }
+  
+  // Contrail always points down (south) since planes fly north
+  const contrailAngle = 90; // Points down
   
   return (
     <div 
       className={cn(
-        "absolute pointer-events-none",
-        isFading && "opacity-0 transition-opacity duration-500"
+        "absolute pointer-events-none transition-opacity duration-300",
+        isFading && "opacity-0"
       )}
       style={{
-        left: `${animate ? endX : startX}%`,
-        top: `${animate ? endY : startY}%`,
-        transition: `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms, top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms`,
+        left: `${targetX}%`,
+        top: `${targetY}%`,
+        transition: isMerging 
+          ? `left 1000ms cubic-bezier(0.4, 0, 0.2, 1), top 1000ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms ease-out`
+          : `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms, top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms`,
       }}
     >
-      {/* Contrail */}
+      {/* Contrail - points down since planes fly up */}
       <div 
         style={{
           position: 'absolute',
@@ -100,7 +118,7 @@ function FlyingPlane({
           transition: `opacity 300ms ease-out ${delay + 250}ms`,
         }}
       />
-      {/* Plane */}
+      {/* Plane - always facing north */}
       <Plane 
         className="text-primary relative"
         style={{ 
@@ -114,43 +132,31 @@ function FlyingPlane({
   );
 }
 
-// Generate quasi-random plane configurations
+// Generate quasi-random plane configurations - all flying north from bottom
 function generatePlanes(): PlaneConfig[] {
   const planes: PlaneConfig[] = [];
-  
-  // Define entry zones: left, right, top, bottom
-  const entries = [
-    { minX: -20, maxX: -10, minY: 10, maxY: 90, targetMinX: 20, targetMaxX: 40, targetMinY: 20, targetMaxY: 80 },  // Left entry
-    { minX: 110, maxX: 120, minY: 10, maxY: 90, targetMinX: 60, targetMaxX: 80, targetMinY: 20, targetMaxY: 80 }, // Right entry
-    { minX: 10, maxX: 90, minY: -20, maxY: -10, targetMinX: 20, targetMaxX: 80, targetMinY: 20, targetMaxY: 40 }, // Top entry
-    { minX: 10, maxX: 90, minY: 110, maxY: 120, targetMinX: 20, targetMaxX: 80, targetMinY: 60, targetMaxY: 80 }, // Bottom entry
-  ];
-  
   const rand = (min: number, max: number) => min + Math.random() * (max - min);
   
   for (let i = 0; i < 10; i++) {
-    const entry = entries[i % 4];
-    const startX = rand(entry.minX, entry.maxX);
-    const startY = rand(entry.minY, entry.maxY);
-    const endX = rand(entry.targetMinX, entry.targetMaxX);
-    const endY = rand(entry.targetMinY, entry.targetMaxY);
+    // All planes start from bottom, spread across the width
+    const startX = rand(10, 90);
+    const startY = rand(105, 120); // Below screen
     
-    // Calculate actual rotation based on flight direction
-    const dx = endX - startX;
-    const dy = endY - startY;
-    const rotation = Math.atan2(dy, dx) * (180 / Math.PI) - 45; // -45 because plane icon points top-right
+    // First phase: fly to random position on screen
+    const endX = rand(15, 85);
+    const endY = rand(25, 75);
     
     planes.push({
       id: i,
-      delay: rand(0, 600),
+      delay: rand(0, 400),
       startX,
       startY,
       endX,
       endY,
-      size: rand(28, 48),
-      rotation,
-      duration: rand(2500, 4000), // 2.5-4 seconds
-      contrailLength: rand(100, 180),
+      size: rand(28, 44),
+      rotation: -135, // Facing north (up) - plane icon points top-right, so -135 = up
+      duration: rand(1800, 2800),
+      contrailLength: rand(100, 160),
     });
   }
   
@@ -158,8 +164,10 @@ function generatePlanes(): PlaneConfig[] {
 }
 
 export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
-  const [phase, setPhase] = useState<'init' | 'planes' | 'converge' | 'tower' | 'reveal'>('init');
+  const [phase, setPhase] = useState<'init' | 'planes' | 'merge' | 'tower' | 'reveal'>('init');
   const [animatePlanes, setAnimatePlanes] = useState(false);
+  const [mergePlanes, setMergePlanes] = useState(false);
+  const [hidePlanes, setHidePlanes] = useState(false);
   const [canProceed, setCanProceed] = useState(false);
   
   // Generate planes once on mount
@@ -172,8 +180,10 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   useEffect(() => {
     const timers = [
       setTimeout(() => setPhase('planes'), 100),
-      setTimeout(() => setAnimatePlanes(true), 150), // Trigger animation shortly after planes appear
-      setTimeout(() => setPhase('converge'), 3500),
+      setTimeout(() => setAnimatePlanes(true), 150), // Planes fly to random positions
+      setTimeout(() => setMergePlanes(true), 2500), // Planes start merging to center
+      setTimeout(() => setPhase('merge'), 2600),
+      setTimeout(() => setHidePlanes(true), 3800), // Hide planes before tower
       setTimeout(() => setPhase('tower'), 4200),
       setTimeout(() => setPhase('reveal'), 5700),
       setTimeout(() => setCanProceed(true), 6700),
@@ -187,8 +197,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     onComplete();
   };
 
-  const showPlanes = phase === 'planes' || phase === 'converge';
-  const isFading = phase === 'converge';
+  const showPlanes = !hidePlanes && (phase === 'planes' || phase === 'merge');
 
   return (
     <div className="fixed inset-0 bg-background z-50 overflow-hidden">
@@ -206,7 +215,8 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
           key={plane.id} 
           config={plane}
           animate={animatePlanes}
-          isFading={isFading}
+          isMerging={mergePlanes}
+          isFading={hidePlanes}
         />
       ))}
 

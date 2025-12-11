@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plane, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Plane, Loader2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -11,6 +11,26 @@ interface CIDInputProps {
 
 export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   const [cid, setCid] = useState('');
+  const [queueCount, setQueueCount] = useState<number | null>(null);
+
+  // Fetch queue status on mount and periodically
+  useEffect(() => {
+    const fetchQueueCount = async () => {
+      try {
+        const response = await fetch('https://vathrowback.ferrlab.com/api/throwback/queue');
+        if (response.ok) {
+          const data = await response.json();
+          setQueueCount(Array.isArray(data) ? data.length : 0);
+        }
+      } catch (e) {
+        console.log('Could not fetch queue');
+      }
+    };
+
+    fetchQueueCount();
+    const interval = setInterval(fetchQueueCount, 30000); // Update every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +70,14 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
             Your year in virtual skies, wrapped up beautifully
           </p>
         </div>
+
+        {/* Queue Status */}
+        {queueCount !== null && queueCount > 0 && (
+          <div className="animate-fade-in flex items-center justify-center gap-2 text-sm text-muted-foreground bg-card/30 rounded-lg py-2 px-4 border border-border/50">
+            <Users className="w-4 h-4 text-primary" />
+            <span><strong className="text-foreground">{queueCount}</strong> {queueCount === 1 ? 'person' : 'people'} in queue</span>
+          </div>
+        )}
 
         {/* Input Form */}
         <form onSubmit={handleSubmit} className="space-y-4 animate-fade-in" style={{ animationDelay: '200ms' }}>

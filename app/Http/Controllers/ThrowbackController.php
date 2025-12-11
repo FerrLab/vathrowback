@@ -6,16 +6,40 @@ use App\Jobs\AssembleThrowback;
 use App\Models\Throwback;
 use App\Services\StatsimService;
 use App\Services\ThrowbackService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 
 class ThrowbackController extends Controller
 {
-    public function create(string $cid, Request $request)
+    public function get(string $cid)
+    {
+        $throwback = Throwback::where('cid', $cid)->first();
+
+        if(!$throwback) {
+            return response()->json([
+                'message' => 'Throwback not found.'
+            ], 404);
+        }
+
+        return new JsonResponse($throwback);
+    }
+
+    public function create(string $cid, Request $request): JsonResponse
     {
         try {
+
+            if(Throwback::where('cid', $cid)->exists()) {
+                return response()->json([
+                    'error'=> 'Throwback already exists.'
+                ], Response::HTTP_CONFLICT);
+            }
+
             $throwbackService = new ThrowbackService();
             $throwback = $throwbackService->createThrowback($cid);
-            return response()->json(['message' => 'Throwback created']);
+
+            return response()->json($throwback, Response::HTTP_CREATED);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 400);
         }

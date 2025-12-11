@@ -9,19 +9,69 @@ interface IntroAnimationProps {
   onComplete: () => void;
 }
 
+// Individual plane with flight path animation
+function FlyingPlane({ 
+  delay, 
+  startX, 
+  startY, 
+  endX, 
+  endY, 
+  size, 
+  rotation, 
+  duration,
+  phase
+}: { 
+  delay: number;
+  startX: string;
+  startY: string;
+  endX: string;
+  endY: string;
+  size: number;
+  rotation: number;
+  duration: number;
+  phase: string;
+}) {
+  const isFlying = phase === 'planes' || phase === 'converge';
+  const isFading = phase === 'converge';
+  
+  return (
+    <div 
+      className={cn(
+        "absolute transition-all ease-linear",
+        isFading && "opacity-0 scale-75"
+      )}
+      style={{
+        left: isFlying ? endX : startX,
+        top: isFlying ? endY : startY,
+        transitionDuration: `${duration}ms`,
+        transitionDelay: `${delay}ms`,
+      }}
+    >
+      <Plane 
+        className="text-primary drop-shadow-lg"
+        style={{ 
+          width: size, 
+          height: size,
+          transform: `rotate(${rotation}deg)`,
+          filter: 'drop-shadow(0 0 10px hsl(var(--primary) / 0.5))'
+        }} 
+      />
+    </div>
+  );
+}
+
 export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   const [phase, setPhase] = useState<'init' | 'planes' | 'converge' | 'tower' | 'reveal'>('init');
   const [canProceed, setCanProceed] = useState(false);
 
-  // Play epic intro sound
   useEffect(() => {
     soundManager.playEpicIntro();
   }, []);
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase('planes'), 500),
-      setTimeout(() => setPhase('converge'), 2500),
+      setTimeout(() => setPhase('planes'), 300),
+      setTimeout(() => setPhase('converge'), 3000),
       setTimeout(() => setPhase('tower'), 4000),
       setTimeout(() => setPhase('reveal'), 5500),
       setTimeout(() => setCanProceed(true), 6500),
@@ -35,92 +85,39 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     onComplete();
   };
 
+  // Define flight paths - planes fly from edges towards visible area
+  const planes = [
+    { delay: 0, startX: '-10%', startY: '20%', endX: '15%', endY: '25%', size: 48, rotation: 25, duration: 2500 },
+    { delay: 200, startX: '110%', startY: '15%', endX: '80%', endY: '20%', size: 40, rotation: 205, duration: 2300 },
+    { delay: 400, startX: '-10%', startY: '70%', endX: '20%', endY: '65%', size: 36, rotation: -15, duration: 2400 },
+    { delay: 100, startX: '110%', startY: '75%', endX: '75%', endY: '70%', size: 44, rotation: 195, duration: 2600 },
+    { delay: 300, startX: '30%', startY: '-10%', endX: '35%', endY: '15%', size: 32, rotation: 115, duration: 2200 },
+    { delay: 500, startX: '70%', startY: '110%', endX: '65%', endY: '80%', size: 38, rotation: -65, duration: 2500 },
+  ];
+
   return (
     <div className="fixed inset-0 bg-background z-50 overflow-hidden">
-      {/* Centered container */}
+      {/* Background radar effect */}
+      <div className="absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(var(--primary)/0.08)_0%,_transparent_60%)]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-primary/5 rounded-full animate-ping" style={{ animationDuration: '4s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-primary/10 rounded-full animate-ping" style={{ animationDuration: '3s', animationDelay: '0.5s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-primary/15 rounded-full animate-ping" style={{ animationDuration: '2s', animationDelay: '1s' }} />
+      </div>
+
+      {/* Flying planes */}
+      {(phase === 'planes' || phase === 'converge') && (
+        <>
+          {planes.map((plane, i) => (
+            <FlyingPlane key={i} {...plane} phase={phase} />
+          ))}
+        </>
+      )}
+
+      {/* Centered content */}
       <div className="absolute inset-0 flex items-center justify-center">
-        {/* Background radar effect */}
-        <div className="absolute inset-0">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(var(--primary)/0.08)_0%,_transparent_60%)]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-primary/5 rounded-full animate-ping" style={{ animationDuration: '4s' }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-primary/10 rounded-full animate-ping" style={{ animationDuration: '3s', animationDelay: '0.5s' }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-primary/15 rounded-full animate-ping" style={{ animationDuration: '2s', animationDelay: '1s' }} />
-        </div>
-
-        {/* Flying planes - only show during planes and converge phases */}
-        {(phase === 'planes' || phase === 'converge') && (
-          <>
-            {/* Plane 1 - Top left */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "top-[10%] left-[5%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-16 h-16 text-primary transform -rotate-45 animate-float" />
-            </div>
-
-            {/* Plane 2 - Top right */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "top-[15%] right-[10%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-14 h-14 text-accent transform rotate-[135deg] animate-float" style={{ animationDelay: '0.5s' }} />
-            </div>
-
-            {/* Plane 3 - Bottom right */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "bottom-[20%] right-[15%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-12 h-12 text-primary/80 transform rotate-[225deg] animate-float" style={{ animationDelay: '1s' }} />
-            </div>
-
-            {/* Plane 4 - Bottom left */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "bottom-[25%] left-[20%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-10 h-10 text-accent/80 transform -rotate-45 animate-float" style={{ animationDelay: '1.5s' }} />
-            </div>
-
-            {/* Plane 5 - Middle left */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "top-[40%] left-[8%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-8 h-8 text-primary/60 transform -rotate-12 animate-float" style={{ animationDelay: '0.3s' }} />
-            </div>
-
-            {/* Plane 6 - Middle right */}
-            <div 
-              className={cn(
-                "absolute transition-all ease-out",
-                phase === 'planes' && "top-[50%] right-[5%] duration-[2000ms]",
-                phase === 'converge' && "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-0 duration-[1500ms]"
-              )}
-            >
-              <Plane className="w-9 h-9 text-accent/60 transform rotate-[168deg] animate-float" style={{ animationDelay: '0.8s' }} />
-            </div>
-          </>
-        )}
-
-        {/* Main centered content */}
         <div className="flex flex-col items-center justify-center z-10">
-          {/* Tower - shows during tower and reveal phases */}
+          {/* Tower */}
           {(phase === 'tower' || phase === 'reveal') && (
             <div className={cn(
               "relative mb-8 transition-all duration-700",
@@ -143,7 +140,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
             </div>
           )}
 
-          {/* Text and button - reveal phase */}
+          {/* Text and button */}
           {phase === 'reveal' && (
             <div className="text-center animate-fade-in">
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
@@ -165,7 +162,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
             </div>
           )}
 
-          {/* Initial state - loading dots */}
+          {/* Loading dots */}
           {phase === 'init' && (
             <div className="flex items-center justify-center gap-2">
               <div className="w-3 h-3 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />

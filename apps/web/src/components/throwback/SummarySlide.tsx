@@ -4,6 +4,7 @@ import { SlideContainer } from './SlideContainer';
 import { ThrowbackData } from '@/types/vatsim';
 import { formatDuration } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface ConfettiPiece {
   id: number;
@@ -68,6 +69,7 @@ interface SummarySlideProps {
 
 export function SummarySlide({ data }: SummarySlideProps) {
   const [showConfetti, setShowConfetti] = useState(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     // Trigger confetti after a short delay
@@ -91,18 +93,18 @@ export function SummarySlide({ data }: SummarySlideProps) {
   const topRoute = (data.flight_pair_ranking || [])[0];
 
   const highlights = [
-    { icon: Radio, label: 'ATC Time', value: formatDuration(totalAtcTime), color: 'text-primary' },
-    { icon: Plane, label: 'Flights', value: totalFlights.toString(), color: 'text-accent' },
-    { icon: MapPin, label: 'Airports', value: uniqueAirports.toString(), color: 'text-success' },
-    { icon: Route, label: 'Routes', value: uniqueRoutes.toString(), color: 'text-warning' },
+    { icon: Radio, label: t.summary.atcHours, value: formatDuration(totalAtcTime), color: 'text-primary' },
+    { icon: Plane, label: t.summary.totalFlights, value: totalFlights.toString(), color: 'text-accent' },
+    { icon: MapPin, label: t.airports.title, value: uniqueAirports.toString(), color: 'text-success' },
+    { icon: Route, label: t.routes.title, value: uniqueRoutes.toString(), color: 'text-warning' },
   ];
 
   return (
     <>
       {showConfetti && <Confetti />}
       <SlideContainer
-        title="Your Year in Review"
-        subtitle={`CID ${data.cid} - What a year on the virtual skies!`}
+        title={t.summary.title}
+        subtitle={`CID ${data.cid} - ${t.summary.subtitle}`}
         icon={<Trophy className="w-8 h-8 text-warning" />}
       >
         {/* Main stats grid */}
@@ -133,7 +135,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
                 <Radio className="w-5 h-5 text-primary mb-2" />
                 <p className="text-sm text-muted-foreground">Favorite Position</p>
                 <p className="text-xl font-bold text-foreground font-mono">{topPosition.callsign}</p>
-                <p className="text-xs text-primary">{formatDuration(topPosition.total_duration)} • {topPosition.sessions} sessions</p>
+                <p className="text-xs text-primary">{formatDuration(topPosition.total_duration)} • {topPosition.sessions} {t.controller.sessionCount}</p>
               </div>
             )}
             
@@ -142,7 +144,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
                 <Plane className="w-5 h-5 text-accent mb-2" />
                 <p className="text-sm text-muted-foreground">Most Flown Aircraft</p>
                 <p className="text-xl font-bold text-foreground font-mono">{topAircraft.icao}</p>
-                <p className="text-xs text-accent">{topAircraft.operations} flights • {formatDuration(topAircraft.total_duration)}</p>
+                <p className="text-xs text-accent">{topAircraft.operations} {t.summary.flights} • {formatDuration(topAircraft.total_duration)}</p>
               </div>
             )}
             
@@ -161,11 +163,11 @@ export function SummarySlide({ data }: SummarySlideProps) {
         <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 animate-fade-in" style={{ animationDelay: '700ms' }}>
           <div className="p-3 rounded-lg bg-card/20 border border-border/30 text-center">
             <p className="text-xl font-bold text-foreground">{totalSessions}</p>
-            <p className="text-xs text-muted-foreground">ATC Sessions</p>
+            <p className="text-xs text-muted-foreground">{t.summary.atcSessions}</p>
           </div>
           <div className="p-3 rounded-lg bg-card/20 border border-border/30 text-center">
             <p className="text-xl font-bold text-foreground">{formatDuration(totalFlightTime)}</p>
-            <p className="text-xs text-muted-foreground">Flight Time</p>
+            <p className="text-xs text-muted-foreground">{t.summary.flightHours}</p>
           </div>
           <div className="p-3 rounded-lg bg-card/20 border border-border/30 text-center">
             <p className="text-xl font-bold text-foreground">{uniqueAircraft}</p>
@@ -173,7 +175,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
           </div>
           <div className="p-3 rounded-lg bg-card/20 border border-border/30 text-center">
             <p className="text-xl font-bold text-foreground">{(data.atc_session_rankings || []).length}</p>
-            <p className="text-xs text-muted-foreground">ATC Positions</p>
+            <p className="text-xs text-muted-foreground">{t.controller.positions}</p>
           </div>
         </div>
 

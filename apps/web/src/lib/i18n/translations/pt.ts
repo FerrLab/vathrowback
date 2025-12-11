@@ -1,0 +1,103 @@
+import type { Translations } from './en';
+
+export const pt: Translations = {
+  // CIDInput
+  cidInput: {
+    title: "VATSIM Throwback",
+    subtitle: "2024",
+    queueStatus: "pessoas na fila",
+    placeholder: "Digite seu CID",
+    submit: "Ver Meu Throwback",
+    loading: "Carregando...",
+    footer: "Dados fornecidos por",
+  },
+  
+  // LoadingScreen
+  loading: {
+    title: "Gerando Seu Throwback",
+    preparing: "Preparando sua experiência personalizada...",
+    waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 8 minutos para ser gerado",
+    closeReminder: "Você pode fechar esta página e voltar mais tarde - basta digitar seu CID novamente para verificar o status.",
+    position: "Posição na fila",
+    estimated: "Tempo estimado",
+    minutes: "minutos",
+    back: "Voltar",
+  },
+  
+  // IntroAnimation
+  intro: {
+    welcome: "Bem-vindo",
+    reviewYear: "Vamos revisar seu 2024 no VATSIM",
+  },
+  
+  // SummarySlide
+  summary: {
+    title: "Seu Resumo de 2024",
+    subtitle: "Um ano de excelência na aviação virtual",
+    totalFlights: "Total de Voos",
+    flightHours: "Horas de Voo",
+    atcSessions: "Sessões ATC",
+    atcHours: "Horas ATC",
+    flights: "voos",
+    hours: "horas",
+    sessions: "sessões",
+  },
+  
+  // AircraftSlide
+  aircraft: {
+    title: "Sua Frota",
+    subtitle: "Você voou {count} tipos de aeronave por {hours} horas",
+    fleetBreakdown: "Divisão da Frota",
+    operations: "ops",
+    heavy: "Pesado",
+    medium: "Médio",
+    business: "Executivo",
+    general: "Geral",
+    helicopter: "Helicóptero",
+    other: "Outro",
+  },
+  
+  // AirportsSlide
+  airports: {
+    title: "Seus Aeroportos",
+    subtitle: "Você visitou {count} aeroportos pelo mundo",
+    topDestinations: "Principais Destinos",
+    operations: "operações",
+  },
+  
+  // RoutesSlide
+  routes: {
+    title: "Suas Rotas",
+    subtitle: "Seus caminhos mais frequentes pelos céus",
+    flights: "voos",
+  },
+  
+  // ControllerSlide
+  controller: {
+    title: "Torre de Controle",
+    subtitle: "Você controlou {positions} posições por {hours} horas",
+    positions: "Posições",
+    sessions: "Sessões",
+    hours: "Horas",
+    sessionCount: "sessões",
+  },
+  
+  // ShareButton
+  share: {
+    button: "Compartilhar Seu Throwback",
+    copied: "Copiado para a área de transferência!",
+    description: "Compartilhe sua jornada VATSIM de 2024",
+  },
+  
+  // Navigation
+  nav: {
+    previous: "Anterior",
+    next: "Próximo",
+  },
+  
+  // Language
+  language: {
+    en: "English",
+    pt: "Português",
+  },
+};

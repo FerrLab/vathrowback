@@ -1,5 +1,10 @@
-import { Loader2, Plane, Clock, Users } from 'lucide-react';
+import { Loader2, Plane, Clock, Users, Volume2, VolumeX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
+import { soundManager } from '@/lib/sounds';
+
+const MINUTES_PER_THROWBACK = 4;
 
 interface QueueStatus {
   position: number;
@@ -13,6 +18,27 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
+  const [musicPlaying, setMusicPlaying] = useState(false);
+
+  useEffect(() => {
+    // Auto-start lo-fi music
+    soundManager.startLofiMusic();
+    setMusicPlaying(true);
+
+    return () => {
+      soundManager.stopLofiMusic();
+    };
+  }, []);
+
+  const toggleMusic = () => {
+    if (musicPlaying) {
+      soundManager.stopLofiMusic();
+    } else {
+      soundManager.startLofiMusic();
+    }
+    setMusicPlaying(!musicPlaying);
+  };
+
   const getStatusMessage = () => {
     switch (status) {
       case 'creating':
@@ -25,6 +51,9 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         return 'Loading...';
     }
   };
+
+  // Calculate estimated wait: position * 4 minutes
+  const estimatedMinutes = queueStatus ? queueStatus.position * MINUTES_PER_THROWBACK : undefined;
 
   const progress = queueStatus 
     ? Math.max(5, ((queueStatus.total - queueStatus.position) / queueStatus.total) * 100)
@@ -73,18 +102,31 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
               <Progress value={progress} className="h-2" />
             )}
 
-            {queueStatus.estimatedTime && (
+            {estimatedMinutes !== undefined && (
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Clock className="w-4 h-4" />
-                <span>Estimated wait: ~{Math.ceil(queueStatus.estimatedTime / 60)} minutes</span>
+                <span>Estimated wait: ~{estimatedMinutes} minutes</span>
               </div>
             )}
           </div>
         )}
 
+        {/* Music toggle */}
+        <div className="flex items-center justify-center gap-3 animate-fade-in" style={{ animationDelay: '300ms' }}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={toggleMusic}
+            className="gap-2"
+          >
+            {musicPlaying ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            {musicPlaying ? 'Music On' : 'Music Off'}
+          </Button>
+        </div>
+
         {/* Tips */}
         <div className="text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '500ms' }}>
-          <p>💡 Tip: This may take a few minutes if you have a lot of activity!</p>
+          <p>💡 Tip: Each throwback takes about 4 minutes to generate</p>
         </div>
       </div>
     </div>

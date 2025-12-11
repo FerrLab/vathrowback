@@ -137,7 +137,7 @@ function generatePlanes(): PlaneConfig[] {
   const planes: PlaneConfig[] = [];
   const rand = (min: number, max: number) => min + Math.random() * (max - min);
   
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     // All planes start from bottom, spread across the width
     const startX = rand(10, 90);
     const startY = rand(105, 120); // Below screen
@@ -148,13 +148,13 @@ function generatePlanes(): PlaneConfig[] {
     
     planes.push({
       id: i,
-      delay: rand(0, 400),
+      delay: rand(0, 600),
       startX,
       startY,
       endX,
       endY,
       size: rand(28, 44),
-      rotation: -135, // Facing north (up) - plane icon points top-right, so -135 = up
+      rotation: -45, // Facing north (up)
       duration: rand(1800, 2800),
       contrailLength: rand(100, 160),
     });

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { soundManager } from '@/lib/sounds';
 
-const MINUTES_PER_THROWBACK = 4;
+const MINUTES_PER_THROWBACK = 8;
 
 interface QueueStatus {
   position: number;
@@ -126,7 +126,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
 
         {/* Tips */}
         <div className="text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '500ms' }}>
-          <p>💡 Tip: Each throwback takes about 4 minutes to generate</p>
+          <p>💡 Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate</p>
         </div>
       </div>
     </div>

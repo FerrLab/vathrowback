@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Share2, Download, Loader2, Twitter, Facebook, Trophy, Plane, Radio, MapPin, Route, Star } from 'lucide-react';
+import { Share2, Download, Loader2, Twitter, Facebook } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -82,15 +82,6 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
   };
 
-  // VATSIM themed colors
-  const primaryColor = '#00B4FF'; // VATSIM cyan
-  const accentColor = '#29B473'; // VATSIM green
-  const warningColor = '#F59E0B';
-  const bgColor = '#050a14';
-  const cardBg = 'rgba(0, 180, 255, 0.05)';
-  const textColor = '#E2E8F0';
-  const mutedColor = '#94A3B8';
-
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
@@ -108,131 +99,185 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
           <DialogTitle className="text-foreground">Share Your Throwback</DialogTitle>
         </DialogHeader>
 
-        {/* Hidden 9:16 card for image generation - styled like summary slide */}
-        <div className="absolute -left-[9999px]">
+        {/* Hidden 9:16 card for image generation - pure inline styles for html2canvas */}
+        <div style={{ position: 'absolute', left: '-9999px' }}>
           <div 
             ref={cardRef} 
-            className="w-[540px] h-[960px] p-8 flex flex-col"
             style={{ 
-              fontFamily: 'system-ui, sans-serif',
-              background: `linear-gradient(180deg, ${bgColor} 0%, #0a1628 50%, ${bgColor} 100%)`,
+              width: '540px',
+              height: '960px',
+              padding: '32px',
+              display: 'flex',
+              flexDirection: 'column',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              background: 'linear-gradient(180deg, #050a14 0%, #0a1628 50%, #050a14 100%)',
             }}
           >
-            {/* Header with Trophy */}
-            <div className="text-center mb-6">
+            {/* Header */}
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
               <div 
-                className="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center"
                 style={{ 
-                  background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
-                  boxShadow: `0 0 40px ${primaryColor}40`
+                  width: '80px',
+                  height: '80px',
+                  margin: '0 auto 16px auto',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #00B4FF, #29B473)',
+                  boxShadow: '0 0 40px rgba(0, 180, 255, 0.4)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '36px',
                 }}
               >
-                <Trophy style={{ width: 40, height: 40, color: 'white' }} />
+                🏆
               </div>
-              <h1 className="text-3xl font-bold mb-1" style={{ 
-                background: `linear-gradient(90deg, ${primaryColor}, ${accentColor}, ${primaryColor})`,
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
+              <h1 style={{ 
+                fontSize: '28px',
+                fontWeight: 'bold',
+                color: '#00B4FF',
+                margin: '0 0 4px 0',
               }}>
                 Your Year in Review
               </h1>
-              <p className="text-base" style={{ color: mutedColor }}>CID: {data.cid} • 2024</p>
+              <p style={{ fontSize: '14px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2024</p>
             </div>
 
-            {/* Main Stats Grid - 2x2 */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <div className="rounded-xl p-4 text-center" style={{ background: cardBg, border: `1px solid ${primaryColor}30` }}>
-                <div className="flex justify-center mb-2">
-                  <Radio style={{ width: 20, height: 20, color: primaryColor }} />
-                </div>
-                <p className="text-2xl font-bold" style={{ color: primaryColor }}>{formatDuration(totalAtcTime)}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>ATC Time</p>
+            {/* Main Stats Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+              <div style={{ 
+                background: 'rgba(0, 180, 255, 0.08)', 
+                border: '1px solid rgba(0, 180, 255, 0.2)',
+                borderRadius: '12px',
+                padding: '16px',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '20px', marginBottom: '8px' }}>📻</div>
+                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#00B4FF', margin: '0 0 4px 0' }}>{formatDuration(totalAtcTime)}</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>ATC Time</p>
               </div>
-              <div className="rounded-xl p-4 text-center" style={{ background: cardBg, border: `1px solid ${accentColor}30` }}>
-                <div className="flex justify-center mb-2">
-                  <Plane style={{ width: 20, height: 20, color: accentColor }} />
-                </div>
-                <p className="text-2xl font-bold" style={{ color: accentColor }}>{totalFlights}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>Flights</p>
+              <div style={{ 
+                background: 'rgba(41, 180, 115, 0.08)', 
+                border: '1px solid rgba(41, 180, 115, 0.2)',
+                borderRadius: '12px',
+                padding: '16px',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '20px', marginBottom: '8px' }}>✈️</div>
+                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{totalFlights}</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Flights</p>
               </div>
-              <div className="rounded-xl p-4 text-center" style={{ background: cardBg, border: `1px solid ${accentColor}30` }}>
-                <div className="flex justify-center mb-2">
-                  <MapPin style={{ width: 20, height: 20, color: accentColor }} />
-                </div>
-                <p className="text-2xl font-bold" style={{ color: accentColor }}>{uniqueAirports}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>Airports</p>
+              <div style={{ 
+                background: 'rgba(41, 180, 115, 0.08)', 
+                border: '1px solid rgba(41, 180, 115, 0.2)',
+                borderRadius: '12px',
+                padding: '16px',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '20px', marginBottom: '8px' }}>📍</div>
+                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{uniqueAirports}</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Airports</p>
               </div>
-              <div className="rounded-xl p-4 text-center" style={{ background: cardBg, border: `1px solid ${warningColor}30` }}>
-                <div className="flex justify-center mb-2">
-                  <Route style={{ width: 20, height: 20, color: warningColor }} />
-                </div>
-                <p className="text-2xl font-bold" style={{ color: warningColor }}>{uniqueRoutes}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>Routes</p>
+              <div style={{ 
+                background: 'rgba(245, 158, 11, 0.08)', 
+                border: '1px solid rgba(245, 158, 11, 0.2)',
+                borderRadius: '12px',
+                padding: '16px',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '20px', marginBottom: '8px' }}>🛤️</div>
+                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#F59E0B', margin: '0 0 4px 0' }}>{uniqueRoutes}</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Routes</p>
               </div>
             </div>
 
             {/* Top Achievements */}
-            <div className="mb-6">
-              <div className="flex items-center gap-2 mb-3">
-                <Star style={{ width: 16, height: 16, color: warningColor }} />
-                <span className="text-sm font-semibold" style={{ color: textColor }}>Top Achievements</span>
+            <div style={{ marginBottom: '24px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span style={{ fontSize: '14px' }}>⭐</span>
+                <span style={{ fontSize: '14px', fontWeight: '600', color: '#E2E8F0' }}>Top Achievements</span>
               </div>
               
-              <div className="space-y-2">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {topPosition && (
-                  <div className="rounded-lg p-3" style={{ background: `${primaryColor}10`, border: `1px solid ${primaryColor}20` }}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Radio style={{ width: 14, height: 14, color: primaryColor }} />
-                      <span className="text-xs" style={{ color: mutedColor }}>Favorite Position</span>
+                  <div style={{ 
+                    background: 'rgba(0, 180, 255, 0.08)', 
+                    border: '1px solid rgba(0, 180, 255, 0.15)',
+                    borderRadius: '8px',
+                    padding: '12px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '12px' }}>📻</span>
+                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Favorite Position</span>
                     </div>
-                    <p className="font-mono font-bold" style={{ color: textColor }}>{topPosition.callsign}</p>
-                    <p className="text-xs" style={{ color: primaryColor }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} sessions</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topPosition.callsign}</p>
+                    <p style={{ fontSize: '11px', color: '#00B4FF', margin: 0 }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} sessions</p>
                   </div>
                 )}
                 
                 {topAircraft && (
-                  <div className="rounded-lg p-3" style={{ background: `${accentColor}10`, border: `1px solid ${accentColor}20` }}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Plane style={{ width: 14, height: 14, color: accentColor }} />
-                      <span className="text-xs" style={{ color: mutedColor }}>Most Flown Aircraft</span>
+                  <div style={{ 
+                    background: 'rgba(41, 180, 115, 0.08)', 
+                    border: '1px solid rgba(41, 180, 115, 0.15)',
+                    borderRadius: '8px',
+                    padding: '12px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '12px' }}>✈️</span>
+                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Most Flown Aircraft</span>
                     </div>
-                    <p className="font-mono font-bold" style={{ color: textColor }}>{topAircraft.icao}</p>
-                    <p className="text-xs" style={{ color: accentColor }}>{topAircraft.operations} flights • {formatDuration(topAircraft.total_duration)}</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topAircraft.icao}</p>
+                    <p style={{ fontSize: '11px', color: '#29B473', margin: 0 }}>{topAircraft.operations} flights • {formatDuration(topAircraft.total_duration)}</p>
                   </div>
                 )}
                 
                 {topRoute && (
-                  <div className="rounded-lg p-3" style={{ background: `${warningColor}10`, border: `1px solid ${warningColor}20` }}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Route style={{ width: 14, height: 14, color: warningColor }} />
-                      <span className="text-xs" style={{ color: mutedColor }}>Favorite Route</span>
+                  <div style={{ 
+                    background: 'rgba(245, 158, 11, 0.08)', 
+                    border: '1px solid rgba(245, 158, 11, 0.15)',
+                    borderRadius: '8px',
+                    padding: '12px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '12px' }}>🛤️</span>
+                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Favorite Route</span>
                     </div>
-                    <p className="font-mono font-bold" style={{ color: textColor }}>{topRoute.departure} → {topRoute.destination}</p>
-                    <p className="text-xs" style={{ color: warningColor }}>{topRoute.operations} times • {formatDuration(topRoute.total_duration)}</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topRoute.departure} → {topRoute.destination}</p>
+                    <p style={{ fontSize: '11px', color: '#F59E0B', margin: 0 }}>{topRoute.operations} times • {formatDuration(topRoute.total_duration)}</p>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Secondary stats row */}
-            <div className="grid grid-cols-2 gap-2 mb-6">
-              <div className="rounded-lg p-2 text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <p className="text-lg font-bold" style={{ color: textColor }}>{totalSessions}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>ATC Sessions</p>
+            {/* Secondary stats */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '24px' }}>
+              <div style={{ 
+                background: 'rgba(255, 255, 255, 0.02)', 
+                border: '1px solid rgba(255, 255, 255, 0.05)',
+                borderRadius: '8px',
+                padding: '10px',
+                textAlign: 'center'
+              }}>
+                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{totalSessions}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>ATC Sessions</p>
               </div>
-              <div className="rounded-lg p-2 text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <p className="text-lg font-bold" style={{ color: textColor }}>{(data.atc_session_rankings || []).length}</p>
-                <p className="text-xs" style={{ color: mutedColor }}>ATC Positions</p>
+              <div style={{ 
+                background: 'rgba(255, 255, 255, 0.02)', 
+                border: '1px solid rgba(255, 255, 255, 0.05)',
+                borderRadius: '8px',
+                padding: '10px',
+                textAlign: 'center'
+              }}>
+                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{(data.atc_session_rankings || []).length}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>ATC Positions</p>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="mt-auto text-center">
-              <p className="text-sm mb-1" style={{ color: mutedColor }}>
-                Thanks for being part of <span style={{ color: primaryColor, fontWeight: 600 }}>VATSIM</span> in 2024!
+            <div style={{ marginTop: 'auto', textAlign: 'center' }}>
+              <p style={{ fontSize: '13px', color: '#94A3B8', margin: '0 0 4px 0' }}>
+                Thanks for being part of <span style={{ color: '#00B4FF', fontWeight: 600 }}>VATSIM</span> in 2024!
               </p>
-              <p className="text-xs" style={{ color: `${mutedColor}80` }}>vathrowback.ferrlab.com</p>
+              <p style={{ fontSize: '11px', color: '#64748B', margin: 0 }}>vathrowback.ferrlab.com</p>
             </div>
           </div>
         </div>

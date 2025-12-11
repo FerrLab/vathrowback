@@ -362,9 +362,9 @@ class SoundManager {
 
       let chordIndex = 0;
 
-      // Master gain
+      // Master gain - louder for stats screen
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.08, ctx.currentTime);
+      masterGain.gain.setValueAtTime(0.18, ctx.currentTime);
       masterGain.connect(ctx.destination);
       gains.push(masterGain);
 

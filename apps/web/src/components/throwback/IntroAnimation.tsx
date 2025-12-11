@@ -9,7 +9,7 @@ interface IntroAnimationProps {
   onComplete: () => void;
 }
 
-// Individual plane with flight path animation
+// Individual plane with fast flight animation
 function FlyingPlane({ 
   delay, 
   startX, 
@@ -19,7 +19,8 @@ function FlyingPlane({
   size, 
   rotation, 
   duration,
-  phase
+  isFlying,
+  isFading
 }: { 
   delay: number;
   startX: string;
@@ -29,31 +30,29 @@ function FlyingPlane({
   size: number;
   rotation: number;
   duration: number;
-  phase: string;
+  isFlying: boolean;
+  isFading: boolean;
 }) {
-  const isFlying = phase === 'planes' || phase === 'converge';
-  const isFading = phase === 'converge';
-  
   return (
     <div 
       className={cn(
-        "absolute transition-all ease-linear",
-        isFading && "opacity-0 scale-75"
+        "absolute",
+        isFading && "opacity-0 scale-50 transition-all duration-300"
       )}
       style={{
         left: isFlying ? endX : startX,
         top: isFlying ? endY : startY,
-        transitionDuration: `${duration}ms`,
+        transition: isFlying ? `left ${duration}ms cubic-bezier(0.2, 0, 0.3, 1), top ${duration}ms cubic-bezier(0.2, 0, 0.3, 1)` : 'none',
         transitionDelay: `${delay}ms`,
       }}
     >
       <Plane 
-        className="text-primary drop-shadow-lg"
+        className="text-primary"
         style={{ 
           width: size, 
           height: size,
           transform: `rotate(${rotation}deg)`,
-          filter: 'drop-shadow(0 0 10px hsl(var(--primary) / 0.5))'
+          filter: 'drop-shadow(0 0 12px hsl(195 100% 50% / 0.6))'
         }} 
       />
     </div>
@@ -70,11 +69,11 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase('planes'), 300),
-      setTimeout(() => setPhase('converge'), 3000),
-      setTimeout(() => setPhase('tower'), 4000),
-      setTimeout(() => setPhase('reveal'), 5500),
-      setTimeout(() => setCanProceed(true), 6500),
+      setTimeout(() => setPhase('planes'), 100),
+      setTimeout(() => setPhase('converge'), 1200), // Fast! Only ~1 second of flight
+      setTimeout(() => setPhase('tower'), 1800),
+      setTimeout(() => setPhase('reveal'), 3300),
+      setTimeout(() => setCanProceed(true), 4300),
     ];
 
     return () => timers.forEach(clearTimeout);
@@ -85,15 +84,20 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     onComplete();
   };
 
-  // Define flight paths - planes fly from edges towards visible area
+  // Fast flight paths - planes zoom across screen
   const planes = [
-    { delay: 0, startX: '-10%', startY: '20%', endX: '15%', endY: '25%', size: 48, rotation: 25, duration: 2500 },
-    { delay: 200, startX: '110%', startY: '15%', endX: '80%', endY: '20%', size: 40, rotation: 205, duration: 2300 },
-    { delay: 400, startX: '-10%', startY: '70%', endX: '20%', endY: '65%', size: 36, rotation: -15, duration: 2400 },
-    { delay: 100, startX: '110%', startY: '75%', endX: '75%', endY: '70%', size: 44, rotation: 195, duration: 2600 },
-    { delay: 300, startX: '30%', startY: '-10%', endX: '35%', endY: '15%', size: 32, rotation: 115, duration: 2200 },
-    { delay: 500, startX: '70%', startY: '110%', endX: '65%', endY: '80%', size: 38, rotation: -65, duration: 2500 },
+    { delay: 0, startX: '-15%', startY: '10%', endX: '25%', endY: '30%', size: 56, rotation: 35, duration: 800 },
+    { delay: 50, startX: '115%', startY: '5%', endX: '70%', endY: '25%', size: 48, rotation: 210, duration: 750 },
+    { delay: 100, startX: '-15%', startY: '80%', endX: '30%', endY: '60%', size: 44, rotation: -25, duration: 850 },
+    { delay: 30, startX: '115%', startY: '85%', endX: '65%', endY: '65%', size: 52, rotation: 200, duration: 780 },
+    { delay: 80, startX: '40%', startY: '-15%', endX: '45%', endY: '20%', size: 40, rotation: 120, duration: 700 },
+    { delay: 120, startX: '60%', startY: '115%', endX: '55%', endY: '75%', size: 46, rotation: -70, duration: 820 },
+    { delay: 60, startX: '-15%', startY: '45%', endX: '18%', endY: '48%', size: 38, rotation: 5, duration: 760 },
+    { delay: 90, startX: '115%', startY: '50%', endX: '78%', endY: '45%', size: 42, rotation: 185, duration: 790 },
   ];
+
+  const isFlying = phase === 'planes' || phase === 'converge';
+  const isFading = phase === 'converge';
 
   return (
     <div className="fixed inset-0 bg-background z-50 overflow-hidden">
@@ -109,7 +113,12 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
       {(phase === 'planes' || phase === 'converge') && (
         <>
           {planes.map((plane, i) => (
-            <FlyingPlane key={i} {...plane} phase={phase} />
+            <FlyingPlane 
+              key={i} 
+              {...plane} 
+              isFlying={isFlying}
+              isFading={isFading}
+            />
           ))}
         </>
       )}

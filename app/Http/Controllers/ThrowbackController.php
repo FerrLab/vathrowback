@@ -12,11 +12,11 @@ class ThrowbackController extends Controller
 {
     public function create(string $cid, Request $request)
     {
-        AssembleThrowback::dispatch(Throwback::first());
-        return response()->json(['message' => 'Throwback created']);
         try {
             $throwbackService = new ThrowbackService();
-            return $throwbackService->createThrowback($cid);
+            $throwback = $throwbackService->createThrowback($cid);
+            AssembleThrowback::dispatch($throwback);
+            return response()->json(['message' => 'Throwback created']);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 400);
         }

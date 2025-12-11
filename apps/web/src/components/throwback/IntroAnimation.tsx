@@ -25,11 +25,11 @@ interface PlaneConfig {
 // Individual plane with contrail
 function FlyingPlane({ 
   config,
-  isFlying,
+  animate,
   isFading
 }: { 
   config: PlaneConfig;
-  isFlying: boolean;
+  animate: boolean;
   isFading: boolean;
 }) {
   const { delay, startX, startY, endX, endY, size, rotation, duration, contrailLength } = config;
@@ -42,16 +42,13 @@ function FlyingPlane({
   return (
     <div 
       className={cn(
-        "absolute",
+        "absolute pointer-events-none",
         isFading && "opacity-0 transition-opacity duration-500"
       )}
       style={{
-        left: isFlying ? `${endX}%` : `${startX}%`,
-        top: isFlying ? `${endY}%` : `${startY}%`,
-        transition: isFlying 
-          ? `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1), top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1)` 
-          : 'none',
-        transitionDelay: `${delay}ms`,
+        left: `${animate ? endX : startX}%`,
+        top: `${animate ? endY : startY}%`,
+        transition: `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms, top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms`,
       }}
     >
       {/* Contrail */}
@@ -66,12 +63,11 @@ function FlyingPlane({
           transform: `rotate(${contrailAngle}deg)`,
           transformOrigin: '0 50%',
           filter: 'blur(1px)',
-          opacity: isFlying ? 1 : 0,
-          transition: `opacity ${duration * 0.3}ms ease-out`,
-          transitionDelay: `${delay + 100}ms`,
+          opacity: animate ? 1 : 0,
+          transition: `opacity 300ms ease-out ${delay + 200}ms`,
         }}
       />
-      {/* Secondary contrail for depth */}
+      {/* Secondary contrails for depth */}
       <div 
         style={{
           position: 'absolute',
@@ -84,9 +80,8 @@ function FlyingPlane({
           transform: `rotate(${contrailAngle}deg)`,
           transformOrigin: '0 50%',
           filter: 'blur(2px)',
-          opacity: isFlying ? 0.7 : 0,
-          transition: `opacity ${duration * 0.3}ms ease-out`,
-          transitionDelay: `${delay + 150}ms`,
+          opacity: animate ? 0.7 : 0,
+          transition: `opacity 300ms ease-out ${delay + 250}ms`,
         }}
       />
       <div 
@@ -101,9 +96,8 @@ function FlyingPlane({
           transform: `rotate(${contrailAngle}deg)`,
           transformOrigin: '0 50%',
           filter: 'blur(2px)',
-          opacity: isFlying ? 0.7 : 0,
-          transition: `opacity ${duration * 0.3}ms ease-out`,
-          transitionDelay: `${delay + 150}ms`,
+          opacity: animate ? 0.7 : 0,
+          transition: `opacity 300ms ease-out ${delay + 250}ms`,
         }}
       />
       {/* Plane */}
@@ -124,12 +118,12 @@ function FlyingPlane({
 function generatePlanes(): PlaneConfig[] {
   const planes: PlaneConfig[] = [];
   
-  // Define entry zones: top, bottom, left, right
+  // Define entry zones: left, right, top, bottom
   const entries = [
-    { minX: -15, maxX: -5, minY: 10, maxY: 90, targetMinX: 15, targetMaxX: 35, targetMinY: 20, targetMaxY: 80, rotBase: 0 },   // Left entry
-    { minX: 105, maxX: 115, minY: 10, maxY: 90, targetMinX: 65, targetMaxX: 85, targetMinY: 20, targetMaxY: 80, rotBase: 180 }, // Right entry
-    { minX: 10, maxX: 90, minY: -15, maxY: -5, targetMinX: 20, targetMaxX: 80, targetMinY: 15, targetMaxY: 35, rotBase: 90 },   // Top entry
-    { minX: 10, maxX: 90, minY: 105, maxY: 115, targetMinX: 20, targetMaxX: 80, targetMinY: 65, targetMaxY: 85, rotBase: -90 }, // Bottom entry
+    { minX: -20, maxX: -10, minY: 10, maxY: 90, targetMinX: 20, targetMaxX: 40, targetMinY: 20, targetMaxY: 80 },  // Left entry
+    { minX: 110, maxX: 120, minY: 10, maxY: 90, targetMinX: 60, targetMaxX: 80, targetMinY: 20, targetMaxY: 80 }, // Right entry
+    { minX: 10, maxX: 90, minY: -20, maxY: -10, targetMinX: 20, targetMaxX: 80, targetMinY: 20, targetMaxY: 40 }, // Top entry
+    { minX: 10, maxX: 90, minY: 110, maxY: 120, targetMinX: 20, targetMaxX: 80, targetMinY: 60, targetMaxY: 80 }, // Bottom entry
   ];
   
   const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -148,15 +142,15 @@ function generatePlanes(): PlaneConfig[] {
     
     planes.push({
       id: i,
-      delay: rand(0, 400),
+      delay: rand(0, 600),
       startX,
       startY,
       endX,
       endY,
-      size: rand(32, 52),
+      size: rand(28, 48),
       rotation,
-      duration: rand(2000, 3500), // Slower: 2-3.5 seconds
-      contrailLength: rand(80, 150),
+      duration: rand(2500, 4000), // 2.5-4 seconds
+      contrailLength: rand(100, 180),
     });
   }
   
@@ -165,6 +159,7 @@ function generatePlanes(): PlaneConfig[] {
 
 export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   const [phase, setPhase] = useState<'init' | 'planes' | 'converge' | 'tower' | 'reveal'>('init');
+  const [animatePlanes, setAnimatePlanes] = useState(false);
   const [canProceed, setCanProceed] = useState(false);
   
   // Generate planes once on mount
@@ -177,10 +172,11 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   useEffect(() => {
     const timers = [
       setTimeout(() => setPhase('planes'), 100),
-      setTimeout(() => setPhase('converge'), 3000), // Longer flight time
-      setTimeout(() => setPhase('tower'), 3800),
-      setTimeout(() => setPhase('reveal'), 5300),
-      setTimeout(() => setCanProceed(true), 6300),
+      setTimeout(() => setAnimatePlanes(true), 150), // Trigger animation shortly after planes appear
+      setTimeout(() => setPhase('converge'), 3500),
+      setTimeout(() => setPhase('tower'), 4200),
+      setTimeout(() => setPhase('reveal'), 5700),
+      setTimeout(() => setCanProceed(true), 6700),
     ];
 
     return () => timers.forEach(clearTimeout);
@@ -191,7 +187,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     onComplete();
   };
 
-  const isFlying = phase === 'planes' || phase === 'converge';
+  const showPlanes = phase === 'planes' || phase === 'converge';
   const isFading = phase === 'converge';
 
   return (
@@ -205,18 +201,14 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
       </div>
 
       {/* Flying planes with contrails */}
-      {(phase === 'planes' || phase === 'converge') && (
-        <>
-          {planes.map((plane) => (
-            <FlyingPlane 
-              key={plane.id} 
-              config={plane}
-              isFlying={isFlying}
-              isFading={isFading}
-            />
-          ))}
-        </>
-      )}
+      {showPlanes && planes.map((plane) => (
+        <FlyingPlane 
+          key={plane.id} 
+          config={plane}
+          animate={animatePlanes}
+          isFading={isFading}
+        />
+      ))}
 
       {/* Centered content */}
       <div className="absolute inset-0 flex items-center justify-center">

@@ -38,7 +38,7 @@ export const pt: Translations = {
   
   // SummarySlide
   summary: {
-    title: "Seu Resumo de 2024",
+    title: "Seu Resumo de 2025",
     subtitle: "Um ano de excelência na aviação virtual",
     totalFlights: "Total de Voos",
     flightHours: "Horas de Voo",
@@ -47,6 +47,8 @@ export const pt: Translations = {
     flights: "voos",
     hours: "horas",
     sessions: "sessões",
+    thanks: "Obrigado por fazer parte da",
+    seeYou: "Nos vemos nos céus no próximo ano",
   },
   
   // AircraftSlide

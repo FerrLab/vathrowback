@@ -36,7 +36,7 @@ export const en = {
   
   // SummarySlide
   summary: {
-    title: "Your 2024 Summary",
+    title: "Your 2025 Summary",
     subtitle: "A year of virtual aviation excellence",
     totalFlights: "Total Flights",
     flightHours: "Flight Hours",
@@ -45,6 +45,8 @@ export const en = {
     flights: "flights",
     hours: "hours",
     sessions: "sessions",
+    thanks: "Thanks for being part of",
+    seeYou: "See you in the skies next year",
   },
   
   // AircraftSlide

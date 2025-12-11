@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Http;
 
 class StatsimService
 {
+    const MAX_INTERVAL = 31;
+    const TIMEOUT = 90;
+
+
     public string $apiUrl = "https://api.statsim.net/api";
 
     public function __construct(?string $apiUrl = null)
@@ -28,7 +32,7 @@ class StatsimService
     {
         //Maximum interval between dates is 31,
 
-        if($end->diffInDays($start) > 31)
+        if($end->diffInDays($start) > self::MAX_INTERVAL)
             throw new \Exception("Maximum interval between dates is 31 days");
 
         $params = [
@@ -40,9 +44,23 @@ class StatsimService
         return $this->get("/Flights/VatsimId", $params);
     }
 
+    public function getAtcSessionsForCid(string $cid, Carbon $start, Carbon $end)
+    {
+        if($end->diffInDays($start) > self::MAX_INTERVAL)
+            throw new \Exception("Maximum interval between dates is 31 days");
+
+        $params = [
+            'vatsimId' => $cid,
+            'from' => $start->format('Y-m-d'),
+            'to' => $end->format('Y-m-d')
+        ];
+
+        return $this->get("/AtcSessions/VatsimId", $params);
+    }
+
     public function get(string $url, array $params)
     {
-        return Http::timeout(90)->get(
+        return Http::timeout(self::TIMEOUT)->get(
             $this->apiUrl . $url,
             $params
         )->json();

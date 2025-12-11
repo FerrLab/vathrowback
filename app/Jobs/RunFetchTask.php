@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Enum\FetchTask\Status;
+use App\Enum\FetchTask\Type;
+use App\Models\FetchTask;
+use App\Models\Flight;
+use App\Services\StatsimService;
+use Carbon\Carbon;
+use Illuminate\Bus\Batchable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
+
+class RunFetchTask implements ShouldQueue
+{
+    use Batchable, Queueable;
+
+    public FetchTask $fetchTask;
+    public StatsimService $statsimService;
+
+    public $timeout = 120;
+
+    /**
+     * Create a new job instance.
+     */
+    public function __construct(FetchTask $fetchTask)
+    {
+        $this->fetchTask = $fetchTask;
+        $this->statsimService = new StatsimService();
+    }
+
+    /**
+     * Execute the job.
+     */
+    public function handle(): void
+    {
+        $this->fetchTask->update(['status' => Status::STARTED]);
+
+        switch ($this->fetchTask->type) {
+            case Type::FLIGHTS:
+                $this->runFlightFetchTask();
+                break;
+            case Type::ATC:
+                $this->runAtcFetchTask();
+                break;
+            default:
+                throw new \Exception('Unknown fetch task type');
+                break;
+        }
+    }
+
+    public function runFlightFetchTask(): void
+    {
+        $flights = $this->statsimService->getFlightsForCid(
+            $this->fetchTask->throwback->cid,
+            $this->fetchTask->starts_at,
+            $this->fetchTask->ends_at
+        );
+
+        try {
+            $flights = collect($flights)
+                ->filter(function ($flight) {
+                    return isset($flight['departed']) && isset($flight['arrived']) && $flight['departed'] && $flight['arrived'];
+                })->map(function ($flight) {
+                    $newFlight = [
+                        'fetch_task_id' => $this->fetchTask->id,
+                        'statsim_id' => $flight['id'],
+                        'callsign' => $flight['callsign'],
+                        'departure' => $flight['departure'],
+                        'destination' => $flight['destination'],
+                        'aircraft' => explode('/', $flight['aircraft'])[0],
+                        'altitude' => $flight['altitude'],
+                        'route' => $flight['route'],
+                        'departed' => $flight['departed'],
+                        'arrived' => $flight['arrived'],
+                        'logged_on' => $flight['loggedOn'],
+                    ];
+
+                    //TODO: calculate distance
+                    $newFlight['distance'] = 0;
+
+                    $newFlight['flight_time'] = Carbon::createFromTimeString($flight['departed'])->diffInSeconds(
+                        Carbon::createFromTimeString($flight['arrived'])
+                    );
+
+                    return $newFlight;
+                });
+
+            $this->fetchTask->throwback->flights()->createMany($flights->toArray());
+
+            $this->fetchTask->update(['status' => Status::DONE]);
+        } catch (\Exception $e) {
+            Log::error($flights);
+            $this->fail($e);
+        }
+    }
+
+    public function runAtcFetchTask(): void
+    {
+        $atcSessions = $this->statsimService->getAtcSessionsForCid(
+            $this->fetchTask->throwback->cid,
+            $this->fetchTask->starts_at,
+            $this->fetchTask->ends_at
+        );
+
+        try {
+            $atcSessions = collect($atcSessions)
+                ->filter(function ($atcSession) {
+                    return isset($atcSession['loggedOn']) && isset($atcSession['loggedOn']) && $atcSession['loggedOn'] && $atcSession['loggedOn'];
+                })->map(function ($atcSession) {
+                    $newAtcSession = [
+                        'fetch_task_id' => $this->fetchTask->id,
+                        'statsim_id' => $atcSession['id'],
+                        'callsign' => $atcSession['callsign'],
+                        'logged_on' => $atcSession['loggedOn'],
+                        'logged_off' => $atcSession['loggedOff'],
+                    ];
+
+                    $newAtcSession['duration'] = Carbon::createFromTimeString($atcSession['loggedOn'])->diffInSeconds(
+                        Carbon::createFromTimeString($atcSession['loggedOff'])
+                    );
+
+                    return $newAtcSession;
+                });
+
+            $this->fetchTask->throwback->atcSessions()->createMany($atcSessions->toArray());
+
+            $this->fetchTask->update(['status' => Status::DONE]);
+        } catch (\Exception $e) {
+            Log::error($atcSessions);
+            $this->fail($e);
+        }
+    }
+
+    public function fail(\Throwable $exception): void
+    {
+        Log::error($exception);
+        Log::error($this->fetchTask);
+    }
+
+}

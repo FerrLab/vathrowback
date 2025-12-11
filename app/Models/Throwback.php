@@ -3,19 +3,23 @@
 namespace App\Models;
 
 use App\Enum\Throwback\Status;
+use Illuminate\Bus\Batch;
 use Illuminate\Console\View\Components\Task;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Bus;
 
 class Throwback extends Model
 {
     public $fillable = [
         'cid',
-        'status'
-        ];
+        'status',
+        'job_batch_id'
+    ];
 
     public $casts = [
-        'status'=> Status::class
+        'status' => Status::class
     ];
 
     public function flights(): HasMany
@@ -23,9 +27,21 @@ class Throwback extends Model
         return $this->hasMany(Flight::class);
     }
 
+    public function atcSessions(): HasMany
+    {
+        return $this->hasMany(AtcSession::class);
+    }
+
     public function fetchTasks(): HasMany
     {
         return $this->hasMany(FetchTask::class);
+    }
+
+    public function batch(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => Bus::findBatch($this->batch_id)
+        );
     }
 
 }

@@ -13,6 +13,7 @@ class AssembleThrowback implements ShouldQueue
     use Queueable;
 
     public Throwback $throwback;
+
     /**
      * Create a new job instance.
      */
@@ -26,6 +27,10 @@ class AssembleThrowback implements ShouldQueue
      */
     public function handle(ThrowbackService $throwbackService): void
     {
-        $throwbackService->fetchAllFlightsForThrowback($this->throwback, Carbon::now()->startofYear(), Carbon::now()->endOfYear());
+        $throwbackService->generateAndDispatchThrowbackAssemblyJobs(
+            $this->throwback,
+            Carbon::now()->startofYear(),
+            Carbon::now()->endOfYear()
+        );
     }
 }

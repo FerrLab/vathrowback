@@ -5,7 +5,8 @@ namespace App\Services;
 use App\Enum\FetchTask\Type;
 use App\Enum\Throwback\Status;
 use App\Jobs\AssembleThrowback;
-use App\Jobs\FetchFlightData;
+use App\Jobs\FetchFlightAtc;
+use App\Jobs\RunFetchTask;
 use App\Models\FetchTask;
 use App\Models\Throwback;
 use Carbon\Carbon;
@@ -18,11 +19,13 @@ class ThrowbackService
     {
         $alreadyExists = Throwback::where('cid', $cid)->exists();
 
-        if($alreadyExists) throw new \Exception('Throwback already exists');
+        if ($alreadyExists) {
+            throw new \Exception('Throwback already exists');
+        }
 
         $throwback = Throwback::create([
             'cid' => $cid,
-            'status'=> Status::CREATED
+            'status' => Status::CREATED
         ]);
 
         AssembleThrowback::dispatch($throwback);
@@ -30,38 +33,51 @@ class ThrowbackService
         return $throwback;
     }
 
-    public function fetchAllFlightsForThrowback(Throwback $throwback, Carbon $start, Carbon $end): void
+    public function generateAndDispatchThrowbackAssemblyJobs(Throwback $throwback, Carbon $start, Carbon $end): void
     {
-        if($start->diffInDays($end) <= 31)
+        if ($start->diffInDays($end) <= 31) {
             $intervals = [['start' => $start, 'end' => $end]];
-        else {
+        } else {
             $intervals = $this->breakdownInterval($start, $end);
         }
 
         $jobs = [];
 
-        foreach($intervals as $interval) {
-            $fetchTask = $throwback->fetchTasks()->create([
+        foreach ($intervals as $interval) {
+            $fetchTaskFlight = $throwback->fetchTasks()->create([
                 'type' => Type::FLIGHTS,
                 'starts_at' => $interval['start'],
                 'ends_at' => $interval['end'],
-                'status'=> \App\Enum\FetchTask\Status::CREATED
+                'status' => \App\Enum\FetchTask\Status::CREATED
             ]);
 
-           $jobs[] = new FetchFlightData($fetchTask);
+            $fetchTaskAtc = $throwback->fetchTasks()->create([
+                'type' => Type::ATC,
+                'starts_at' => $interval['start'],
+                'ends_at' => $interval['end'],
+                'status' => \App\Enum\FetchTask\Status::CREATED
+            ]);
+
+            $jobs[] = new RunFetchTask($fetchTaskFlight);
+            $jobs[] = new RunFetchTask($fetchTaskAtc);
         }
 
-        $batch = Bus::batch($jobs)
-            ->onQueue('flights')
+        $batch = Bus::batch(
+            $jobs
+        )
+            ->onQueue('statsim')
             //->before()
             //->progress()
             //->then()
-            ->catch(function(Batch $batch, \Throwable $exception) use ($throwback){
+            ->catch(function (Batch $batch, \Throwable $exception) use ($throwback) {
                 $throwback->delete();
             })
             //->finally()
             ->dispatch();
 
+        $throwback->update([
+            'job_batch_id' => $batch->id
+        ]);
     }
 
     public function breakdownInterval(Carbon $start, Carbon $end)
@@ -71,7 +87,7 @@ class ThrowbackService
 
         $interval = $start;
 
-        while($interval->diffInDays($end) >= 31) {
+        while ($interval->diffInDays($end) >= 31) {
             $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(31)];
             $interval = $interval->copy()->addDays(32);
         }

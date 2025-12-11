@@ -15,7 +15,6 @@ class ThrowbackController extends Controller
         try {
             $throwbackService = new ThrowbackService();
             $throwback = $throwbackService->createThrowback($cid);
-            AssembleThrowback::dispatch($throwback);
             return response()->json(['message' => 'Throwback created']);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 400);

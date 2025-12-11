@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Services;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+
+class StatsimService
+{
+    public string $apiUrl = "https://api.statsim.net/api";
+
+    public function __construct(?string $apiUrl = null)
+    {
+        $this->apiUrl = $apiUrl ?? $this->apiUrl;
+    }
+
+    /**
+     * Returns a list of flights for a given vatsim ID
+     *
+     * @param string $cid
+     * @param Carbon $start
+     * @param Carbon $end
+     *
+     * @return null
+     * @throws \Exception
+     */
+    public function getFlightsForCid(string $cid, Carbon $start, Carbon $end)
+    {
+        //Maximum interval between dates is 31,
+
+        if($end->diffInDays($start) > 31)
+            throw new \Exception("Maximum interval between dates is 31 days");
+
+        $params = [
+            'vatsimID' => $cid,
+            'from' => $start->format('Y-m-d'),
+            'to' => $end->format('Y-m-d')
+        ];
+
+        return $this->get("/Flights/VatsimId", $params);
+    }
+
+    public function get(string $url, array $params)
+    {
+        return Http::get($this->apiUrl . $url, $params)->json();
+    }
+}

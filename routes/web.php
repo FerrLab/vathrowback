@@ -30,3 +30,5 @@ Route::middleware(['auth'])->group(function () {
         )
         ->name('two-factor.show');
 });
+
+Route::get('/create/{cid}', [\App\Http\Controllers\ThrowbackController::class, 'create']);

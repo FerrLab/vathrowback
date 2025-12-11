@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Plane, Loader2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 interface CIDInputProps {
   onSubmit: (cid: string) => void;
@@ -12,6 +14,7 @@ interface CIDInputProps {
 export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   const [cid, setCid] = useState('');
   const [queueCount, setQueueCount] = useState<number | null>(null);
+  const { t } = useTranslation();
 
   // Fetch queue status on mount and periodically
   useEffect(() => {
@@ -41,6 +44,11 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Language switcher */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSwitcher />
+      </div>
+
       {/* Background effects */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(var(--primary)/0.15)_0%,_transparent_50%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_hsl(var(--accent)/0.1)_0%,_transparent_50%)] pointer-events-none" />
@@ -61,10 +69,10 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
           </div>
           <h1 className="text-4xl md:text-5xl font-bold">
             <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-              VATSIM
+              {t.cidInput.title}
             </span>
             <br />
-            <span className="text-foreground">Throwback</span>
+            <span className="text-foreground">{t.cidInput.subtitle}</span>
           </h1>
           <p className="text-lg text-muted-foreground">
             Your year in virtual skies, wrapped up beautifully
@@ -75,7 +83,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
         {queueCount !== null && queueCount > 0 && (
           <div className="animate-fade-in flex items-center justify-center gap-2 text-sm text-muted-foreground bg-card/30 rounded-lg py-2 px-4 border border-border/50">
             <Users className="w-4 h-4 text-primary" />
-            <span><strong className="text-foreground">{queueCount}</strong> {queueCount === 1 ? 'person' : 'people'} in queue</span>
+            <span><strong className="text-foreground">{queueCount}</strong> {t.cidInput.queueStatus}</span>
           </div>
         )}
 
@@ -84,7 +92,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
           <div className="space-y-2">
             <Input
               type="text"
-              placeholder="Enter your VATSIM CID"
+              placeholder={t.cidInput.placeholder}
               value={cid}
               onChange={(e) => setCid(e.target.value.replace(/\D/g, '').slice(0, 7))}
               className="h-14 text-center text-xl font-mono bg-card/50 border-border/50 focus:border-primary focus:ring-primary/20"
@@ -107,17 +115,17 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
             {isLoading ? (
               <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Loading your data...
+                {t.cidInput.loading}
               </>
             ) : (
-              'View My Throwback'
+              t.cidInput.submit
             )}
           </Button>
         </form>
 
         {/* Footer */}
         <p className="text-xs text-muted-foreground animate-fade-in" style={{ animationDelay: '400ms' }}>
-          Data provided by <a href="https://statsim.net/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">StatSim</a> and processed by <a href="https://ferrlab.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Ferrlab</a>
+          {t.cidInput.footer} <a href="https://statsim.net/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">StatSim</a> and processed by <a href="https://ferrlab.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Ferrlab</a>
         </p>
       </div>
     </div>

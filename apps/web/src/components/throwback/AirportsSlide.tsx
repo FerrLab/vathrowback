@@ -2,6 +2,7 @@ import { MapPin, PlaneTakeoff, PlaneLanding } from 'lucide-react';
 import { SlideContainer } from './SlideContainer';
 import { DepartureRanking, ArrivalRanking } from '@/types/vatsim';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface AirportsSlideProps {
   departures: DepartureRanking[];
@@ -48,6 +49,7 @@ function AirportItem({
 export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideProps) {
   const safeDepartures = departures || [];
   const safeArrivals = arrivals || [];
+  const { t } = useTranslation();
   
   const topDepartures = safeDepartures.slice(0, 5);
   const topArrivals = safeArrivals.slice(0, 5);
@@ -57,8 +59,8 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
 
   return (
     <SlideContainer
-      title="Your Airports"
-      subtitle={`${uniqueAirports} airports visited with ${totalDepartures + totalArrivals} total operations`}
+      title={t.airports.title}
+      subtitle={t.airports.subtitle.replace('{count}', uniqueAirports.toString())}
       icon={<MapPin className="w-8 h-8 text-primary" />}
     >
       <div className="grid md:grid-cols-2 gap-8">

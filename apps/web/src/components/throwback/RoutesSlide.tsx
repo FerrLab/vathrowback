@@ -3,6 +3,7 @@ import { SlideContainer } from './SlideContainer';
 import { FlightPairRanking } from '@/types/vatsim';
 import { formatDuration } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface RoutesSlideProps {
   data: FlightPairRanking[];
@@ -13,6 +14,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
   const topRoutes = safeData.slice(0, 5);
   const totalOperations = safeData.reduce((sum, r) => sum + r.operations, 0);
   const uniqueRoutes = safeData.length;
+  const { t } = useTranslation();
 
   const gradientColors = [
     'from-primary to-accent',
@@ -24,8 +26,8 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
 
   return (
     <SlideContainer
-      title="Your Favorite Routes"
-      subtitle={`${totalOperations} flights across ${uniqueRoutes} unique city pairs`}
+      title={t.routes.title}
+      subtitle={t.routes.subtitle}
       icon={<Route className="w-8 h-8 text-primary" />}
     >
       <div className="space-y-4">
@@ -63,7 +65,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                   <div className="mt-3 text-center">
                     <p className="text-2xl font-bold text-foreground">{route.operations}</p>
                     <p className="text-xs text-muted-foreground">
-                      flights • {formatDuration(route.total_duration)}
+                      {t.routes.flights} • {formatDuration(route.total_duration)}
                     </p>
                   </div>
                 </div>

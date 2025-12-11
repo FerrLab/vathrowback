@@ -3,6 +3,8 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { soundManager } from '@/lib/sounds';
+import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 const MINUTES_PER_THROWBACK = 8;
 
@@ -19,6 +21,7 @@ interface LoadingScreenProps {
 
 export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     // Auto-start lo-fi music
@@ -42,17 +45,17 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
   const getStatusMessage = () => {
     switch (status) {
       case 'creating':
-        return 'Creating your throwback...';
+        return t.loading.title;
       case 'building':
-        return 'Building your stats...';
+        return t.loading.preparing;
       case 'queued':
-        return 'In queue, please wait...';
+        return t.loading.preparing;
       default:
-        return 'Loading...';
+        return t.cidInput.loading;
     }
   };
 
-  // Calculate estimated wait: position * 4 minutes
+  // Calculate estimated wait: position * 8 minutes
   const estimatedMinutes = queueStatus ? queueStatus.position * MINUTES_PER_THROWBACK : undefined;
 
   const progress = queueStatus 
@@ -61,6 +64,11 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Language switcher */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSwitcher />
+      </div>
+
       {/* Background effects */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(var(--primary)/0.15)_0%,_transparent_50%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_hsl(var(--accent)/0.1)_0%,_transparent_50%)] pointer-events-none" />
@@ -85,7 +93,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
               {getStatusMessage()}
             </h2>
             <p className="text-muted-foreground">
-              We're gathering your VATSIM flight and ATC data
+              {t.loading.preparing}
             </p>
           </div>
         </div>
@@ -95,7 +103,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
           <div className="space-y-4 animate-fade-in bg-card/30 rounded-lg p-6 border border-border/50">
             <div className="flex items-center justify-center gap-2 text-muted-foreground">
               <Users className="w-5 h-5" />
-              <span>Position in queue: <strong className="text-foreground">{queueStatus.position}</strong> of {queueStatus.total}</span>
+              <span>{t.loading.position}: <strong className="text-foreground">{queueStatus.position}</strong> of {queueStatus.total}</span>
             </div>
             
             {progress !== undefined && (
@@ -105,7 +113,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
             {estimatedMinutes !== undefined && (
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Clock className="w-4 h-4" />
-                <span>Estimated wait: ~{estimatedMinutes} minutes</span>
+                <span>{t.loading.estimated}: ~{estimatedMinutes} {t.loading.minutes}</span>
               </div>
             )}
           </div>
@@ -126,8 +134,8 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
 
         {/* Tips */}
         <div className="text-sm text-muted-foreground animate-fade-in space-y-2" style={{ animationDelay: '500ms' }}>
-          <p>💡 Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate</p>
-          <p>🔄 You can close this page and come back later — just enter your CID again to check your status</p>
+          <p>💡 {t.loading.waitTime}</p>
+          <p>🔄 {t.loading.closeReminder}</p>
         </div>
       </div>
     </div>

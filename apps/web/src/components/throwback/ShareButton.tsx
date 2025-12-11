@@ -11,6 +11,7 @@ import {
 import html2canvas from 'html2canvas';
 import { ThrowbackData } from '@/types/vatsim';
 import { formatDuration } from '@/lib/format';
+import { useTranslation } from '@/lib/i18n';
 
 interface ShareButtonProps {
   data: ThrowbackData;
@@ -22,6 +23,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
 
   const totalAtcTime = (data.atc_session_rankings || []).reduce((sum, s) => sum + s.total_duration, 0);
   const totalSessions = (data.atc_session_rankings || []).reduce((sum, s) => sum + s.sessions, 0);
@@ -91,12 +93,12 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
           className="gap-2 bg-card/50 border-border/50 hover:bg-card/80"
         >
           <Share2 className="w-4 h-4" />
-          Share
+          {t.share.button}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg bg-background border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-foreground">Share Your Throwback</DialogTitle>
+          <DialogTitle className="text-foreground">{t.share.button}</DialogTitle>
         </DialogHeader>
 
         {/* Hidden 9:16 card for image generation - pure inline styles for html2canvas */}
@@ -137,7 +139,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                 color: '#00B4FF',
                 margin: '0 0 4px 0',
               }}>
-                Your Year in Review
+                {t.summary.title}
               </h1>
               <p style={{ fontSize: '14px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2025</p>
             </div>
@@ -153,7 +155,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               }}>
                 <div style={{ fontSize: '20px', marginBottom: '8px' }}>📻</div>
                 <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#00B4FF', margin: '0 0 4px 0' }}>{formatDuration(totalAtcTime)}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>ATC Time</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.summary.atcHours}</p>
               </div>
               <div style={{ 
                 background: 'rgba(41, 180, 115, 0.08)', 
@@ -164,7 +166,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               }}>
                 <div style={{ fontSize: '20px', marginBottom: '8px' }}>✈️</div>
                 <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{totalFlights}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Flights</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.summary.totalFlights}</p>
               </div>
               <div style={{ 
                 background: 'rgba(41, 180, 115, 0.08)', 
@@ -175,7 +177,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               }}>
                 <div style={{ fontSize: '20px', marginBottom: '8px' }}>📍</div>
                 <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{uniqueAirports}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Airports</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.airports.title}</p>
               </div>
               <div style={{ 
                 background: 'rgba(245, 158, 11, 0.08)', 
@@ -186,7 +188,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               }}>
                 <div style={{ fontSize: '20px', marginBottom: '8px' }}>🛤️</div>
                 <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#F59E0B', margin: '0 0 4px 0' }}>{uniqueRoutes}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>Routes</p>
+                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.routes.title}</p>
               </div>
             </div>
 
@@ -210,7 +212,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                       <span style={{ fontSize: '11px', color: '#94A3B8' }}>Favorite Position</span>
                     </div>
                     <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topPosition.callsign}</p>
-                    <p style={{ fontSize: '11px', color: '#00B4FF', margin: 0 }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} sessions</p>
+                    <p style={{ fontSize: '11px', color: '#00B4FF', margin: 0 }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} {t.controller.sessionCount}</p>
                   </div>
                 )}
                 
@@ -226,7 +228,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                       <span style={{ fontSize: '11px', color: '#94A3B8' }}>Most Flown Aircraft</span>
                     </div>
                     <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topAircraft.icao}</p>
-                    <p style={{ fontSize: '11px', color: '#29B473', margin: 0 }}>{topAircraft.operations} flights • {formatDuration(topAircraft.total_duration)}</p>
+                    <p style={{ fontSize: '11px', color: '#29B473', margin: 0 }}>{topAircraft.operations} {t.summary.flights} • {formatDuration(topAircraft.total_duration)}</p>
                   </div>
                 )}
                 
@@ -258,7 +260,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                 textAlign: 'center'
               }}>
                 <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{totalSessions}</p>
-                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>ATC Sessions</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.summary.atcSessions}</p>
               </div>
               <div style={{ 
                 background: 'rgba(255, 255, 255, 0.02)', 
@@ -268,7 +270,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                 textAlign: 'center'
               }}>
                 <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{(data.atc_session_rankings || []).length}</p>
-                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>ATC Positions</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.controller.positions}</p>
               </div>
             </div>
 

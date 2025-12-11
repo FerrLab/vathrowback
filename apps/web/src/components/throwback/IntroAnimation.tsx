@@ -3,6 +3,7 @@ import { Plane, Radio, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { soundManager } from '@/lib/sounds';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 
 interface IntroAnimationProps {
   cid: string;
@@ -121,6 +122,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
   const [mergePlanes, setMergePlanes] = useState(false);
   const [hidePlanes, setHidePlanes] = useState(false);
   const [canProceed, setCanProceed] = useState(false);
+  const { t } = useTranslation();
   
   // Generate planes once on mount
   const planes = useMemo(() => generatePlanes(), []);
@@ -204,7 +206,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
                 Your VATSIM Throwback
               </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground mb-2">2025 Year in Review</p>
+              <p className="text-xl md:text-2xl text-muted-foreground mb-2">{t.intro.reviewYear}</p>
               <p className="text-lg text-primary font-mono mb-8">CID: {cid}</p>
               
               {canProceed && (

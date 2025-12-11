@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Trophy, Plane, Radio, MapPin, Route, Star, Sparkles } from 'lucide-react';
+import { Trophy, Plane, Radio, MapPin, Route, Star } from 'lucide-react';
 import { SlideContainer } from './SlideContainer';
 import { ThrowbackData } from '@/types/vatsim';
 import { formatDuration } from '@/lib/format';
@@ -20,21 +20,19 @@ function Confetti() {
 
   useEffect(() => {
     const colors = [
-      'hsl(var(--primary))',
-      'hsl(var(--accent))',
-      'hsl(var(--success))',
-      'hsl(var(--warning))',
       'hsl(195, 100%, 50%)', // VATSIM cyan
       'hsl(156, 63%, 44%)', // VATSIM green
+      'hsl(45, 93%, 58%)', // Gold
+      'hsl(280, 70%, 60%)', // Purple
     ];
 
-    const newPieces: ConfettiPiece[] = Array.from({ length: 60 }, (_, i) => ({
+    const newPieces: ConfettiPiece[] = Array.from({ length: 30 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
       y: -10 - Math.random() * 20,
       rotation: Math.random() * 360,
       color: colors[Math.floor(Math.random() * colors.length)],
-      size: 8 + Math.random() * 12,
+      size: 6 + Math.random() * 8,
       delay: Math.random() * 2,
     }));
 
@@ -42,7 +40,7 @@ function Confetti() {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-10">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-10 opacity-40">
       {pieces.map((piece) => (
         <div
           key={piece.id}
@@ -55,22 +53,8 @@ function Confetti() {
             backgroundColor: piece.color,
             transform: `rotate(${piece.rotation}deg)`,
             animationDelay: `${piece.delay}s`,
-            animationDuration: `${3 + Math.random() * 2}s`,
+            animationDuration: `${4 + Math.random() * 2}s`,
             borderRadius: '2px',
-          }}
-        />
-      ))}
-      {/* Sparkle effects */}
-      {Array.from({ length: 15 }).map((_, i) => (
-        <Sparkles
-          key={`sparkle-${i}`}
-          className="absolute text-warning animate-sparkle"
-          style={{
-            left: `${10 + Math.random() * 80}%`,
-            top: `${10 + Math.random() * 80}%`,
-            width: 16 + Math.random() * 16,
-            height: 16 + Math.random() * 16,
-            animationDelay: `${Math.random() * 3}s`,
           }}
         />
       ))}

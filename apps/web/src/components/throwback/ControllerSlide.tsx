@@ -16,7 +16,7 @@ export function ControllerSlide({ data = [] }: ControllerSlideProps) {
 
   return (
     <SlideContainer
-      title="Your Tower of Control"
+      title="Your Control Tower"
       subtitle={`${totalHours} hours across ${totalSessions} sessions - you kept the skies safe!`}
       icon={<Radio className="w-8 h-8 text-primary" />}
     >

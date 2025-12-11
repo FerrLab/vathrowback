@@ -18,6 +18,8 @@ class FetchFlightData implements ShouldQueue
     public FetchTask $fetchTask;
     public StatsimService $statsimService;
 
+    public $timeout = 120;
+
     /**
      * Create a new job instance.
      */

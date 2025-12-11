@@ -518,6 +518,96 @@ class SoundManager {
       console.log('Sound not available');
     }
   }
+
+  // Epic intro sound - cinematic rising tone with impact
+  playEpicIntro() {
+    try {
+      const ctx = this.getContext();
+
+      // Master gain
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.15, ctx.currentTime);
+      masterGain.connect(ctx.destination);
+
+      // Low rumble
+      const rumbleOsc = ctx.createOscillator();
+      rumbleOsc.type = 'sawtooth';
+      rumbleOsc.frequency.setValueAtTime(40, ctx.currentTime);
+      rumbleOsc.frequency.linearRampToValueAtTime(80, ctx.currentTime + 3);
+      
+      const rumbleGain = ctx.createGain();
+      rumbleGain.gain.setValueAtTime(0, ctx.currentTime);
+      rumbleGain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 1);
+      rumbleGain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 3);
+      rumbleGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 4);
+      
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.setValueAtTime(150, ctx.currentTime);
+      
+      rumbleOsc.connect(lowpass);
+      lowpass.connect(rumbleGain);
+      rumbleGain.connect(masterGain);
+      rumbleOsc.start(ctx.currentTime);
+      rumbleOsc.stop(ctx.currentTime + 4);
+
+      // Rising sweep
+      const sweepOsc = ctx.createOscillator();
+      sweepOsc.type = 'sine';
+      sweepOsc.frequency.setValueAtTime(200, ctx.currentTime);
+      sweepOsc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 4);
+      
+      const sweepGain = ctx.createGain();
+      sweepGain.gain.setValueAtTime(0, ctx.currentTime);
+      sweepGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 2);
+      sweepGain.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 3.5);
+      sweepGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 4.5);
+      
+      sweepOsc.connect(sweepGain);
+      sweepGain.connect(masterGain);
+      sweepOsc.start(ctx.currentTime);
+      sweepOsc.stop(ctx.currentTime + 5);
+
+      // Impact chord at 4 seconds
+      setTimeout(() => {
+        const impactFreqs = [130.81, 164.81, 196.00, 261.63, 329.63]; // C chord
+        impactFreqs.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i < 2 ? 'sawtooth' : 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0, ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 1);
+          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 3);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 3);
+        });
+      }, 4000);
+
+      // Shimmering high notes
+      const shimmerFreqs = [1046.50, 1318.51, 1567.98]; // High C, E, G
+      shimmerFreqs.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + 2 + i * 0.3);
+        gain.gain.setValueAtTime(0, ctx.currentTime + 2 + i * 0.3);
+        gain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 2 + i * 0.3 + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 2 + i * 0.3 + 2);
+        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 2 + i * 0.3 + 3);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(ctx.currentTime + 2 + i * 0.3);
+        osc.stop(ctx.currentTime + 2 + i * 0.3 + 3);
+      });
+
+    } catch (e) {
+      console.log('Epic intro sound not available');
+    }
+  }
 }
 
 export const soundManager = new SoundManager();

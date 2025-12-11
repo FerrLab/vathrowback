@@ -14,12 +14,6 @@ use Illuminate\Support\Facades\Bus;
 
 class ThrowbackService
 {
-
-    public function __construct(StatsimService $statsimService)
-    {
-        $this->statsimService = $statsimService;
-    }
-
     public function createThrowback(string $cid)
     {
         $alreadyExists = Throwback::where('cid', $cid)->exists();

@@ -75,7 +75,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
             <span className="text-foreground">{t.cidInput.subtitle}</span>
           </h1>
           <p className="text-lg text-muted-foreground">
-            Your year in virtual skies, wrapped up beautifully
+            {t.cidInput.tagline}
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
               disabled={isLoading}
             />
             <p className="text-sm text-muted-foreground">
-              Your VATSIM Certificate ID (up to 7 digits)
+              {t.cidInput.cidHint}
             </p>
           </div>
 

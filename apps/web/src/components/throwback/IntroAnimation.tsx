@@ -204,7 +204,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
           {phase === 'reveal' && (
             <div className="text-center animate-fade-in">
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
-                Your VATSIM Throwback
+                {t.intro.title}
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground mb-2">{t.intro.reviewYear}</p>
               <p className="text-lg text-primary font-mono mb-8">CID: {cid}</p>
@@ -215,7 +215,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
                   size="lg"
                   className="gap-2 text-lg px-8 py-6 animate-fade-in"
                 >
-                  View Your Stats
+                  {t.intro.viewStats}
                   <ArrowRight className="w-5 h-5" />
                 </Button>
               )}

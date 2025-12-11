@@ -69,7 +69,7 @@ function FlyingPlane({
           : `left ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms, top ${duration}ms cubic-bezier(0.25, 0.1, 0.25, 1) ${delay}ms`,
       }}
     >
-      {/* Contrail - points down since planes fly up */}
+      {/* Contrail - centered behind plane, points down since planes fly up */}
       <div 
         style={{
           position: 'absolute',
@@ -78,8 +78,8 @@ function FlyingPlane({
           width: `${contrailLength}px`,
           height: '3px',
           background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 30%, rgba(255,255,255,0.3) 70%, transparent 100%)',
-          transform: `rotate(${contrailAngle}deg)`,
-          transformOrigin: '0 50%',
+          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
+          transformOrigin: '50% 50%',
           filter: 'blur(1px)',
           opacity: animate ? 1 : 0,
           transition: `opacity 300ms ease-out ${delay + 200}ms`,
@@ -91,12 +91,12 @@ function FlyingPlane({
           position: 'absolute',
           left: '50%',
           top: '50%',
-          marginTop: '-4px',
+          marginLeft: '-3px',
           width: `${contrailLength * 0.7}px`,
           height: '2px',
           background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
-          transform: `rotate(${contrailAngle}deg)`,
-          transformOrigin: '0 50%',
+          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
+          transformOrigin: '50% 50%',
           filter: 'blur(2px)',
           opacity: animate ? 0.7 : 0,
           transition: `opacity 300ms ease-out ${delay + 250}ms`,
@@ -107,12 +107,12 @@ function FlyingPlane({
           position: 'absolute',
           left: '50%',
           top: '50%',
-          marginTop: '4px',
+          marginLeft: '3px',
           width: `${contrailLength * 0.7}px`,
           height: '2px',
           background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 40%, transparent 100%)',
-          transform: `rotate(${contrailAngle}deg)`,
-          transformOrigin: '0 50%',
+          transform: `translateX(-50%) rotate(${contrailAngle}deg)`,
+          transformOrigin: '50% 50%',
           filter: 'blur(2px)',
           opacity: animate ? 0.7 : 0,
           transition: `opacity 300ms ease-out ${delay + 250}ms`,
@@ -137,26 +137,26 @@ function generatePlanes(): PlaneConfig[] {
   const planes: PlaneConfig[] = [];
   const rand = (min: number, max: number) => min + Math.random() * (max - min);
   
-  for (let i = 0; i < 5; i++) {
-    // All planes start from bottom, spread across the width
-    const startX = rand(10, 90);
-    const startY = rand(105, 120); // Below screen
+  for (let i = 0; i < 12; i++) {
+    // All planes start from bottom, spread widely across the width
+    const startX = rand(5, 95);
+    const startY = rand(105, 130); // Below screen
     
-    // First phase: fly to random position on screen
-    const endX = rand(15, 85);
-    const endY = rand(25, 75);
+    // Fly to widely distributed random positions on screen
+    const endX = rand(5, 95);
+    const endY = rand(15, 85);
     
     planes.push({
       id: i,
-      delay: rand(0, 600),
+      delay: rand(0, 800),
       startX,
       startY,
       endX,
       endY,
-      size: rand(28, 44),
+      size: rand(24, 40),
       rotation: -45, // Facing north (up)
-      duration: rand(1800, 2800),
-      contrailLength: rand(100, 160),
+      duration: rand(1800, 3200),
+      contrailLength: rand(80, 140),
     });
   }
   

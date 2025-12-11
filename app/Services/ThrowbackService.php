@@ -52,11 +52,12 @@ class ThrowbackService
         }
 
         $batch = Bus::batch($jobs)
+            ->onQueue('flights')
             //->before()
             //->progress()
             //->then()
             ->catch(function(Batch $batch, \Throwable $exception) use ($throwback){
-                $throwback->flights()->delete();
+                $throwback->delete();
             })
             //->finally()
             ->dispatch();

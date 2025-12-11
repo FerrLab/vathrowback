@@ -12,9 +12,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Livewire\Volt\Volt;
 
 class ThrowbackController extends Controller
 {
+
+
     public function get(string $cid)
     {
         if (!is_numeric($cid)) {
@@ -22,7 +25,7 @@ class ThrowbackController extends Controller
                 'message' => 'CID must be numeric.'
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        
+
         $throwback = Throwback::with([
             'atcSessionRankings',
             'atcSessionData',

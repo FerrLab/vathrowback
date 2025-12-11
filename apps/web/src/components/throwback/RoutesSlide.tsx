@@ -8,10 +8,11 @@ interface RoutesSlideProps {
   data: FlightPairRanking[];
 }
 
-export function RoutesSlide({ data }: RoutesSlideProps) {
-  const topRoutes = data.slice(0, 5);
-  const totalOperations = data.reduce((sum, r) => sum + r.operations, 0);
-  const uniqueRoutes = data.length;
+export function RoutesSlide({ data = [] }: RoutesSlideProps) {
+  const safeData = data || [];
+  const topRoutes = safeData.slice(0, 5);
+  const totalOperations = safeData.reduce((sum, r) => sum + r.operations, 0);
+  const uniqueRoutes = safeData.length;
 
   const gradientColors = [
     'from-primary to-accent',

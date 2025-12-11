@@ -8,10 +8,11 @@ interface ControllerSlideProps {
   data: ATCSessionRanking[];
 }
 
-export function ControllerSlide({ data }: ControllerSlideProps) {
-  const topPositions = data.slice(0, 5);
-  const totalHours = Math.round(data.reduce((sum, pos) => sum + pos.total_duration, 0) / 3600);
-  const totalSessions = data.reduce((sum, pos) => sum + pos.sessions, 0);
+export function ControllerSlide({ data = [] }: ControllerSlideProps) {
+  const safeData = data || [];
+  const topPositions = safeData.slice(0, 5);
+  const totalHours = Math.round(safeData.reduce((sum, pos) => sum + pos.total_duration, 0) / 3600);
+  const totalSessions = safeData.reduce((sum, pos) => sum + pos.sessions, 0);
 
   return (
     <SlideContainer
@@ -33,9 +34,9 @@ export function ControllerSlide({ data }: ControllerSlideProps) {
       </div>
 
       {/* Summary stats */}
-      <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 animate-fade-in" style={{ animationDelay: '600ms' }}>
+      <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 animate-fade-in" style={{ animationDelay: '600ms' } as React.CSSProperties}>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
-          <p className="text-3xl font-bold text-primary">{data.length}</p>
+          <p className="text-3xl font-bold text-primary">{safeData.length}</p>
           <p className="text-sm text-muted-foreground">Positions</p>
         </div>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
@@ -47,7 +48,7 @@ export function ControllerSlide({ data }: ControllerSlideProps) {
           <p className="text-sm text-muted-foreground">Total Time</p>
         </div>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
-          <p className="text-3xl font-bold text-warning">{Math.round(totalHours / data.length)}h</p>
+          <p className="text-3xl font-bold text-warning">{safeData.length > 0 ? Math.round(totalHours / safeData.length) : 0}h</p>
           <p className="text-sm text-muted-foreground">Avg/Position</p>
         </div>
       </div>

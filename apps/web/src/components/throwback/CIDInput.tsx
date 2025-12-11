@@ -117,7 +117,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
 
         {/* Footer */}
         <p className="text-xs text-muted-foreground animate-fade-in" style={{ animationDelay: '400ms' }}>
-          Data provided by VATSIM Throwback API
+          Data provided by <a href="https://statsim.net/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">StatSim</a> and processed by <a href="https://ferrlab.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Ferrlab</a>
         </p>
       </div>
     </div>

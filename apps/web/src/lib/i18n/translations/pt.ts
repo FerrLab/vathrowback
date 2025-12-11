@@ -47,7 +47,7 @@ export const pt: Translations = {
     flights: "voos",
     hours: "horas",
     sessions: "sessões",
-    thanks: "Obrigado por fazer parte da",
+    thanks: "Obrigado por fazer parte da VATSIM em 2025!",
     seeYou: "Nos vemos nos céus no próximo ano",
   },
   

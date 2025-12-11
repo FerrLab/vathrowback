@@ -182,7 +182,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
         {/* Footer message */}
         <div className="mt-8 text-center animate-fade-in" style={{ animationDelay: '800ms' }}>
           <p className="text-lg text-muted-foreground">
-            {t.summary.thanks} <span className="text-primary font-semibold">VATSIM</span> in 2025!
+            {t.summary.thanks}
           </p>
           <p className="text-sm text-muted-foreground/70 mt-2">{t.summary.seeYou} ✈️</p>
         </div>

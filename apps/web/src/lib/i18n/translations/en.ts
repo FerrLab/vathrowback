@@ -45,7 +45,7 @@ export const en = {
     flights: "flights",
     hours: "hours",
     sessions: "sessions",
-    thanks: "Thanks for being part of",
+    thanks: "Thanks for being part of VATSIM in 2025!",
     seeYou: "See you in the skies next year",
   },
   

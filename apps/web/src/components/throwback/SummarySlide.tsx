@@ -185,6 +185,9 @@ export function SummarySlide({ data }: SummarySlideProps) {
             {t.summary.thanks}
           </p>
           <p className="text-sm text-muted-foreground/70 mt-2">{t.summary.seeYou} ✈️</p>
+          <p className="text-xs text-muted-foreground/50 mt-4 italic">
+            {t.summary.flightHoursDisclaimer}
+          </p>
         </div>
       </SlideContainer>
     </>

@@ -47,6 +47,7 @@ export const en = {
     sessions: "sessions",
     thanks: "Thanks for being part of VATSIM in 2025!",
     seeYou: "See you in the skies next year",
+    flightHoursDisclaimer: "Flight hours reflect only actual time in flight. Ground time is not included.",
   },
   
   // AircraftSlide

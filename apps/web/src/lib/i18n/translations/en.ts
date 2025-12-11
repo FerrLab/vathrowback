@@ -2,18 +2,22 @@ export const en = {
   // CIDInput
   cidInput: {
     title: "VATSIM Throwback",
-    subtitle: "2024",
+    subtitle: "2025",
     queueStatus: "people in the queue",
     placeholder: "Enter your CID",
     submit: "View My Throwback",
     loading: "Loading...",
     footer: "Data provided by",
+    tagline: "Your year in virtual skies, wrapped up beautifully",
+    cidHint: "Your VATSIM Certificate ID (up to 7 digits)",
   },
   
   // LoadingScreen
   loading: {
     title: "Generating Your Throwback",
     preparing: "Preparing your personalized experience...",
+    musicOn: "Music On",
+    musicOff: "Music Off",
     waitTime: "Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate",
     closeReminder: "You can close this page and come back later - just enter your CID again to check your status.",
     position: "Position in queue",
@@ -25,7 +29,9 @@ export const en = {
   // IntroAnimation
   intro: {
     welcome: "Welcome",
-    reviewYear: "Let's review your 2024 on VATSIM",
+    reviewYear: "2025 Year in Review",
+    title: "Your VATSIM Throwback",
+    viewStats: "View Your Stats",
   },
   
   // SummarySlide

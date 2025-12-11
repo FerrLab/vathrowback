@@ -128,7 +128,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
             className="gap-2"
           >
             {musicPlaying ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            {musicPlaying ? 'Music On' : 'Music Off'}
+            {musicPlaying ? t.loading.musicOn : t.loading.musicOff}
           </Button>
         </div>
 

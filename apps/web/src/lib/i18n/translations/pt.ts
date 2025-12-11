@@ -4,18 +4,22 @@ export const pt: Translations = {
   // CIDInput
   cidInput: {
     title: "VATSIM Throwback",
-    subtitle: "2024",
+    subtitle: "2025",
     queueStatus: "pessoas na fila",
     placeholder: "Digite seu CID",
     submit: "Ver Meu Throwback",
     loading: "Carregando...",
     footer: "Dados fornecidos por",
+    tagline: "Seu ano nos céus virtuais, resumido lindamente",
+    cidHint: "Seu VATSIM Certificate ID (até 7 dígitos)",
   },
   
   // LoadingScreen
   loading: {
     title: "Gerando Seu Throwback",
     preparing: "Preparando sua experiência personalizada...",
+    musicOn: "Música Ligada",
+    musicOff: "Música Desligada",
     waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 8 minutos para ser gerado",
     closeReminder: "Você pode fechar esta página e voltar mais tarde - basta digitar seu CID novamente para verificar o status.",
     position: "Posição na fila",
@@ -27,7 +31,9 @@ export const pt: Translations = {
   // IntroAnimation
   intro: {
     welcome: "Bem-vindo",
-    reviewYear: "Vamos revisar seu 2024 no VATSIM",
+    reviewYear: "Retrospectiva 2025",
+    title: "Seu VATSIM Throwback",
+    viewStats: "Ver Suas Estatísticas",
   },
   
   // SummarySlide

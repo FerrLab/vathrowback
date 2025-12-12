@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\StatsimFlight;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 
@@ -35,15 +36,12 @@ class StatsimService
             throw new \Exception("Maximum interval between dates is 31 days");
         }
 
-        $params = [
-            'vatsimID' => $cid,
-            'from' => $start->format('Y-m-d H:i:s'),
-            'to' => $end->format('Y-m-d H:i:s')
-        ];
 
-        dd($params);
-
-        $result = $this->get("/Flights/VatsimId", $params);
+        $result = StatsimFlight::where('vatsimid', $cid)
+            ->where('loggedOn', '>=', $start)
+            ->where('loggedOn', '<=', $end)
+            ->get()
+            ->toArray();
 
         return $result;
     }

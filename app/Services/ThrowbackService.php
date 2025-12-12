@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Bus;
 
 class ThrowbackService
 {
+    const MAX_INTERVAL_SINGLE_QUERY_IN_DAYS = 31;
+    const FETCH_INTERVAL_IN_DAYS = 10;
+
     public function createThrowback(string $cid)
     {
         $alreadyExists = Throwback::where('cid', $cid)->exists();
@@ -42,7 +45,7 @@ class ThrowbackService
 
     public function generateAndDispatchThrowbackAssemblyJobs(Throwback $throwback, Carbon $start, Carbon $end): void
     {
-        if ($start->diffInDays($end) <= 31) {
+        if ($start->diffInDays($end) <= self::MAX_INTERVAL_SINGLE_QUERY_IN_DAYS) {
             $intervals = [['start' => $start, 'end' => $end]];
         } else {
             $intervals = $this->breakdownInterval($start, $end);
@@ -125,14 +128,13 @@ class ThrowbackService
 
     public function breakdownInterval(Carbon $start, Carbon $end)
     {
-        //Break the difference between them into 31 day max intervals
         $intervals = [];
 
         $interval = $start;
 
-        while ($interval->diffInDays($end) >= 10) {
-            $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(10)];
-            $interval = $interval->copy()->addDays(11);
+        while ($interval->diffInDays($end) >= self::FETCH_INTERVAL_IN_DAYS) {
+            $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(self::FETCH_INTERVAL_IN_DAYS)];
+            $interval = $interval->copy()->addDays(self::FETCH_INTERVAL_IN_DAYS + 1);
         }
 
         $intervals[] = ['start' => $interval, 'end' => $end];

@@ -15,7 +15,9 @@ export const en = {
   // LoadingScreen
   loading: {
     title: "Generating Your Throwback",
+    speedingUp: "Speeding up to 88 miles per hour...",
     preparing: "Preparing your personalized experience...",
+    goingBack: "Going back to build your personalized experience...",
     musicOn: "Music On",
     musicOff: "Music Off",
     waitTime: "Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate",

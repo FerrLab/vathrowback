@@ -9,12 +9,28 @@ import deloreanSvg from "@/assets/delorean.svg";
 
 function DeloreanLoader() {
   return (
-    <div className="w-48 h-24">
-      <img
-        src={deloreanSvg}
-        alt="Delorean"
-        className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
-      />
+    <div className="relative w-64 h-32 flex items-center justify-center">
+      {/* Glowing trail effect */}
+      <div className="absolute right-12 top-1/2 -translate-y-1/2 flex items-center">
+        {/* Main glow trail */}
+        <div className="absolute w-32 h-8 bg-gradient-to-l from-primary/60 via-primary/30 to-transparent blur-md animate-pulse" />
+        <div className="absolute w-24 h-6 bg-gradient-to-l from-accent/50 via-accent/20 to-transparent blur-lg animate-[glow-pulse_1.5s_ease-in-out_infinite]" style={{ animationDelay: '0.2s' }} />
+        <div className="absolute w-40 h-4 bg-gradient-to-l from-primary/40 via-transparent to-transparent blur-xl animate-[glow-pulse_2s_ease-in-out_infinite]" style={{ animationDelay: '0.5s' }} />
+        
+        {/* Spark particles */}
+        <div className="absolute w-2 h-2 rounded-full bg-primary/80 blur-sm animate-[sparkle_0.8s_ease-in-out_infinite]" style={{ left: '-20px' }} />
+        <div className="absolute w-1.5 h-1.5 rounded-full bg-accent/80 blur-sm animate-[sparkle_1s_ease-in-out_infinite]" style={{ left: '-35px', top: '-8px', animationDelay: '0.3s' }} />
+        <div className="absolute w-1 h-1 rounded-full bg-primary/60 blur-sm animate-[sparkle_0.7s_ease-in-out_infinite]" style={{ left: '-50px', top: '6px', animationDelay: '0.6s' }} />
+      </div>
+      
+      {/* Delorean */}
+      <div className="relative z-10 w-48 h-24">
+        <img
+          src={deloreanSvg}
+          alt="Delorean"
+          className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
+        />
+      </div>
     </div>
   );
 }

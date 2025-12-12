@@ -31,17 +31,18 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
     soundManager.startAmbient(SLIDE_AMBIENT_MAP[0]);
   }, []);
 
-  // Update ambient sound when slide changes - keep lofi music playing throughout
+  // Start background music when slides begin (after intro)
   useEffect(() => {
     if (!showIntro) {
-      // Start lofi music on first slide and keep it playing
-      soundManager.startLofiMusic();
+      // Start the Neon Horizon background music
+      soundManager.startBackgroundMusic();
       // Also play slide-specific ambient
       soundManager.startAmbient(SLIDE_AMBIENT_MAP[currentSlide]);
     }
     return () => {
-      // Only stop ambient on unmount, not lofi
+      // Stop ambient on unmount
       soundManager.stopAmbient();
+      soundManager.stopBackgroundMusic();
     };
   }, [currentSlide, showIntro]);
 

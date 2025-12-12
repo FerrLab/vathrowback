@@ -6,6 +6,7 @@ class SoundManager {
   private lofiNodes: { oscillators: OscillatorNode[]; gains: GainNode[]; interval?: number } | null = null;
   private ambientNodes: { sources: AudioBufferSourceNode[]; gains: GainNode[]; oscillators: OscillatorNode[]; intervals: number[] } | null = null;
   private currentAmbient: AmbientType | null = null;
+  private backgroundMusicAudio: HTMLAudioElement | null = null;
 
   private getContext(): AudioContext {
     if (!this.audioContext) {
@@ -679,6 +680,31 @@ class SoundManager {
 
     } catch (e) {
       console.log('Epic intro sound not available');
+    }
+  }
+
+  // Start background music from MP3 file
+  startBackgroundMusic() {
+    this.stopLofiMusic(); // Stop the loading music first
+    
+    if (this.backgroundMusicAudio) return; // Already playing
+    
+    try {
+      this.backgroundMusicAudio = new Audio('/audio/Neon_Horizon.mp3');
+      this.backgroundMusicAudio.loop = true;
+      this.backgroundMusicAudio.volume = 0.3;
+      this.backgroundMusicAudio.play().catch(e => {
+        console.log('Background music autoplay blocked:', e);
+      });
+    } catch (e) {
+      console.log('Background music not available');
+    }
+  }
+
+  stopBackgroundMusic() {
+    if (this.backgroundMusicAudio) {
+      this.backgroundMusicAudio.pause();
+      this.backgroundMusicAudio = null;
     }
   }
 }

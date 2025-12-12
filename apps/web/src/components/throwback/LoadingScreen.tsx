@@ -5,41 +5,16 @@ import { useEffect, useState } from 'react';
 import { soundManager } from '@/lib/sounds';
 import { useTranslation } from '@/lib/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import deloreanSvg from '@/assets/delorean.svg';
 
 function DeloreanLoader() {
   return (
-    <div className="relative w-32 h-20">
-      {/* Delorean SVG */}
-      <svg
-        viewBox="0 0 120 60"
-        className="w-full h-full animate-[bounce_1s_ease-in-out_infinite]"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Car body */}
-        <path
-          d="M10 35 L20 25 L35 20 L85 20 L100 25 L110 35 L110 45 L10 45 Z"
-          className="fill-muted-foreground/80"
-        />
-        {/* Windshield */}
-        <path
-          d="M35 20 L45 12 L75 12 L85 20"
-          className="stroke-primary stroke-2 fill-primary/20"
-        />
-        {/* Gull-wing door lines */}
-        <line x1="45" y1="20" x2="45" y2="40" className="stroke-border stroke-1" />
-        <line x1="75" y1="20" x2="75" y2="40" className="stroke-border stroke-1" />
-        {/* Wheels */}
-        <circle cx="30" cy="45" r="8" className="fill-foreground" />
-        <circle cx="30" cy="45" r="4" className="fill-muted" />
-        <circle cx="90" cy="45" r="8" className="fill-foreground" />
-        <circle cx="90" cy="45" r="4" className="fill-muted" />
-        {/* Headlights */}
-        <rect x="105" y="32" width="6" height="4" rx="1" className="fill-yellow-400" />
-        <rect x="105" y="38" width="6" height="4" rx="1" className="fill-red-500" />
-        {/* Flux capacitor glow */}
-        <circle cx="60" cy="30" r="3" className="fill-primary animate-pulse" />
-      </svg>
+    <div className="relative w-48 h-24">
+      <img 
+        src={deloreanSvg} 
+        alt="Delorean" 
+        className="w-full h-full object-contain animate-[bounce_1s_ease-in-out_infinite]"
+      />
       
       {/* Fire trails */}
       <div className="absolute -left-4 top-1/2 -translate-y-1/2 flex gap-1">
@@ -52,6 +27,21 @@ function DeloreanLoader() {
       <div className="absolute -left-8 top-1/3 w-6 h-0.5 bg-primary/50 animate-pulse" />
       <div className="absolute -left-10 top-1/2 w-8 h-0.5 bg-primary/30 animate-pulse" style={{ animationDelay: '150ms' }} />
       <div className="absolute -left-6 top-2/3 w-4 h-0.5 bg-primary/40 animate-pulse" style={{ animationDelay: '300ms' }} />
+    </div>
+  );
+}
+
+function ElfLoader() {
+  return (
+    <div className="relative flex flex-col items-center">
+      <div className="text-6xl animate-[bounce_1.2s_ease-in-out_infinite]">
+        🧝
+      </div>
+      <div className="flex gap-1 mt-2">
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '200ms' }} />
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '400ms' }} />
+      </div>
     </div>
   );
 }
@@ -135,7 +125,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         {/* Loading animation */}
         <div className="space-y-6 animate-fade-in">
           <div className="mx-auto flex items-center justify-center">
-            <DeloreanLoader />
+            {status === 'queued' ? <ElfLoader /> : <DeloreanLoader />}
           </div>
           
           <div className="space-y-2">

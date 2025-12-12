@@ -19,10 +19,10 @@ class FetchTask extends Model
     ];
 
     public $casts = [
-        'status'=> Status::class,
-        'starts_at'=> 'datetime',
-        'ends_at'=> 'datetime',
-        'type'=> Type::class
+        'status' => Status::class,
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
+        'type' => Type::class
     ];
 
     public function throwback(): BelongsTo
@@ -33,6 +33,11 @@ class FetchTask extends Model
     public function flights(): HasMany
     {
         return $this->hasMany(Flight::class);
+    }
+
+    public function discardedFlights(): HasMany
+    {
+        return $this->hasMany(DiscardedFlights::class);
     }
 }
 

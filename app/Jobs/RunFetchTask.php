@@ -68,7 +68,14 @@ class RunFetchTask implements ShouldQueue
 
         try {
             $flights = collect($flights)->filter(function ($flight) {
-                return isset($flight['loggedOn']);
+                if (!isset($flight['loggedOn'])) {
+                    $this->fetchTask->discardedFlights()->create([
+                        'flight' => $flight,
+                    ]);
+                    return false;
+                }
+
+                return true;
             })->map(function ($flight) {
                 $newFlight = [
                     'fetch_task_id' => $this->fetchTask->id,
@@ -82,17 +89,13 @@ class RunFetchTask implements ShouldQueue
                     'logged_on' => $flight['loggedOn'],
                 ];
 
-                if (!isset($flight['arrived']) || !$flight['arrived']) {
-                    $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id']);
+                $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id']);
 
-                    if (!$times) {
-                        $times = [
-                            $flight['loggedOn'],
-                            Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String()
-                        ];
-                    }
-                } else {
-                    $times = [$flight['loggedOn'], $flight['arrived']];
+                if (!$times) {
+                    $times = [
+                        $flight['loggedOn'],
+                        Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String()
+                    ];
                 }
 
                 $newFlight['departed'] = $times[0];

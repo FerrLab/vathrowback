@@ -75,5 +75,5 @@ class Throwback extends Model
     {
         return $this->hasMany(FlightAircraftRanking::class);
     }
-
+    
 }

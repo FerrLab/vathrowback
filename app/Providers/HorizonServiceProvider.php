@@ -29,7 +29,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     {
         //Only authorize from REQUEST coming a certain IP
         Gate::define('viewHorizon', function ($user = null) {
-            return request()->ip() === '45.6.125.185';
+            return request()->ip() === '45.6.125.161';
         });
     }
 }

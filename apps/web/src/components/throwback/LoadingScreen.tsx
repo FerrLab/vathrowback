@@ -13,7 +13,7 @@ function DeloreanLoader() {
       <img
         src={deloreanSvg}
         alt="Delorean"
-        className="w-full h-full object-contain animate-[swing_0.8s_ease-in-out_infinite]"
+        className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
       />
     </div>
   );

@@ -119,6 +119,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '32px',
+                  lineHeight: '70px',
                 }}
               >
                 🏆

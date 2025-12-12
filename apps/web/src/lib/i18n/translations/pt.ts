@@ -17,9 +17,10 @@ export const pt: Translations = {
   // LoadingScreen
   loading: {
     title: "Gerando Seu Throwback",
-    speedingUp: "Acelerando até 88 milhas por hora...",
-    preparing: "Preparando sua experiência personalizada...",
-    goingBack: "Voltando no tempo para construir sua experiência personalizada...",
+    boardingTitle: "Preparando para o embarque...",
+    boardingMessage: "Por favor, dirija-se ao portão. Seu throwback está sendo preparado.",
+    flyingTitle: "Prepare-se, vamos pousar em breve...",
+    flyingMessage: "Sua experiência personalizada está quase pronta para chegar.",
     musicOn: "Música Ligada",
     musicOff: "Música Desligada",
     waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 8 minutos para ser gerado",
@@ -28,7 +29,6 @@ export const pt: Translations = {
     estimated: "Tempo estimado",
     minutes: "minutos",
     back: "Voltar",
-    elvesMessage: "Um dos nossos elfos vai preparar seu throwback em breve",
   },
   
   // IntroAnimation

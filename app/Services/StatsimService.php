@@ -43,13 +43,7 @@ class StatsimService
 
         $result = $this->get("/Flights/VatsimId", $params);
 
-        if ($result->getStatusCode() !== 200) {
-            throw new \Exception(
-                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body()
-            );
-        }
-
-        return $result->json();
+        return $result;
     }
 
     public function getAtcSessionsForCid(string $cid, Carbon $start, Carbon $end)
@@ -66,13 +60,7 @@ class StatsimService
 
         $result = $this->get("/AtcSessions/VatsimId", $params);
 
-        if ($result->getStatusCode() !== 200) {
-            throw new \Exception(
-                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body()
-            );
-        }
-
-        return $result->json();
+        return $result;
     }
 
     public function getFirstAndLastPingsFromFlight(string $flightId)
@@ -90,9 +78,18 @@ class StatsimService
 
     public function get(string $url, ?array $params = [])
     {
-        return Http::timeout(self::TIMEOUT)->get(
+        $response = Http::timeout(self::TIMEOUT)->get(
             $this->apiUrl . $url,
             $params
         );
+
+        if ($response->getStatusCode() !== 200) {
+            throw new \Exception(
+                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body(
+                ) . " request: " . json_encode(['url' => $url, 'params' => $params])
+            );
+        }
+
+        return $response->json();
     }
 }

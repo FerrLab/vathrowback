@@ -130,7 +130,7 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
             key={index}
             data-slide={index}
             className={cn(
-              "min-w-full min-h-screen pb-24 transition-all duration-500",
+              "min-w-full min-h-screen pt-16 pb-24 transition-all duration-500",
               currentSlide === index 
                 ? "opacity-100 scale-100" 
                 : "opacity-30 scale-95"

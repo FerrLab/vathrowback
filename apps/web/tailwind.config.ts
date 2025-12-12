@@ -127,6 +127,10 @@ export default {
           '80%': { transform: 'translateX(2px) translateY(-5px) rotate(1deg)' },
           '90%': { transform: 'translateX(-2px) translateY(-3px) rotate(-0.5deg)' },
           '100%': { transform: 'translateX(0) translateY(0) rotate(0deg)' }
+        },
+        'lane-scroll': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-64px)' }
         }
       },
       animation: {

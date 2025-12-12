@@ -31,18 +31,23 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
     soundManager.startAmbient(SLIDE_AMBIENT_MAP[0]);
   }, []);
 
-  // Start background music when slides begin (after intro)
+  // Start background music once when intro ends
   useEffect(() => {
     if (!showIntro) {
-      // Start the Neon Horizon background music
       soundManager.startBackgroundMusic();
-      // Also play slide-specific ambient
+    }
+    return () => {
+      soundManager.stopBackgroundMusic();
+    };
+  }, [showIntro]);
+
+  // Update ambient sound when slide changes
+  useEffect(() => {
+    if (!showIntro) {
       soundManager.startAmbient(SLIDE_AMBIENT_MAP[currentSlide]);
     }
     return () => {
-      // Stop ambient on unmount
       soundManager.stopAmbient();
-      soundManager.stopBackgroundMusic();
     };
   }, [currentSlide, showIntro]);
 

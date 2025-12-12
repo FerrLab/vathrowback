@@ -114,6 +114,10 @@ export default {
         'sparkle': {
           '0%, 100%': { opacity: '0', transform: 'scale(0)' },
           '50%': { opacity: '1', transform: 'scale(1)' }
+        },
+        'swing': {
+          '0%, 100%': { transform: 'rotate(-3deg) translateY(0)' },
+          '50%': { transform: 'rotate(3deg) translateY(-8px)' }
         }
       },
       animation: {

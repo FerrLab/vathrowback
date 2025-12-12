@@ -31,7 +31,6 @@ class StatsimService
     public function getFlightsForCid(string $cid, Carbon $start, Carbon $end)
     {
         //Maximum interval between dates is 31,
-
         if ($end->diffInDays($start) > self::MAX_INTERVAL) {
             throw new \Exception("Maximum interval between dates is 31 days");
         }
@@ -42,7 +41,15 @@ class StatsimService
             'to' => $end->format('Y-m-d')
         ];
 
-        return $this->get("/Flights/VatsimId", $params);
+        $result = $this->get("/Flights/VatsimId", $params);
+
+        if ($result->getStatusCode() !== 200) {
+            throw new \Exception(
+                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body()
+            );
+        }
+
+        return $result->json();
     }
 
     public function getAtcSessionsForCid(string $cid, Carbon $start, Carbon $end)
@@ -78,6 +85,6 @@ class StatsimService
         return Http::timeout(self::TIMEOUT)->get(
             $this->apiUrl . $url,
             $params
-        )->json();
+        );
     }
 }

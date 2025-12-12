@@ -106,7 +106,7 @@ export const pt: Translations = {
   
   // ShareButton
   share: {
-    button: "Compartilhar Seu Throwback",
+    button: "Compartilhar",
     copied: "Copiado para a área de transferência!",
     description: "Compartilhe sua jornada VATSIM de 2024",
     topAchievements: "Principais Conquistas",

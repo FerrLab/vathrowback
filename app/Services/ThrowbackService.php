@@ -130,9 +130,9 @@ class ThrowbackService
 
         $interval = $start;
 
-        while ($interval->diffInDays($end) >= 31) {
-            $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(31)];
-            $interval = $interval->copy()->addDays(32);
+        while ($interval->diffInDays($end) >= 10) {
+            $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(10)];
+            $interval = $interval->copy()->addDays(11);
         }
 
         $intervals[] = ['start' => $interval, 'end' => $end];

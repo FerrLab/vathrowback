@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Share2, Download, Loader2, Twitter, Facebook } from 'lucide-react';
+import { Share2, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -73,16 +73,6 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
     link.click();
   };
 
-  const shareToTwitter = () => {
-    const text = `Check out my VATSIM Throwback! 🛫\n\n✈️ ${totalFlights} flights\n🎧 ${formatDuration(totalAtcTime)} on ATC\n🏆 Top position: ${topPosition?.callsign || 'N/A'}\n\n#VATSIM #FlightSim #VATSIMThrowback`;
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
-  };
-
-  const shareToFacebook = () => {
-    const url = window.location.href;
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
-  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -101,14 +91,14 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
           <DialogTitle className="text-foreground">{t.share.button}</DialogTitle>
         </DialogHeader>
 
-        {/* Hidden 9:16 card for image generation - pure inline styles for html2canvas */}
+        {/* Hidden 9:16 card for image generation with Instagram story padding */}
         <div style={{ position: 'absolute', left: '-9999px' }}>
           <div 
             ref={cardRef} 
             style={{ 
               width: '540px',
               height: '960px',
-              padding: '32px',
+              padding: '60px 40px',
               display: 'flex',
               flexDirection: 'column',
               fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -116,103 +106,103 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
             }}
           >
             {/* Header */}
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div 
                 style={{ 
-                  width: '80px',
-                  height: '80px',
-                  margin: '0 auto 16px auto',
+                  width: '70px',
+                  height: '70px',
+                  margin: '0 auto 12px auto',
                   borderRadius: '50%',
                   background: 'linear-gradient(135deg, #00B4FF, #29B473)',
                   boxShadow: '0 0 40px rgba(0, 180, 255, 0.4)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '36px',
+                  fontSize: '32px',
                 }}
               >
                 🏆
               </div>
               <h1 style={{ 
-                fontSize: '28px',
+                fontSize: '24px',
                 fontWeight: 'bold',
                 color: '#00B4FF',
                 margin: '0 0 4px 0',
               }}>
                 {t.summary.title}
               </h1>
-              <p style={{ fontSize: '14px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2025</p>
+              <p style={{ fontSize: '13px', color: '#94A3B8', margin: 0 }}>CID: {data.cid} • 2025</p>
             </div>
 
             {/* Main Stats Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
               <div style={{ 
                 background: 'rgba(0, 180, 255, 0.08)', 
                 border: '1px solid rgba(0, 180, 255, 0.2)',
                 borderRadius: '12px',
-                padding: '16px',
+                padding: '14px',
                 textAlign: 'center'
               }}>
-                <div style={{ fontSize: '20px', marginBottom: '8px' }}>📻</div>
-                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#00B4FF', margin: '0 0 4px 0' }}>{formatDuration(totalAtcTime)}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.summary.atcHours}</p>
+                <div style={{ fontSize: '18px', marginBottom: '6px' }}>📻</div>
+                <p style={{ fontSize: '20px', fontWeight: 'bold', color: '#00B4FF', margin: '0 0 2px 0' }}>{formatDuration(totalAtcTime)}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.summary.atcHours}</p>
               </div>
               <div style={{ 
                 background: 'rgba(41, 180, 115, 0.08)', 
                 border: '1px solid rgba(41, 180, 115, 0.2)',
                 borderRadius: '12px',
-                padding: '16px',
+                padding: '14px',
                 textAlign: 'center'
               }}>
-                <div style={{ fontSize: '20px', marginBottom: '8px' }}>✈️</div>
-                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{totalFlights}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.summary.totalFlights}</p>
+                <div style={{ fontSize: '18px', marginBottom: '6px' }}>✈️</div>
+                <p style={{ fontSize: '20px', fontWeight: 'bold', color: '#29B473', margin: '0 0 2px 0' }}>{totalFlights}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.summary.totalFlights}</p>
               </div>
               <div style={{ 
                 background: 'rgba(41, 180, 115, 0.08)', 
                 border: '1px solid rgba(41, 180, 115, 0.2)',
                 borderRadius: '12px',
-                padding: '16px',
+                padding: '14px',
                 textAlign: 'center'
               }}>
-                <div style={{ fontSize: '20px', marginBottom: '8px' }}>📍</div>
-                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#29B473', margin: '0 0 4px 0' }}>{uniqueAirports}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.airports.title}</p>
+                <div style={{ fontSize: '18px', marginBottom: '6px' }}>📍</div>
+                <p style={{ fontSize: '20px', fontWeight: 'bold', color: '#29B473', margin: '0 0 2px 0' }}>{uniqueAirports}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.airports.title}</p>
               </div>
               <div style={{ 
                 background: 'rgba(245, 158, 11, 0.08)', 
                 border: '1px solid rgba(245, 158, 11, 0.2)',
                 borderRadius: '12px',
-                padding: '16px',
+                padding: '14px',
                 textAlign: 'center'
               }}>
-                <div style={{ fontSize: '20px', marginBottom: '8px' }}>🛤️</div>
-                <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#F59E0B', margin: '0 0 4px 0' }}>{uniqueRoutes}</p>
-                <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>{t.routes.title}</p>
+                <div style={{ fontSize: '18px', marginBottom: '6px' }}>🛤️</div>
+                <p style={{ fontSize: '20px', fontWeight: 'bold', color: '#F59E0B', margin: '0 0 2px 0' }}>{uniqueRoutes}</p>
+                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.routes.title}</p>
               </div>
             </div>
 
             {/* Top Achievements */}
-            <div style={{ marginBottom: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <span style={{ fontSize: '14px' }}>⭐</span>
-                <span style={{ fontSize: '14px', fontWeight: '600', color: '#E2E8F0' }}>Top Achievements</span>
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                <span style={{ fontSize: '13px' }}>⭐</span>
+                <span style={{ fontSize: '13px', fontWeight: '600', color: '#E2E8F0' }}>{t.share.topAchievements}</span>
               </div>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {topPosition && (
                   <div style={{ 
                     background: 'rgba(0, 180, 255, 0.08)', 
                     border: '1px solid rgba(0, 180, 255, 0.15)',
                     borderRadius: '8px',
-                    padding: '12px'
+                    padding: '10px'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '12px' }}>📻</span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Favorite Position</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+                      <span style={{ fontSize: '11px' }}>📻</span>
+                      <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t.share.favoritePosition}</span>
                     </div>
-                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topPosition.callsign}</p>
-                    <p style={{ fontSize: '11px', color: '#00B4FF', margin: 0 }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} {t.controller.sessionCount}</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '14px' }}>{topPosition.callsign}</p>
+                    <p style={{ fontSize: '10px', color: '#00B4FF', margin: 0 }}>{formatDuration(topPosition.total_duration)} • {topPosition.sessions} {t.controller.sessionCount}</p>
                   </div>
                 )}
                 
@@ -221,14 +211,14 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                     background: 'rgba(41, 180, 115, 0.08)', 
                     border: '1px solid rgba(41, 180, 115, 0.15)',
                     borderRadius: '8px',
-                    padding: '12px'
+                    padding: '10px'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '12px' }}>✈️</span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Most Flown Aircraft</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+                      <span style={{ fontSize: '11px' }}>✈️</span>
+                      <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t.share.mostFlownAircraft}</span>
                     </div>
-                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topAircraft.icao}</p>
-                    <p style={{ fontSize: '11px', color: '#29B473', margin: 0 }}>{topAircraft.operations} {t.summary.flights} • {formatDuration(topAircraft.total_duration)}</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '14px' }}>{topAircraft.icao}</p>
+                    <p style={{ fontSize: '10px', color: '#29B473', margin: 0 }}>{topAircraft.operations} {t.summary.flights} • {formatDuration(topAircraft.total_duration)}</p>
                   </div>
                 )}
                 
@@ -237,21 +227,21 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                     background: 'rgba(245, 158, 11, 0.08)', 
                     border: '1px solid rgba(245, 158, 11, 0.15)',
                     borderRadius: '8px',
-                    padding: '12px'
+                    padding: '10px'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '12px' }}>🛤️</span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>Favorite Route</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+                      <span style={{ fontSize: '11px' }}>🛤️</span>
+                      <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t.share.favoriteRoute}</span>
                     </div>
-                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '16px' }}>{topRoute.departure} → {topRoute.destination}</p>
-                    <p style={{ fontSize: '11px', color: '#F59E0B', margin: 0 }}>{topRoute.operations} times • {formatDuration(topRoute.total_duration)}</p>
+                    <p style={{ fontFamily: 'monospace', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0', fontSize: '14px' }}>{topRoute.departure} → {topRoute.destination}</p>
+                    <p style={{ fontSize: '10px', color: '#F59E0B', margin: 0 }}>{topRoute.operations} {t.share.times} • {formatDuration(topRoute.total_duration)}</p>
                   </div>
                 )}
               </div>
             </div>
 
             {/* Secondary stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
               <div style={{ 
                 background: 'rgba(255, 255, 255, 0.02)', 
                 border: '1px solid rgba(255, 255, 255, 0.05)',
@@ -259,8 +249,8 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                 padding: '10px',
                 textAlign: 'center'
               }}>
-                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{totalSessions}</p>
-                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.summary.atcSessions}</p>
+                <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{totalSessions}</p>
+                <p style={{ fontSize: '10px', color: '#94A3B8', margin: 0 }}>{t.summary.atcSessions}</p>
               </div>
               <div style={{ 
                 background: 'rgba(255, 255, 255, 0.02)', 
@@ -269,17 +259,17 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
                 padding: '10px',
                 textAlign: 'center'
               }}>
-                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{(data.atc_session_rankings || []).length}</p>
-                <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>{t.controller.positions}</p>
+                <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#E2E8F0', margin: '0 0 2px 0' }}>{(data.atc_session_rankings || []).length}</p>
+                <p style={{ fontSize: '10px', color: '#94A3B8', margin: 0 }}>{t.controller.positions}</p>
               </div>
             </div>
 
             {/* Footer */}
             <div style={{ marginTop: 'auto', textAlign: 'center' }}>
-              <p style={{ fontSize: '13px', color: '#94A3B8', margin: '0 0 4px 0' }}>
-                Thanks for being part of <span style={{ color: '#00B4FF', fontWeight: 600 }}>VATSIM</span> in 2025!
+              <p style={{ fontSize: '12px', color: '#94A3B8', margin: '0 0 4px 0' }}>
+                {t.summary.thanks}
               </p>
-              <p style={{ fontSize: '11px', color: '#64748B', margin: 0 }}>vathrowback.ferrlab.com</p>
+              <p style={{ fontSize: '10px', color: '#64748B', margin: 0 }}>vathrowback.ferrlab.com</p>
             </div>
           </div>
         </div>
@@ -300,32 +290,15 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
             )}
           </div>
 
-          {/* Share buttons */}
-          <div className="grid grid-cols-3 gap-3">
-            <Button
-              onClick={shareToTwitter}
-              className="gap-2 bg-[#1DA1F2] hover:bg-[#1a8cd8] text-white"
-            >
-              <Twitter className="w-4 h-4" />
-              Twitter
-            </Button>
-            <Button
-              onClick={shareToFacebook}
-              className="gap-2 bg-[#4267B2] hover:bg-[#365899] text-white"
-            >
-              <Facebook className="w-4 h-4" />
-              Facebook
-            </Button>
-            <Button
-              onClick={downloadImage}
-              disabled={!generatedImage}
-              className="gap-2"
-              variant="outline"
-            >
-              <Download className="w-4 h-4" />
-              Download
-            </Button>
-          </div>
+          {/* Download button */}
+          <Button
+            onClick={downloadImage}
+            disabled={!generatedImage}
+            className="w-full gap-2"
+          >
+            <Download className="w-4 h-4" />
+            {t.share.download}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

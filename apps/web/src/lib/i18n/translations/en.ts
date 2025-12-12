@@ -15,9 +15,10 @@ export const en = {
   // LoadingScreen
   loading: {
     title: "Generating Your Throwback",
-    speedingUp: "Speeding up to 88 miles per hour...",
-    preparing: "Preparing your personalized experience...",
-    goingBack: "Going back to build your personalized experience...",
+    boardingTitle: "Getting ready for boarding...",
+    boardingMessage: "Please proceed to the gate. Your throwback is being prepared.",
+    flyingTitle: "Get ready, we'll land soon...",
+    flyingMessage: "Your personalized experience is almost ready for arrival.",
     musicOn: "Music On",
     musicOff: "Music Off",
     waitTime: "Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate",
@@ -26,7 +27,6 @@ export const en = {
     estimated: "Estimated wait",
     minutes: "minutes",
     back: "Back",
-    elvesMessage: "One of our elves will prepare your throwback shortly",
   },
   
   // IntroAnimation

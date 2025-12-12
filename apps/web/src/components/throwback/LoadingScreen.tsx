@@ -5,9 +5,33 @@ import { useEffect, useState } from "react";
 import { soundManager } from "@/lib/sounds";
 import { useTranslation } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import deloreanSvg from "@/assets/delorean.svg";
 
-function DeloreanLoader() {
+function AirportLoader() {
+  return (
+    <div className="relative flex flex-col items-center">
+      {/* Airport terminal building */}
+      <div className="relative">
+        <div className="text-6xl mb-2">🏢</div>
+        {/* Control tower */}
+        <div className="absolute -top-2 -right-4 text-3xl animate-pulse">🗼</div>
+      </div>
+      {/* Parked planes */}
+      <div className="flex gap-4 mt-2">
+        <div className="text-2xl animate-[bounce_2s_ease-in-out_infinite]" style={{ animationDelay: "0ms" }}>✈️</div>
+        <div className="text-2xl animate-[bounce_2s_ease-in-out_infinite]" style={{ animationDelay: "300ms" }}>✈️</div>
+        <div className="text-2xl animate-[bounce_2s_ease-in-out_infinite]" style={{ animationDelay: "600ms" }}>✈️</div>
+      </div>
+      {/* Boarding dots */}
+      <div className="flex gap-1 mt-4">
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: "200ms" }} />
+        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: "400ms" }} />
+      </div>
+    </div>
+  );
+}
+
+function FlyingPlaneLoader() {
   return (
     <div className="relative w-64 h-32 flex items-center justify-center">
       {/* Glowing trail effect */}
@@ -23,26 +47,9 @@ function DeloreanLoader() {
         <div className="absolute w-1 h-1 rounded-full bg-primary/60 blur-sm animate-[sparkle_0.7s_ease-in-out_infinite]" style={{ left: '-50px', top: '6px', animationDelay: '0.6s' }} />
       </div>
       
-      {/* Delorean */}
-      <div className="relative z-10 w-48 h-24">
-        <img
-          src={deloreanSvg}
-          alt="Delorean"
-          className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
-        />
-      </div>
-    </div>
-  );
-}
-
-function ElfLoader() {
-  return (
-    <div className="relative flex flex-col items-center">
-      <div className="text-6xl animate-[bounce_1.2s_ease-in-out_infinite]">🧝</div>
-      <div className="flex gap-1 mt-2">
-        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: "200ms" }} />
-        <div className="w-2 h-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: "400ms" }} />
+      {/* Flying airplane */}
+      <div className="relative z-10 text-6xl animate-[swing_3s_ease-in-out_infinite]">
+        ✈️
       </div>
     </div>
   );
@@ -84,18 +91,9 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
     setMusicPlaying(!musicPlaying);
   };
 
-  const getStatusMessage = () => {
-    switch (status) {
-      case "creating":
-        return t.loading.title;
-      case "building":
-        return t.loading.preparing;
-      case "queued":
-        return t.loading.preparing;
-      default:
-        return t.cidInput.loading;
-    }
-  };
+  const isFlying = status === "building";
+  const title = isFlying ? t.loading.flyingTitle : t.loading.boardingTitle;
+  const message = isFlying ? t.loading.flyingMessage : t.loading.boardingMessage;
 
   // Calculate estimated wait: position * 8 minutes
   const estimatedMinutes = queueStatus ? queueStatus.position * MINUTES_PER_THROWBACK : undefined;
@@ -127,15 +125,15 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         {/* Loading animation */}
         <div className="space-y-6 animate-fade-in">
           <div className="mx-auto flex items-center justify-center">
-            {status === "building" ? <DeloreanLoader /> : <ElfLoader />}
+            {isFlying ? <FlyingPlaneLoader /> : <AirportLoader />}
           </div>
 
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-foreground">
-              {status === "building" ? t.loading.speedingUp : getStatusMessage()}
+              {title}
             </h2>
             <p className="text-muted-foreground">
-              {status === "building" ? t.loading.goingBack : t.loading.elvesMessage}
+              {message}
             </p>
           </div>
         </div>

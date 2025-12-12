@@ -85,7 +85,7 @@ class StatsimService
 
         if ($response->getStatusCode() !== 200) {
             throw new \Exception(
-                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body(
+                "Error while fetching data from VATSIM: status " . $response->status() . " body: " . $response->body(
                 ) . " request: " . json_encode(['url' => $url, 'params' => $params])
             );
         }

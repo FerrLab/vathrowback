@@ -67,33 +67,45 @@ class RunFetchTask implements ShouldQueue
         );
 
         try {
-            $flights = collect($flights)
-                ->filter(function ($flight) {
-                    return isset($flight['departed']) && isset($flight['arrived']) && $flight['departed'] && $flight['arrived'];
-                })->map(function ($flight) {
-                    $newFlight = [
-                        'fetch_task_id' => $this->fetchTask->id,
-                        'statsim_id' => $flight['id'],
-                        'callsign' => $flight['callsign'],
-                        'departure' => $flight['departure'],
-                        'destination' => $flight['destination'],
-                        'aircraft' => explode('/', $flight['aircraft'])[0],
-                        'altitude' => $flight['altitude'],
-                        'route' => $flight['route'],
-                        'departed' => $flight['departed'],
-                        'arrived' => $flight['arrived'],
-                        'logged_on' => $flight['loggedOn'],
-                    ];
+            $flights = collect($flights)->filter(function ($flight) {
+                return isset($flight['loggedOn']);
+            })->map(function ($flight) {
+                $newFlight = [
+                    'fetch_task_id' => $this->fetchTask->id,
+                    'statsim_id' => $flight['id'],
+                    'callsign' => $flight['callsign'],
+                    'departure' => $flight['departure'] ?? "NULL",
+                    'destination' => $flight['destination'] ?? "NULL",
+                    'aircraft' => isset($flight['aircraft']) ? explode('/', $flight['aircraft'])[0] : "NULL",
+                    'altitude' => $flight['altitude'] ?? "NULL",
+                    'route' => $flight['route'] ?? "NULL",
+                    'logged_on' => $flight['loggedOn'],
+                ];
 
-                    //TODO: calculate distance
-                    $newFlight['distance'] = 0;
+                if (!isset($flight['arrived']) || !$flight['arrived']) {
+                    $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id']);
 
-                    $newFlight['flight_time'] = Carbon::createFromTimeString($flight['departed'])->diffInSeconds(
-                        Carbon::createFromTimeString($flight['arrived'])
-                    );
+                    if (!$times) {
+                        $times = [
+                            $flight['loggedOn'],
+                            Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String()
+                        ];
+                    }
+                } else {
+                    $times = [$flight['loggedOn'], $flight['arrived']];
+                }
 
-                    return $newFlight;
-                });
+                $newFlight['departed'] = $times[0];
+                $newFlight['arrived'] = $times[1];
+
+                //TODO: calculate distance
+                $newFlight['distance'] = 0;
+
+                $newFlight['flight_time'] = Carbon::createFromTimeString($newFlight['departed'])
+                    ->diffInSeconds(Carbon::createFromTimeString($newFlight['arrived']));
+
+                return $newFlight;
+            });
 
             $this->fetchTask->throwback->flights()->createMany($flights->toArray());
 

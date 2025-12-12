@@ -32,8 +32,9 @@ class StatsimService
     {
         //Maximum interval between dates is 31,
 
-        if($end->diffInDays($start) > self::MAX_INTERVAL)
+        if ($end->diffInDays($start) > self::MAX_INTERVAL) {
             throw new \Exception("Maximum interval between dates is 31 days");
+        }
 
         $params = [
             'vatsimID' => $cid,
@@ -46,8 +47,9 @@ class StatsimService
 
     public function getAtcSessionsForCid(string $cid, Carbon $start, Carbon $end)
     {
-        if($end->diffInDays($start) > self::MAX_INTERVAL)
+        if ($end->diffInDays($start) > self::MAX_INTERVAL) {
             throw new \Exception("Maximum interval between dates is 31 days");
+        }
 
         $params = [
             'vatsimId' => $cid,
@@ -58,7 +60,20 @@ class StatsimService
         return $this->get("/AtcSessions/VatsimId", $params);
     }
 
-    public function get(string $url, array $params)
+    public function getFirstAndLastPingsFromFlight(string $flightId)
+    {
+        $data = $this->get('/Flights/Id/' . $flightId);
+
+        $positions = isset($data['positions']) ? $data['positions'] : [];
+
+        if (!$positions || !isset($positions[0]['time'])) {
+            return null;
+        }
+
+        return [$positions[0]['time'], $positions[count($positions) - 1]['time']];
+    }
+
+    public function get(string $url, ?array $params = [])
     {
         return Http::timeout(self::TIMEOUT)->get(
             $this->apiUrl . $url,

@@ -1,11 +1,11 @@
-import { useState, useCallback, useRef } from 'react';
-import { ThrowbackData } from '@/types/vatsim';
-import { CIDInput } from '@/components/throwback/CIDInput';
-import { ThrowbackViewer } from '@/components/throwback/ThrowbackViewer';
-import { LoadingScreen } from '@/components/throwback/LoadingScreen';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
-import { soundManager } from '@/lib/sounds';
+import { useState, useCallback, useRef } from "react";
+import { ThrowbackData } from "@/types/vatsim";
+import { CIDInput } from "@/components/throwback/CIDInput";
+import { ThrowbackViewer } from "@/components/throwback/ThrowbackViewer";
+import { LoadingScreen } from "@/components/throwback/LoadingScreen";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import { soundManager } from "@/lib/sounds";
 
 interface QueueStatus {
   position: number;
@@ -16,14 +16,14 @@ interface QueueStatus {
 const Index = () => {
   const [data, setData] = useState<ThrowbackData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingStatus, setLoadingStatus] = useState<'creating' | 'building' | 'queued'>('creating');
+  const [loadingStatus, setLoadingStatus] = useState<"creating" | "building" | "queued">("queued");
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const fetchQueueStatus = async (cid: string): Promise<QueueStatus | null> => {
     try {
-      const response = await fetch('https://vathrowback.ferrlab.com/api/throwback/queue');
+      const response = await fetch("https://vathrowback.ferrlab.com/api/throwback/queue");
       if (response.ok) {
         const queueData = await response.json();
         // Find position in queue
@@ -37,7 +37,7 @@ const Index = () => {
         }
       }
     } catch (e) {
-      console.log('Could not fetch queue status');
+      console.log("Could not fetch queue status");
     }
     return null;
   };
@@ -48,41 +48,41 @@ const Index = () => {
 
     while (attempts < maxAttempts) {
       if (signal.aborted) {
-        throw new Error('Request cancelled');
+        throw new Error("Request cancelled");
       }
 
-      await new Promise(resolve => setTimeout(resolve, 5000)); // Poll every 5 seconds
+      await new Promise((resolve) => setTimeout(resolve, 5000)); // Poll every 5 seconds
       attempts++;
 
       try {
         const response = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, { signal });
-        
+
         if (response.ok) {
           const result = await response.json();
-          
-          if (result.status === 'done') {
+
+          if (result.status === "done") {
             return result;
           }
-          
+
           // Update loading status
-          if (result.status === 'building') {
-            setLoadingStatus('building');
+          if (result.status === "building") {
+            setLoadingStatus("building");
           }
 
           // Fetch queue status
           const queue = await fetchQueueStatus(cid);
           if (queue) {
-            setLoadingStatus('queued');
+            setLoadingStatus("queued");
             setQueueStatus(queue);
           }
         }
       } catch (e) {
         if (signal.aborted) throw e;
-        console.log('Polling error, retrying...');
+        console.log("Polling error, retrying...");
       }
     }
 
-    throw new Error('Timeout waiting for data to be ready');
+    throw new Error("Timeout waiting for data to be ready");
   };
 
   const fetchThrowback = useCallback(async (cid: string) => {
@@ -94,56 +94,56 @@ const Index = () => {
     const signal = abortControllerRef.current.signal;
 
     setIsLoading(true);
-    setLoadingStatus('creating');
+    setLoadingStatus("creating");
     setQueueStatus(null);
     setError(null);
 
     try {
       // First, try to GET the existing throwback
       const response = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, { signal });
-      
+
       if (response.ok) {
         const result = await response.json();
-        
-        if (result.status === 'done') {
+
+        if (result.status === "done") {
           soundManager.playSuccess();
           setData(result);
           return;
         }
-        
+
         // Data exists but is still building
-        setLoadingStatus('building');
+        setLoadingStatus("building");
         const completedData = await pollForCompletion(cid, signal);
         soundManager.playSuccess();
         setData(completedData);
         return;
       }
-      
+
       if (response.status === 404) {
         // Throwback doesn't exist, create it
-        setLoadingStatus('creating');
-        
+        setLoadingStatus("queued");
+
         const createResponse = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, {
-          method: 'POST',
+          method: "POST",
           signal,
         });
-        
+
         if (!createResponse.ok) {
-          throw new Error('Failed to create throwback. Please try again.');
+          throw new Error("Failed to create throwback. Please try again.");
         }
-        
+
         // Now poll for completion
-        setLoadingStatus('building');
+        setLoadingStatus("building");
         const completedData = await pollForCompletion(cid, signal);
         soundManager.playSuccess();
         setData(completedData);
         return;
       }
-      
-      throw new Error('Failed to fetch data. Please try again.');
+
+      throw new Error("Failed to fetch data. Please try again.");
     } catch (err) {
       if (signal.aborted) return;
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
     } finally {
       if (!signal.aborted) {
         setIsLoading(false);
@@ -174,7 +174,7 @@ const Index = () => {
           <ArrowLeft className="w-4 h-4" />
           New Search
         </Button>
-        
+
         <ThrowbackViewer data={data} />
       </div>
     );

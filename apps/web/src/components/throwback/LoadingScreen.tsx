@@ -16,17 +16,17 @@ function DeloreanLoader() {
         className="w-full h-full object-contain animate-[bounce_1s_ease-in-out_infinite]"
       />
       
-      {/* Fire trails - on the right */}
-      <div className="absolute -right-4 top-1/2 -translate-y-1/2 flex gap-1">
-        <div className="w-2 h-1.5 bg-orange-400 rounded-full animate-pulse opacity-40" style={{ animationDelay: '200ms' }} />
-        <div className="w-4 h-2 bg-yellow-400 rounded-full animate-pulse opacity-60" style={{ animationDelay: '100ms' }} />
+      {/* Fire trails - behind the car (left side, where exhaust is) */}
+      <div className="absolute left-0 bottom-4 flex gap-1">
         <div className="w-3 h-2 bg-orange-500 rounded-full animate-pulse opacity-80" />
+        <div className="w-4 h-2 bg-yellow-400 rounded-full animate-pulse opacity-60" style={{ animationDelay: '100ms' }} />
+        <div className="w-2 h-1.5 bg-orange-400 rounded-full animate-pulse opacity-40" style={{ animationDelay: '200ms' }} />
       </div>
       
-      {/* Speed lines - on the right */}
-      <div className="absolute -right-8 top-1/3 w-6 h-0.5 bg-primary/50 animate-pulse" />
-      <div className="absolute -right-10 top-1/2 w-8 h-0.5 bg-primary/30 animate-pulse" style={{ animationDelay: '150ms' }} />
-      <div className="absolute -right-6 top-2/3 w-4 h-0.5 bg-primary/40 animate-pulse" style={{ animationDelay: '300ms' }} />
+      {/* Speed lines - behind the car */}
+      <div className="absolute -left-6 bottom-3 w-6 h-0.5 bg-primary/50 animate-pulse" />
+      <div className="absolute -left-8 bottom-5 w-8 h-0.5 bg-primary/30 animate-pulse" style={{ animationDelay: '150ms' }} />
+      <div className="absolute -left-4 bottom-7 w-4 h-0.5 bg-primary/40 animate-pulse" style={{ animationDelay: '300ms' }} />
     </div>
   );
 }

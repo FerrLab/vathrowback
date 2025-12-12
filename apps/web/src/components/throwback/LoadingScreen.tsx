@@ -48,7 +48,7 @@ function FlyingPlaneLoader() {
       </div>
       
       {/* Flying airplane */}
-      <div className="relative z-10 text-6xl animate-[swing_3s_ease-in-out_infinite] -rotate-[135deg]">
+      <div className="relative z-10 text-6xl animate-[swing_3s_ease-in-out_infinite] rotate-[135deg]">
         ✈️
       </div>
     </div>

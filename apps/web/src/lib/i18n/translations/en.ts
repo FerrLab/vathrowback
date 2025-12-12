@@ -11,7 +11,7 @@ export const en = {
     tagline: "Your year in virtual skies, wrapped up beautifully",
     cidHint: "Your VATSIM Certificate ID (up to 7 digits)",
   },
-  
+
   // LoadingScreen
   loading: {
     title: "Generating Your Throwback",
@@ -30,7 +30,7 @@ export const en = {
     minutes: "minutes",
     back: "Back",
   },
-  
+
   // IntroAnimation
   intro: {
     welcome: "Welcome",
@@ -38,7 +38,7 @@ export const en = {
     title: "Your VATSIM Throwback",
     viewStats: "View Your Stats",
   },
-  
+
   // SummarySlide
   summary: {
     title: "Your 2025 Summary",
@@ -54,7 +54,7 @@ export const en = {
     seeYou: "See you in the skies next year",
     flightHoursDisclaimer: "Flight hours reflect only actual time in flight. Ground time is not included.",
   },
-  
+
   // AircraftSlide
   aircraft: {
     title: "Your Fleet",
@@ -68,7 +68,7 @@ export const en = {
     helicopter: "Helicopter",
     other: "Other",
   },
-  
+
   // AirportsSlide
   airports: {
     title: "Your Airports",
@@ -81,7 +81,7 @@ export const en = {
     takeoffs: "Takeoffs",
     landings: "Landings",
   },
-  
+
   // RoutesSlide
   routes: {
     title: "Your Routes",
@@ -91,7 +91,7 @@ export const en = {
     arrival: "Arrival",
     exploredRoutes: "You explored {count} unique routes this year!",
   },
-  
+
   // ControllerSlide
   controller: {
     title: "Control Tower",
@@ -101,12 +101,12 @@ export const en = {
     hours: "Hours",
     sessionCount: "sessions",
   },
-  
+
   // ShareButton
   share: {
-    button: "Share Your Throwback",
+    button: "Share",
     copied: "Copied to clipboard!",
-    description: "Share your 2024 VATSIM journey",
+    description: "Share your 2025 VATSIM journey",
     topAchievements: "Top Achievements",
     favoritePosition: "Favorite Position",
     mostFlownAircraft: "Most Flown Aircraft",
@@ -114,13 +114,13 @@ export const en = {
     times: "times",
     download: "Download",
   },
-  
+
   // Navigation
   nav: {
     previous: "Previous",
     next: "Next",
   },
-  
+
   // Language
   language: {
     en: "English",

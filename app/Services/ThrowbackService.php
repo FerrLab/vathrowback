@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Bus;
 class ThrowbackService
 {
     const MAX_INTERVAL_SINGLE_QUERY_IN_DAYS = 31;
-    const FETCH_INTERVAL_IN_DAYS = 10;
+    const FETCH_INTERVAL_IN_DAYS = 31;
 
     public function createThrowback(string $cid)
     {

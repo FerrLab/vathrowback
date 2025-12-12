@@ -134,7 +134,7 @@ class ThrowbackService
 
         while ($interval->diffInDays($end) >= self::FETCH_INTERVAL_IN_DAYS) {
             $intervals[] = ['start' => $interval, 'end' => $interval->copy()->addDays(self::FETCH_INTERVAL_IN_DAYS)];
-            $interval = $interval->copy()->addDays(self::FETCH_INTERVAL_IN_DAYS + 1);
+            $interval = $interval->copy()->addDays(self::FETCH_INTERVAL_IN_DAYS + 1)->endOfDay();
         }
 
         $intervals[] = ['start' => $interval, 'end' => $end];

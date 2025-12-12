@@ -131,6 +131,10 @@ class RunFetchTask implements ShouldQueue
             $this->fetchTask->ends_at
         );
 
+        $this->fetchTask->update([
+            'response' => json_encode($atcSessions)
+        ]);
+
         try {
             $atcSessions = collect($atcSessions)
                 ->filter(function ($atcSession) {

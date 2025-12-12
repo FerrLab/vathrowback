@@ -343,7 +343,7 @@ class SoundManager {
     }
   }
 
-  // Lo-fi music generator - ambient chords with gentle rhythm
+  // 80s synth music generator - Back to the Future style
   startLofiMusic() {
     if (this.lofiNodes) return; // Already playing
 
@@ -352,81 +352,154 @@ class SoundManager {
       const oscillators: OscillatorNode[] = [];
       const gains: GainNode[] = [];
 
-      // Lo-fi chord progression (Cmaj7, Am7, Fmaj7, G7)
+      // 80s style chord progression (E minor, C major, G major, D major - classic 80s)
       const chords = [
-        [261.63, 329.63, 392.00, 493.88], // Cmaj7
-        [220.00, 261.63, 329.63, 392.00], // Am7
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [196.00, 246.94, 293.66, 349.23], // G7
+        [164.81, 196.00, 246.94, 329.63], // Em
+        [130.81, 164.81, 196.00, 261.63], // C
+        [196.00, 246.94, 293.66, 392.00], // G
+        [146.83, 185.00, 220.00, 293.66], // D
       ];
 
+      // Arpeggiated synth pattern (iconic 80s sound)
+      const arpPattern = [0, 2, 1, 3, 2, 0, 3, 1];
       let chordIndex = 0;
+      let arpIndex = 0;
+      let beatCount = 0;
 
-      // Master gain - louder for stats screen
+      // Master gain
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.18, ctx.currentTime);
+      masterGain.gain.setValueAtTime(0.15, ctx.currentTime);
       masterGain.connect(ctx.destination);
       gains.push(masterGain);
 
-      // Low-pass filter for warmth
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(800, ctx.currentTime);
-      filter.Q.setValueAtTime(1, ctx.currentTime);
-      filter.connect(masterGain);
+      // 80s-style chorus/delay simulation with slight detune
+      const createSynthVoice = (freq: number, startTime: number, duration: number, isLead: boolean = false) => {
+        // Main oscillator - sawtooth for that classic synth sound
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, startTime);
+        osc2.frequency.setValueAtTime(freq * 1.005, startTime); // Slight detune for chorus effect
+        
+        // Filter for warmth
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isLead ? 2000 : 1200, startTime);
+        filter.Q.setValueAtTime(2, startTime);
+        
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(isLead ? 0.12 : 0.08, startTime + 0.02);
+        gain.gain.linearRampToValueAtTime(isLead ? 0.08 : 0.05, startTime + duration * 0.6);
+        gain.gain.linearRampToValueAtTime(0, startTime + duration);
+        
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + duration);
+        osc2.stop(startTime + duration);
+        
+        oscillators.push(osc1, osc2);
+        gains.push(gain);
+      };
 
-      const playChord = () => {
-        const chord = chords[chordIndex];
-        chordIndex = (chordIndex + 1) % chords.length;
-
-        chord.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          
-          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime);
-          
-          gain.gain.setValueAtTime(0, ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.3);
-          gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 2);
-          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 3.5);
-          
-          osc.connect(gain);
-          gain.connect(filter);
-          
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime + 4);
-          
-          oscillators.push(osc);
-          gains.push(gain);
-        });
-
-        // Add subtle bass note
+      // Synth bass - pulsing 80s bass
+      const createBass = (freq: number, startTime: number) => {
         const bassOsc = ctx.createOscillator();
         const bassGain = ctx.createGain();
-        bassOsc.type = 'sine';
-        bassOsc.frequency.setValueAtTime(chord[0] / 2, ctx.currentTime);
-        bassGain.gain.setValueAtTime(0, ctx.currentTime);
-        bassGain.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.2);
-        bassGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 2);
-        bassGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 3.5);
-        bassOsc.connect(bassGain);
-        bassGain.connect(filter);
-        bassOsc.start(ctx.currentTime);
-        bassOsc.stop(ctx.currentTime + 4);
+        const bassFilter = ctx.createBiquadFilter();
+        
+        bassOsc.type = 'square';
+        bassOsc.frequency.setValueAtTime(freq / 2, startTime);
+        
+        bassFilter.type = 'lowpass';
+        bassFilter.frequency.setValueAtTime(400, startTime);
+        
+        bassGain.gain.setValueAtTime(0, startTime);
+        bassGain.gain.linearRampToValueAtTime(0.15, startTime + 0.01);
+        bassGain.gain.linearRampToValueAtTime(0.1, startTime + 0.2);
+        bassGain.gain.linearRampToValueAtTime(0, startTime + 0.4);
+        
+        bassOsc.connect(bassFilter);
+        bassFilter.connect(bassGain);
+        bassGain.connect(masterGain);
+        
+        bassOsc.start(startTime);
+        bassOsc.stop(startTime + 0.5);
+        
         oscillators.push(bassOsc);
         gains.push(bassGain);
       };
 
-      // Play first chord immediately
-      playChord();
+      // Pad - sustained synth chords
+      const playPad = (startTime: number) => {
+        const chord = chords[chordIndex];
+        chord.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * 2, startTime); // Octave up for brightness
+          
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(0.03, startTime + 0.5);
+          gain.gain.setValueAtTime(0.03, startTime + 3);
+          gain.gain.linearRampToValueAtTime(0, startTime + 4);
+          
+          osc.connect(gain);
+          gain.connect(masterGain);
+          
+          osc.start(startTime);
+          osc.stop(startTime + 4.5);
+          
+          oscillators.push(osc);
+          gains.push(gain);
+        });
+      };
 
-      // Continue playing chords every 4 seconds
-      const interval = window.setInterval(playChord, 4000);
+      const playBeat = () => {
+        const now = ctx.currentTime;
+        const chord = chords[chordIndex];
+        
+        // Every 8 beats, change chord and play pad
+        if (beatCount % 8 === 0) {
+          playPad(now);
+        }
+        
+        // Arpeggiated synth notes
+        const noteIndex = arpPattern[arpIndex];
+        const freq = chord[noteIndex];
+        createSynthVoice(freq * 2, now, 0.15, true); // Lead arp
+        
+        // Bass on beats 1 and 5
+        if (beatCount % 4 === 0) {
+          createBass(chord[0], now);
+        }
+        
+        arpIndex = (arpIndex + 1) % arpPattern.length;
+        beatCount++;
+        
+        // Change chord every 8 beats
+        if (beatCount % 8 === 0) {
+          chordIndex = (chordIndex + 1) % chords.length;
+        }
+      };
+
+      // Start immediately
+      playBeat();
+
+      // 80s tempo - around 120 BPM (500ms per beat, but we'll do 8th notes at 250ms)
+      const interval = window.setInterval(playBeat, 250);
 
       this.lofiNodes = { oscillators, gains, interval };
     } catch (e) {
-      console.log('Lo-fi music not available');
+      console.log('80s synth music not available');
     }
   }
 

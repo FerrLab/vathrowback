@@ -94,6 +94,12 @@ export const en = {
     button: "Share Your Throwback",
     copied: "Copied to clipboard!",
     description: "Share your 2024 VATSIM journey",
+    topAchievements: "Top Achievements",
+    favoritePosition: "Favorite Position",
+    mostFlownAircraft: "Most Flown Aircraft",
+    favoriteRoute: "Favorite Route",
+    times: "times",
+    download: "Download",
   },
   
   // Navigation

@@ -96,6 +96,12 @@ export const pt: Translations = {
     button: "Compartilhar Seu Throwback",
     copied: "Copiado para a área de transferência!",
     description: "Compartilhe sua jornada VATSIM de 2024",
+    topAchievements: "Principais Conquistas",
+    favoritePosition: "Posição Favorita",
+    mostFlownAircraft: "Aeronave Mais Voada",
+    favoriteRoute: "Rota Favorita",
+    times: "vezes",
+    download: "Baixar",
   },
   
   // Navigation

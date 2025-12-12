@@ -37,9 +37,11 @@ class StatsimService
 
         $params = [
             'vatsimID' => $cid,
-            'from' => $start->format('Y-m-d h:i:s'),
-            'to' => $end->format('Y-m-d h:i:s')
+            'from' => $start->format('Y-m-d H:i:s'),
+            'to' => $end->format('Y-m-d H:i:s')
         ];
+
+        dd($params);
 
         $result = $this->get("/Flights/VatsimId", $params);
 

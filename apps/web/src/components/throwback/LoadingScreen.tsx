@@ -9,36 +9,12 @@ import deloreanSvg from "@/assets/delorean.svg";
 
 function DeloreanLoader() {
   return (
-    <div className="flex flex-col items-center">
-      <div className="w-48 h-24">
-        <img
-          src={deloreanSvg}
-          alt="Delorean"
-          className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
-        />
-      </div>
-      {/* Road with lane marks */}
-      <div className="w-64 h-4 relative overflow-hidden mt-1">
-        <div className="absolute inset-0 flex items-center animate-[lane-scroll_0.8s_linear_infinite]">
-          <div className="flex items-center">
-            <div className="w-8 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-4" />
-            <div className="w-12 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-8" />
-            <div className="w-6 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-3" />
-            <div className="w-10 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-6" />
-            <div className="w-8 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-5" />
-            <div className="w-14 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-4" />
-            <div className="w-6 h-0.5 bg-muted-foreground/60 rounded" />
-            <div className="w-7" />
-            <div className="w-10 h-0.5 bg-muted-foreground/60 rounded" />
-          </div>
-        </div>
-      </div>
+    <div className="w-48 h-24">
+      <img
+        src={deloreanSvg}
+        alt="Delorean"
+        className="w-full h-full object-contain animate-[swing_3s_ease-in-out_infinite]"
+      />
     </div>
   );
 }

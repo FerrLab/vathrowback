@@ -66,6 +66,10 @@ class RunFetchTask implements ShouldQueue
             $this->fetchTask->ends_at
         );
 
+        $this->fetchTask->update([
+            'response' => json_encode($flights)
+        ]);
+
         try {
             $flights = collect($flights)->filter(function ($flight) {
                 if (!isset($flight['loggedOn'])) {

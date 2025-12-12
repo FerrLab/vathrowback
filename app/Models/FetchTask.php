@@ -15,7 +15,9 @@ class FetchTask extends Model
         'type',
         'starts_at',
         'ends_at',
-        'status'
+        'status',
+        'request',
+        'response'
     ];
 
     public $casts = [

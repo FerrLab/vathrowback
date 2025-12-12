@@ -158,8 +158,8 @@ export function LoadingScreen({ status, batchProgress, queueStatus }: LoadingScr
           )}
         </div>
 
-        {/* Queue status */}
-        {queueStatus && (
+        {/* Queue status - only show when no batch progress */}
+        {queueStatus && (!batchProgress || batchProgress === 0) && (
           <div className="space-y-4 animate-fade-in bg-card/30 rounded-lg p-6 border border-border/50">
             <div className="flex items-center justify-center gap-2 text-muted-foreground">
               <Users className="w-5 h-5" />

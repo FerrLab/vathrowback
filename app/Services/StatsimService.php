@@ -64,7 +64,15 @@ class StatsimService
             'to' => $end->format('Y-m-d')
         ];
 
-        return $this->get("/AtcSessions/VatsimId", $params);
+        $result = $this->get("/AtcSessions/VatsimId", $params);
+
+        if ($result->getStatusCode() !== 200) {
+            throw new \Exception(
+                "Error while fetching data from VATSIM: status " . $result->status() . " body: " . $result->body()
+            );
+        }
+
+        return $result->json();
     }
 
     public function getFirstAndLastPingsFromFlight(string $flightId)

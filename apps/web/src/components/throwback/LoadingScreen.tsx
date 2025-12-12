@@ -118,10 +118,10 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
           
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-foreground">
-              {getStatusMessage()}
+              {status === 'queued' ? getStatusMessage() : t.loading.speedingUp}
             </h2>
             <p className="text-muted-foreground">
-              {status === 'queued' ? t.loading.elvesMessage : t.loading.preparing}
+              {status === 'queued' ? t.loading.elvesMessage : t.loading.goingBack}
             </p>
           </div>
         </div>

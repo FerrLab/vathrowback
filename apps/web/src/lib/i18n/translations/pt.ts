@@ -17,7 +17,9 @@ export const pt: Translations = {
   // LoadingScreen
   loading: {
     title: "Gerando Seu Throwback",
+    speedingUp: "Acelerando até 88 milhas por hora...",
     preparing: "Preparando sua experiência personalizada...",
+    goingBack: "Voltando no tempo para construir sua experiência personalizada...",
     musicOn: "Música Ligada",
     musicOff: "Música Desligada",
     waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 8 minutos para ser gerado",

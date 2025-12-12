@@ -33,7 +33,7 @@ function AirportLoader() {
 
 function FlyingPlaneLoader() {
   return (
-    <div className="relative w-64 h-32 flex items-center justify-center">
+    <div className="relative w-64 h-32 flex items-center justify-center -rotate-45">
       {/* Glowing trail effect */}
       <div className="absolute right-12 top-1/2 -translate-y-1/2 flex items-center">
         {/* Main glow trail */}
@@ -48,7 +48,7 @@ function FlyingPlaneLoader() {
       </div>
       
       {/* Flying airplane */}
-      <div className="relative z-10 text-6xl animate-[swing_3s_ease-in-out_infinite] -rotate-45">
+      <div className="relative z-10 text-6xl animate-[swing_3s_ease-in-out_infinite]">
         ✈️
       </div>
     </div>

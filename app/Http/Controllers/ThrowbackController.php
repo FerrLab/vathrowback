@@ -41,7 +41,7 @@ class ThrowbackController extends Controller
             ], 404);
         }
 
-        return new JsonResponse($throwback);
+        return new JsonResponse($throwback->append(['batch_cancelled', 'batch_progress'])->toArray());
     }
 
     public function getQueue()

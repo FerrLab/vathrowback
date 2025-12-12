@@ -40,7 +40,21 @@ class Throwback extends Model
     public function batch(): Attribute
     {
         return Attribute::make(
-            get: fn() => Bus::findBatch($this->batch_id)
+            get: fn() => $this->job_batch_id ? Bus::findBatch($this->job_batch_id) : null
+        );
+    }
+
+    public function batchCancelled(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->batch ? $this->batch->cancelled() : false
+        );
+    }
+
+    public function batchProgress(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->batch ? $this->batch->progress() : 0
         );
     }
 
@@ -75,5 +89,5 @@ class Throwback extends Model
     {
         return $this->hasMany(FlightAircraftRanking::class);
     }
-    
+
 }

@@ -1,10 +1,60 @@
-import { Loader2, Plane, Clock, Users, Volume2, VolumeX } from 'lucide-react';
+import { Plane, Clock, Users, Volume2, VolumeX } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { soundManager } from '@/lib/sounds';
 import { useTranslation } from '@/lib/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+
+function DeloreanLoader() {
+  return (
+    <div className="relative w-32 h-20">
+      {/* Delorean SVG */}
+      <svg
+        viewBox="0 0 120 60"
+        className="w-full h-full animate-[bounce_1s_ease-in-out_infinite]"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        {/* Car body */}
+        <path
+          d="M10 35 L20 25 L35 20 L85 20 L100 25 L110 35 L110 45 L10 45 Z"
+          className="fill-muted-foreground/80"
+        />
+        {/* Windshield */}
+        <path
+          d="M35 20 L45 12 L75 12 L85 20"
+          className="stroke-primary stroke-2 fill-primary/20"
+        />
+        {/* Gull-wing door lines */}
+        <line x1="45" y1="20" x2="45" y2="40" className="stroke-border stroke-1" />
+        <line x1="75" y1="20" x2="75" y2="40" className="stroke-border stroke-1" />
+        {/* Wheels */}
+        <circle cx="30" cy="45" r="8" className="fill-foreground" />
+        <circle cx="30" cy="45" r="4" className="fill-muted" />
+        <circle cx="90" cy="45" r="8" className="fill-foreground" />
+        <circle cx="90" cy="45" r="4" className="fill-muted" />
+        {/* Headlights */}
+        <rect x="105" y="32" width="6" height="4" rx="1" className="fill-yellow-400" />
+        <rect x="105" y="38" width="6" height="4" rx="1" className="fill-red-500" />
+        {/* Flux capacitor glow */}
+        <circle cx="60" cy="30" r="3" className="fill-primary animate-pulse" />
+      </svg>
+      
+      {/* Fire trails */}
+      <div className="absolute -left-4 top-1/2 -translate-y-1/2 flex gap-1">
+        <div className="w-3 h-2 bg-orange-500 rounded-full animate-pulse opacity-80" />
+        <div className="w-4 h-2 bg-yellow-400 rounded-full animate-pulse opacity-60" style={{ animationDelay: '100ms' }} />
+        <div className="w-2 h-1.5 bg-orange-400 rounded-full animate-pulse opacity-40" style={{ animationDelay: '200ms' }} />
+      </div>
+      
+      {/* Speed lines */}
+      <div className="absolute -left-8 top-1/3 w-6 h-0.5 bg-primary/50 animate-pulse" />
+      <div className="absolute -left-10 top-1/2 w-8 h-0.5 bg-primary/30 animate-pulse" style={{ animationDelay: '150ms' }} />
+      <div className="absolute -left-6 top-2/3 w-4 h-0.5 bg-primary/40 animate-pulse" style={{ animationDelay: '300ms' }} />
+    </div>
+  );
+}
 
 const MINUTES_PER_THROWBACK = 8;
 
@@ -84,8 +134,8 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
       <div className="relative z-10 w-full max-w-md space-y-8 text-center">
         {/* Loading animation */}
         <div className="space-y-6 animate-fade-in">
-          <div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center border border-border/50">
-            <Loader2 className="w-12 h-12 text-primary animate-spin" />
+          <div className="mx-auto flex items-center justify-center">
+            <DeloreanLoader />
           </div>
           
           <div className="space-y-2">
@@ -93,7 +143,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
               {getStatusMessage()}
             </h2>
             <p className="text-muted-foreground">
-              {t.loading.preparing}
+              {status === 'queued' ? t.loading.elvesMessage : t.loading.preparing}
             </p>
           </div>
         </div>

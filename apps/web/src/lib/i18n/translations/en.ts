@@ -24,6 +24,7 @@ export const en = {
     estimated: "Estimated wait",
     minutes: "minutes",
     back: "Back",
+    elvesMessage: "One of our elves will prepare your throwback shortly",
   },
   
   // IntroAnimation

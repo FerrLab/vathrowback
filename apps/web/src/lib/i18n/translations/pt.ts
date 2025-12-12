@@ -26,6 +26,7 @@ export const pt: Translations = {
     estimated: "Tempo estimado",
     minutes: "minutos",
     back: "Voltar",
+    elvesMessage: "Um dos nossos elfos vai preparar seu throwback em breve",
   },
   
   // IntroAnimation

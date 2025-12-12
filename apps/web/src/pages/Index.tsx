@@ -16,7 +16,8 @@ interface QueueStatus {
 const Index = () => {
   const [data, setData] = useState<ThrowbackData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingStatus, setLoadingStatus] = useState<"creating" | "building" | "queued">("queued");
+  const [loadingStatus, setLoadingStatus] = useState<"created" | "queued" | "fetching" | "building">("queued");
+  const [batchProgress, setBatchProgress] = useState<number>(0);
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -64,16 +65,19 @@ const Index = () => {
             return result;
           }
 
-          // Update loading status
-          if (result.status === "building") {
-            setLoadingStatus("building");
-          }
-
-          // Fetch queue status
-          const queue = await fetchQueueStatus(cid);
-          if (queue) {
-            setLoadingStatus("queued");
-            setQueueStatus(queue);
+          // Update loading status based on API response
+          if (result.status === "fetching" || result.status === "building") {
+            setLoadingStatus(result.status);
+            if (result.batch_progress !== undefined) {
+              setBatchProgress(result.batch_progress);
+            }
+          } else if (result.status === "created" || result.status === "queued") {
+            setLoadingStatus(result.status);
+            // Fetch queue status for created/queued
+            const queue = await fetchQueueStatus(cid);
+            if (queue) {
+              setQueueStatus(queue);
+            }
           }
         }
       } catch (e) {
@@ -94,7 +98,8 @@ const Index = () => {
     const signal = abortControllerRef.current.signal;
 
     setIsLoading(true);
-    setLoadingStatus("creating");
+    setLoadingStatus("created");
+    setBatchProgress(0);
     setQueueStatus(null);
     setError(null);
 
@@ -111,8 +116,16 @@ const Index = () => {
           return;
         }
 
-        // Data exists but is still building
-        setLoadingStatus("building");
+        // Data exists but is still processing - update status from API
+        if (result.status === "fetching" || result.status === "building") {
+          setLoadingStatus(result.status);
+          if (result.batch_progress !== undefined) {
+            setBatchProgress(result.batch_progress);
+          }
+        } else if (result.status === "created" || result.status === "queued") {
+          setLoadingStatus(result.status);
+        }
+        
         const completedData = await pollForCompletion(cid, signal);
         soundManager.playSuccess();
         setData(completedData);
@@ -192,7 +205,7 @@ const Index = () => {
           <ArrowLeft className="w-4 h-4" />
           Back
         </Button>
-        <LoadingScreen status={loadingStatus} queueStatus={queueStatus} />
+        <LoadingScreen status={loadingStatus} batchProgress={batchProgress} queueStatus={queueStatus} />
       </div>
     );
   }

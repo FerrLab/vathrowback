@@ -64,11 +64,12 @@ interface QueueStatus {
 }
 
 interface LoadingScreenProps {
-  status: "creating" | "building" | "queued";
+  status: "created" | "queued" | "fetching" | "building";
+  batchProgress?: number;
   queueStatus?: QueueStatus | null;
 }
 
-export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
+export function LoadingScreen({ status, batchProgress, queueStatus }: LoadingScreenProps) {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const { t } = useTranslation();
 
@@ -91,9 +92,20 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
     setMusicPlaying(!musicPlaying);
   };
 
-  const isFlying = status === "building";
-  const title = isFlying ? t.loading.flyingTitle : t.loading.boardingTitle;
-  const message = isFlying ? t.loading.flyingMessage : t.loading.boardingMessage;
+  const isFlying = status === "fetching" || status === "building";
+  
+  // Determine title and message based on status
+  const getStatusText = () => {
+    if (status === "fetching") {
+      return { title: t.loading.fetchingTitle, message: t.loading.fetchingMessage };
+    }
+    if (status === "building") {
+      return { title: t.loading.buildingTitle, message: t.loading.buildingMessage };
+    }
+    return { title: t.loading.boardingTitle, message: t.loading.boardingMessage };
+  };
+  
+  const { title, message } = getStatusText();
 
   // Calculate estimated wait: position * 8 minutes
   const estimatedMinutes = queueStatus ? queueStatus.position * MINUTES_PER_THROWBACK : undefined;
@@ -136,6 +148,14 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
               {message}
             </p>
           </div>
+          
+          {/* Batch progress bar */}
+          {isFlying && batchProgress !== undefined && (
+            <div className="space-y-2 mt-4">
+              <Progress value={batchProgress} className="h-3" />
+              <p className="text-sm text-muted-foreground">{batchProgress}%</p>
+            </div>
+          )}
         </div>
 
         {/* Queue status */}

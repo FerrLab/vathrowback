@@ -14,13 +14,17 @@ function AirportItem({
   count, 
   type, 
   rank, 
-  delay 
+  delay,
+  depsLabel,
+  arrsLabel,
 }: { 
   icao: string; 
   count: number; 
   type: 'departure' | 'arrival'; 
   rank: number;
   delay: number;
+  depsLabel: string;
+  arrsLabel: string;
 }) {
   return (
     <div 
@@ -39,7 +43,7 @@ function AirportItem({
       <div className="text-right">
         <span className="text-xl font-bold text-foreground">{count}</span>
         <span className="text-sm text-muted-foreground ml-1">
-          {type === 'departure' ? 'deps' : 'arrs'}
+          {type === 'departure' ? depsLabel : arrsLabel}
         </span>
       </div>
     </div>
@@ -68,7 +72,7 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
         <div>
           <div className="flex items-center gap-2 mb-4">
             <PlaneTakeoff className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-semibold text-foreground">Top Departures</h3>
+            <h3 className="text-lg font-semibold text-foreground">{t.airports.topDepartures}</h3>
           </div>
           <div className="space-y-2">
             {topDepartures.map((dep, index) => (
@@ -79,6 +83,8 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
                 type="departure"
                 rank={index + 1}
                 delay={index * 80}
+                depsLabel={t.airports.deps}
+                arrsLabel={t.airports.arrs}
               />
             ))}
           </div>
@@ -88,7 +94,7 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
         <div>
           <div className="flex items-center gap-2 mb-4">
             <PlaneLanding className="w-5 h-5 text-accent" />
-            <h3 className="text-lg font-semibold text-foreground">Top Arrivals</h3>
+            <h3 className="text-lg font-semibold text-foreground">{t.airports.topArrivals}</h3>
           </div>
           <div className="space-y-2">
             {topArrivals.map((arr, index) => (
@@ -99,6 +105,8 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
                 type="arrival"
                 rank={index + 1}
                 delay={index * 80 + 400}
+                depsLabel={t.airports.deps}
+                arrsLabel={t.airports.arrs}
               />
             ))}
           </div>
@@ -109,15 +117,15 @@ export function AirportsSlide({ departures = [], arrivals = [] }: AirportsSlideP
       <div className="mt-8 grid grid-cols-3 gap-4 animate-fade-in" style={{ animationDelay: '800ms' }}>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
           <p className="text-3xl font-bold text-primary">{uniqueAirports}</p>
-          <p className="text-sm text-muted-foreground">Airports</p>
+          <p className="text-sm text-muted-foreground">{t.airports.airports}</p>
         </div>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
           <p className="text-3xl font-bold text-accent">{totalDepartures}</p>
-          <p className="text-sm text-muted-foreground">Takeoffs</p>
+          <p className="text-sm text-muted-foreground">{t.airports.takeoffs}</p>
         </div>
         <div className="text-center p-4 rounded-lg bg-card/30 border border-border/50">
           <p className="text-3xl font-bold text-success">{totalArrivals}</p>
-          <p className="text-sm text-muted-foreground">Landings</p>
+          <p className="text-sm text-muted-foreground">{t.airports.landings}</p>
         </div>
       </div>
     </SlideContainer>

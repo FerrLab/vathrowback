@@ -71,8 +71,13 @@ export const en = {
   airports: {
     title: "Your Airports",
     subtitle: "You visited {count} airports across the world",
-    topDestinations: "Top Destinations",
-    operations: "operations",
+    topDepartures: "Top Departures",
+    topArrivals: "Top Arrivals",
+    deps: "deps",
+    arrs: "arrs",
+    airports: "Airports",
+    takeoffs: "Takeoffs",
+    landings: "Landings",
   },
   
   // RoutesSlide
@@ -80,6 +85,9 @@ export const en = {
     title: "Your Routes",
     subtitle: "Your most frequented paths across the skies",
     flights: "flights",
+    departure: "Departure",
+    arrival: "Arrival",
+    exploredRoutes: "You explored {count} unique routes this year!",
   },
   
   // ControllerSlide

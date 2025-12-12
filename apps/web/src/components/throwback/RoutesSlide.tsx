@@ -52,7 +52,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                   )}>
                     {route.departure}
                   </div>
-                  <p className="text-xs text-muted-foreground">Departure</p>
+                  <p className="text-xs text-muted-foreground">{t.routes.departure}</p>
                 </div>
 
                 {/* Arrow and stats */}
@@ -78,7 +78,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                   )}>
                     {route.destination}
                   </div>
-                  <p className="text-xs text-muted-foreground">Arrival</p>
+                  <p className="text-xs text-muted-foreground">{t.routes.arrival}</p>
                 </div>
               </div>
 
@@ -94,7 +94,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
       {/* Summary */}
       <div className="mt-8 text-center animate-fade-in" style={{ animationDelay: '600ms' }}>
         <p className="text-muted-foreground">
-          You explored <span className="text-primary font-semibold">{uniqueRoutes}</span> unique routes this year!
+          {t.routes.exploredRoutes.replace('{count}', uniqueRoutes.toString())}
         </p>
       </div>
     </SlideContainer>

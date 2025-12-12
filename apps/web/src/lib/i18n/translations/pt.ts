@@ -73,8 +73,13 @@ export const pt: Translations = {
   airports: {
     title: "Seus Aeroportos",
     subtitle: "Você visitou {count} aeroportos pelo mundo",
-    topDestinations: "Principais Destinos",
-    operations: "operações",
+    topDepartures: "Principais Partidas",
+    topArrivals: "Principais Chegadas",
+    deps: "partidas",
+    arrs: "chegadas",
+    airports: "Aeroportos",
+    takeoffs: "Decolagens",
+    landings: "Pousos",
   },
   
   // RoutesSlide
@@ -82,6 +87,9 @@ export const pt: Translations = {
     title: "Suas Rotas",
     subtitle: "Seus caminhos mais frequentes pelos céus",
     flights: "voos",
+    departure: "Partida",
+    arrival: "Chegada",
+    exploredRoutes: "Você explorou {count} rotas únicas este ano!",
   },
   
   // ControllerSlide

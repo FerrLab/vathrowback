@@ -116,8 +116,17 @@ export default {
           '50%': { opacity: '1', transform: 'scale(1)' }
         },
         'swing': {
-          '0%, 100%': { transform: 'rotate(-3deg) translateY(0)' },
-          '50%': { transform: 'rotate(3deg) translateY(-8px)' }
+          '0%': { transform: 'translateX(0) translateY(0) rotate(0deg)' },
+          '10%': { transform: 'translateX(-3px) translateY(-4px) rotate(-1deg)' },
+          '20%': { transform: 'translateX(2px) translateY(-8px) rotate(0.5deg)' },
+          '30%': { transform: 'translateX(-4px) translateY(-3px) rotate(-0.5deg)' },
+          '40%': { transform: 'translateX(3px) translateY(-6px) rotate(1deg)' },
+          '50%': { transform: 'translateX(-2px) translateY(-2px) rotate(-1.5deg)' },
+          '60%': { transform: 'translateX(4px) translateY(-7px) rotate(0.5deg)' },
+          '70%': { transform: 'translateX(-3px) translateY(-4px) rotate(-0.5deg)' },
+          '80%': { transform: 'translateX(2px) translateY(-5px) rotate(1deg)' },
+          '90%': { transform: 'translateX(-2px) translateY(-3px) rotate(-0.5deg)' },
+          '100%': { transform: 'translateX(0) translateY(0) rotate(0deg)' }
         }
       },
       animation: {

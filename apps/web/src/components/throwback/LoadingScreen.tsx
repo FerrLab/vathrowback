@@ -111,7 +111,7 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         {/* Loading animation */}
         <div className="space-y-6 animate-fade-in">
           <div className="mx-auto flex items-center justify-center">
-            {status === "building" || status === "fetching" ? <DeloreanLoader /> : <ElfLoader />}
+            {status === "building" ? <DeloreanLoader /> : <ElfLoader />}
           </div>
 
           <div className="space-y-2">

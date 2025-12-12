@@ -113,15 +113,15 @@ export function LoadingScreen({ status, queueStatus }: LoadingScreenProps) {
         {/* Loading animation */}
         <div className="space-y-6 animate-fade-in">
           <div className="mx-auto flex items-center justify-center">
-            {status === 'queued' ? <ElfLoader /> : <DeloreanLoader />}
+            {status === 'building' ? <DeloreanLoader /> : <ElfLoader />}
           </div>
           
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-foreground">
-              {status === 'queued' ? getStatusMessage() : t.loading.speedingUp}
+              {status === 'building' ? t.loading.speedingUp : getStatusMessage()}
             </h2>
             <p className="text-muted-foreground">
-              {status === 'queued' ? t.loading.elvesMessage : t.loading.goingBack}
+              {status === 'building' ? t.loading.goingBack : t.loading.elvesMessage}
             </p>
           </div>
         </div>

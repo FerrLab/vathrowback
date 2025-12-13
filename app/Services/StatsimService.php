@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Request;
 use App\Models\StatsimFlight;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -78,10 +79,23 @@ class StatsimService
 
     public function get(string $url, ?array $params = [])
     {
+        $requestLog = Request::create([
+            'url' => $url,
+            'parameters' => json_encode($params),
+            'method' => 'GET',
+            'requested_at' => now()
+        ]);
+
         $response = Http::timeout(self::TIMEOUT)->get(
             $this->apiUrl . $url,
             $params
         );
+
+        $requestLog->update([
+            'status' => $response->status(),
+            'response' => $response->body(),
+            'completed_at' => now()
+        ]);
 
         if ($response->getStatusCode() !== 200 && $response->getStatusCode() != 404) {
             throw new \Exception(

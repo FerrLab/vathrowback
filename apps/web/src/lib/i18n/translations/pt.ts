@@ -25,7 +25,7 @@ export const pt: Translations = {
     buildingMessage: "Preparando sua experiência personalizada. Quase lá!",
     musicOn: "Música Ligada",
     musicOff: "Música Desligada",
-    waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 8 minutos para ser gerado",
+    waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 2 minutos para ser gerado",
     closeReminder: "Você pode fechar esta página e voltar mais tarde - basta digitar seu CID novamente para verificar o status.",
     position: "Posição na fila",
     estimated: "Tempo estimado",

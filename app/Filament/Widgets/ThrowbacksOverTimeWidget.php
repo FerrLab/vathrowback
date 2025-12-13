@@ -4,21 +4,28 @@ namespace App\Filament\Widgets;
 
 use App\Models\Throwback;
 use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Support\Facades\FilamentIcon;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\ChartWidget;
+use Filament\Widgets\View\WidgetsIconAlias;
 use Filament\Schemas\Schema;
 use Filament\Forms;
 use Illuminate\Support\Facades\DB;
 
 class ThrowbacksOverTimeWidget extends ChartWidget
 {
+
     //protected static ?string $heading = 'Throwbacks over time';
 
     protected int|string|array $columnSpan = 'full';
 
     public ?string $filter = 'day';
 
-    public function filters(Schema $schema): Schema
+    public function getFiltersSchema(): Schema
     {
+        $schema = Schema::make($this);
+
         return $schema->columns(3)->components([
             Forms\Components\Select::make('filter')
                 ->label('Interval')
@@ -30,6 +37,16 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                 ->default('day')
                 ->live(),
         ]);
+    }
+
+    public function getFiltersTriggerAction(): Action
+    {
+        return Action::make('filter')
+            ->label(__('filament-widgets::chart.actions.filter.label'))
+            ->iconButton()
+            ->icon(FilamentIcon::resolve(WidgetsIconAlias::CHART_WIDGET_FILTER) ?? Heroicon::Funnel)
+            ->color('gray')
+            ->livewireClickHandlerEnabled(false);
     }
 
     protected function getData(): array

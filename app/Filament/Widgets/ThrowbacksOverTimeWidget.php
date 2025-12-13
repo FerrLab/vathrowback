@@ -34,7 +34,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                     'day' => 'Per Day (last 30d)',
                     'week' => 'Per Week (last 12w)',
                 ])
-                ->default('day')
+                ->default('hour')
                 ->live(),
         ]);
     }
@@ -61,7 +61,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                 for ($i = 0; $i < 24; $i++) {
                     $from = (clone $start)->addHours($i);
                     $to = (clone $from)->endOfHour();
-                    $count = Throwback::whereBetween('created_at', [$from, $to])->count();
+                    $count = Throwback::where('created_at', '<=', $to)->count();
                     $labels[] = $from->format('H:00');
                     $data[] = $count;
                 }
@@ -73,7 +73,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                 for ($i = 0; $i < 12; $i++) {
                     $from = (clone $start)->addWeeks($i);
                     $to = (clone $from)->endOfWeek();
-                    $count = Throwback::whereBetween('created_at', [$from, $to])->count();
+                    $count = Throwback::where('created_at', '<=', $to)->count();
                     $labels[] = 'W' . $from->format('W');
                     $data[] = $count;
                 }
@@ -86,7 +86,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                 for ($i = 0; $i < 30; $i++) {
                     $from = (clone $start)->addDays($i);
                     $to = (clone $from)->endOfDay();
-                    $count = Throwback::whereBetween('created_at', [$from, $to])->count();
+                    $count = Throwback::where('created_at', '<=', $to)->count();
                     $labels[] = $from->format('M d');
                     $data[] = $count;
                 }

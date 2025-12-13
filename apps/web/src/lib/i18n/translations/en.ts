@@ -23,7 +23,7 @@ export const en = {
     buildingMessage: "Putting together your personalized experience. Almost there!",
     musicOn: "Music On",
     musicOff: "Music Off",
-    waitTime: "Due to high traffic and extensive data processing, each throwback takes about 8 minutes to generate",
+    waitTime: "Due to high traffic and extensive data processing, each throwback takes about 2 minutes to generate",
     closeReminder: "You can close this page and come back later - just enter your CID again to check your status.",
     position: "Position in queue",
     estimated: "Estimated wait",

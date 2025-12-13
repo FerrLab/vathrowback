@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,9 +17,9 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::firstOrCreate(
-            ['email' => 'test@example.com'],
+            ['email' => 'ferreira@ferrlab.com'],
             [
-                'name' => 'Test User',
+                'name' => 'Kewyn Ferreira',
                 'password' => 'password',
                 'email_verified_at' => now(),
             ]

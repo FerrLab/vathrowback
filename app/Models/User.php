@@ -66,13 +66,11 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return false;
-        
         // Allow access in local environment to avoid lockout during development.
         if (app()->environment('local')) {
             return true;
         }
 
-        return str_ends_with((string) $this->email, '@ferrlab.com');
+        return str_ends_with((string)$this->email, '@ferrlab.com');
     }
 }

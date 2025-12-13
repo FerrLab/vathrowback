@@ -26,7 +26,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
     {
         $schema = Schema::make($this);
 
-        return $schema->columns(3)->components([
+        return $schema->components([
             Forms\Components\Select::make('filter')
                 ->label('Interval')
                 ->options([

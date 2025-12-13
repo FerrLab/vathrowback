@@ -55,7 +55,7 @@ function FlyingPlaneLoader() {
   );
 }
 
-const MINUTES_PER_THROWBACK = 8;
+const MINUTES_PER_THROWBACK = 2;
 
 interface QueueStatus {
   position: number;

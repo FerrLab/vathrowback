@@ -5,7 +5,9 @@ namespace App\Filament\Widgets;
 use App\Models\Throwback;
 use App\Models\FetchTask;
 use App\Models\DiscardedFlights;
-use App\Models\Request as RequestModel; // Avoid collision with Illuminate\\Http\\Request
+use App\Models\Request as RequestModel;
+
+// Avoid collision with Illuminate\\Http\\Request
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -22,7 +24,7 @@ class DashboardStatsOverview extends StatsOverviewWidget
                 ->icon('heroicon-o-backward'),
 
             Stat::make('Requests', number_format(RequestModel::count()))
-                ->description('Total Requests')
+                ->description('Total Requests to Statsim')
                 ->color('info')
                 ->icon('heroicon-o-arrow-down-tray'),
 

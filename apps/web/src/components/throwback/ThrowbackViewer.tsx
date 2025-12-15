@@ -125,7 +125,7 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
       {/* Mute button */}
       <button
         onClick={toggleMute}
-        className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-background/80 backdrop-blur-sm border border-border/50 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-background transition-colors"
+        className="absolute top-4 left-4 z-50 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:bg-black/80 transition-colors"
         aria-label={isMuted ? "Unmute" : "Mute"}
       >
         {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}

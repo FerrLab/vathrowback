@@ -61,33 +61,33 @@ class Throwback extends Model
 
     public function atcSessionRankings(): HasMany
     {
-        return $this->hasMany(AtcSessionRanking::class);
+        return $this->hasMany(AtcSessionRanking::class)->orderBy('sessions', 'desc');
     }
 
     public function atcSessionData(): HasMany
     {
-        return $this->hasMany(AtcSessionData::class);
+        return $this->hasMany(AtcSessionData::class)->orderBy('date');
     }
 
 
     public function flightDepartureAirportRanking(): HasMany
     {
-        return $this->hasMany(FlightDepartureAirportRanking::class);
+        return $this->hasMany(FlightDepartureAirportRanking::class)->orderBy('departures', 'desc');
     }
 
     public function flightDestinationAirportRanking(): HasMany
     {
-        return $this->hasMany(FlightDestinationAirportRanking::class);
+        return $this->hasMany(FlightDestinationAirportRanking::class)->orderBy('arrivals', 'desc');
     }
 
     public function flightPairRanking(): HasMany
     {
-        return $this->hasMany(FlightPairRanking::class);
+        return $this->hasMany(FlightPairRanking::class)->orderBy('operations', 'desc');
     }
 
     public function flightAircraftRanking(): HasMany
     {
-        return $this->hasMany(FlightAircraftRanking::class);
+        return $this->hasMany(FlightAircraftRanking::class)->orderBy('operations', 'desc');
     }
 
 }

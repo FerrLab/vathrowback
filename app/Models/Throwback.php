@@ -61,12 +61,12 @@ class Throwback extends Model
 
     public function atcSessionRankings(): HasMany
     {
-        return $this->hasMany(AtcSessionRanking::class)->orderBy('sessions', 'desc');
+        return $this->hasMany(AtcSessionRanking::class)->orderBy('total_duration', 'desc')->orderBy('sessions', 'desc');
     }
 
     public function atcSessionData(): HasMany
     {
-        return $this->hasMany(AtcSessionData::class)->orderBy('date');
+        return $this->hasMany(AtcSessionData::class)->orderBy('total_duration', 'desc')->orderBy('date');
     }
 
 

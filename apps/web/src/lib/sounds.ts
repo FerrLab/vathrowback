@@ -8,12 +8,32 @@ class SoundManager {
   private currentAmbient: AmbientType | null = null;
   private backgroundMusicAudio: HTMLAudioElement | null = null;
   private loadingMusicAudio: HTMLAudioElement | null = null;
+  private isMuted: boolean = false;
 
   private getContext(): AudioContext {
     if (!this.audioContext) {
       this.audioContext = new AudioContext();
     }
     return this.audioContext;
+  }
+
+  setMuted(muted: boolean) {
+    this.isMuted = muted;
+    if (this.backgroundMusicAudio) {
+      this.backgroundMusicAudio.volume = muted ? 0 : 0.3;
+    }
+    if (this.loadingMusicAudio) {
+      this.loadingMusicAudio.volume = muted ? 0 : 0.3;
+    }
+    if (this.audioContext) {
+      // Mute/unmute the audio context's destination
+      const gainNode = this.audioContext.createGain();
+      gainNode.gain.value = muted ? 0 : 1;
+    }
+  }
+
+  getMuted(): boolean {
+    return this.isMuted;
   }
 
   // Stop any ambient sound

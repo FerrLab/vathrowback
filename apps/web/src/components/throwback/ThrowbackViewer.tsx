@@ -11,6 +11,7 @@ import { ShareButton } from './ShareButton';
 import { soundManager } from '@/lib/sounds';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
 import { cn } from '@/lib/utils';
+import { Volume2, VolumeX } from 'lucide-react';
 
 interface ThrowbackViewerProps {
   data: ThrowbackData;
@@ -22,8 +23,17 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const totalSlides = 5;
   const previousSlideRef = useRef(0);
+
+  const toggleMute = useCallback(() => {
+    setIsMuted(prev => {
+      const newMuted = !prev;
+      soundManager.setMuted(newMuted);
+      return newMuted;
+    });
+  }, []);
 
   // Handle intro animation complete
   const handleIntroComplete = useCallback(() => {
@@ -112,6 +122,15 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
+      {/* Mute button */}
+      <button
+        onClick={toggleMute}
+        className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-background/80 backdrop-blur-sm border border-border/50 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-background transition-colors"
+        aria-label={isMuted ? "Unmute" : "Mute"}
+      >
+        {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+      </button>
+
       {/* Share button */}
       <div className="absolute top-4 right-4 z-20">
         <ShareButton data={data} currentSlide={currentSlide} />

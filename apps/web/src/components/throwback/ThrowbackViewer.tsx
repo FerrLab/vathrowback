@@ -12,6 +12,7 @@ import { soundManager } from '@/lib/sounds';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
 import { cn } from '@/lib/utils';
 import { Volume2, VolumeX } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface ThrowbackViewerProps {
   data: ThrowbackData;
@@ -122,17 +123,17 @@ export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      {/* Mute button */}
-      <button
-        onClick={toggleMute}
-        className="absolute top-4 left-4 z-50 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:bg-black/80 transition-colors"
-        aria-label={isMuted ? "Unmute" : "Mute"}
-      >
-        {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-      </button>
-
-      {/* Share button */}
-      <div className="absolute top-4 right-4 z-20">
+      {/* Top right buttons */}
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={toggleMute}
+          className="gap-2 bg-card/50 border-border/50 hover:bg-card/80"
+          aria-label={isMuted ? "Unmute" : "Mute"}
+        >
+          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        </Button>
         <ShareButton data={data} currentSlide={currentSlide} />
       </div>
 

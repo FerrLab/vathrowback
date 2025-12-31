@@ -13,6 +13,19 @@ export const pt: Translations = {
     tagline: "Seu ano nos céus virtuais, resumido lindamente",
     cidHint: "Seu VATSIM Certificate ID (até 7 dígitos)",
   },
+
+  // Closing Announcement
+  closing: {
+    thankYou: "Obrigado!",
+    message: "Este site fecha à meia-noite UTC após atender mais de",
+    pilotsAndControllers: "5.200 pilotos e controladores",
+    farewell: "Obrigado por voar e controlar conosco este ano. Nos vemos nos céus!",
+    countdown: "Fecha em",
+    days: "d",
+    hours: "h",
+    minutes: "m",
+    seconds: "s",
+  },
   
   // LoadingScreen
   loading: {

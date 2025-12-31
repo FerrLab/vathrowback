@@ -11,10 +11,51 @@ interface CIDInputProps {
   error: string | null;
 }
 
+interface TimeLeft {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+function useCountdown(targetDate: Date): TimeLeft {
+  const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(targetDate));
+
+  function calculateTimeLeft(target: Date): TimeLeft {
+    const now = new Date();
+    const difference = target.getTime() - now.getTime();
+
+    if (difference <= 0) {
+      return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+    }
+
+    return {
+      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((difference / (1000 * 60)) % 60),
+      seconds: Math.floor((difference / 1000) % 60),
+    };
+  }
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft(targetDate));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [targetDate]);
+
+  return timeLeft;
+}
+
 export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   const [cid, setCid] = useState('');
   const [queueCount, setQueueCount] = useState<number | null>(null);
   const { t } = useTranslation();
+  
+  // New Year's Eve midnight UTC
+  const newYearUTC = new Date(Date.UTC(2025, 0, 1, 0, 0, 0));
+  const timeLeft = useCountdown(newYearUTC);
 
   // Fetch queue status on mount and periodically
   useEffect(() => {
@@ -63,17 +104,31 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
 
       <div className="relative z-10 w-full max-w-md space-y-8 text-center">
         {/* Closing Announcement */}
-        <div className="animate-fade-in bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 border border-primary/30 rounded-xl p-4 space-y-2">
+        <div className="animate-fade-in bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 border border-primary/30 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-center gap-2 text-primary">
             <Heart className="w-5 h-5 fill-current" />
-            <span className="font-semibold">Thank You!</span>
+            <span className="font-semibold">{t.closing.thankYou}</span>
             <Heart className="w-5 h-5 fill-current" />
           </div>
           <p className="text-sm text-foreground">
-            This site will close <strong>tomorrow</strong> after serving over <strong>5,200 pilots</strong>!
+            {t.closing.message} <strong>{t.closing.pilotsAndControllers}</strong>!
           </p>
+          
+          {/* Countdown Timer */}
+          <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <span>{t.closing.countdown}:</span>
+            <div className="flex gap-1 font-mono font-semibold text-foreground">
+              {timeLeft.days > 0 && (
+                <span className="bg-card/50 px-1.5 py-0.5 rounded">{timeLeft.days}{t.closing.days}</span>
+              )}
+              <span className="bg-card/50 px-1.5 py-0.5 rounded">{String(timeLeft.hours).padStart(2, '0')}{t.closing.hours}</span>
+              <span className="bg-card/50 px-1.5 py-0.5 rounded">{String(timeLeft.minutes).padStart(2, '0')}{t.closing.minutes}</span>
+              <span className="bg-card/50 px-1.5 py-0.5 rounded">{String(timeLeft.seconds).padStart(2, '0')}{t.closing.seconds}</span>
+            </div>
+          </div>
+          
           <p className="text-xs text-muted-foreground">
-            Thank you for flying with us this year. See you in the skies! ✈️
+            {t.closing.farewell} ✈️
           </p>
         </div>
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plane, Loader2, Users } from 'lucide-react';
+import { Plane, Loader2, Users, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
@@ -62,6 +62,21 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
       </div>
 
       <div className="relative z-10 w-full max-w-md space-y-8 text-center">
+        {/* Closing Announcement */}
+        <div className="animate-fade-in bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 border border-primary/30 rounded-xl p-4 space-y-2">
+          <div className="flex items-center justify-center gap-2 text-primary">
+            <Heart className="w-5 h-5 fill-current" />
+            <span className="font-semibold">Thank You!</span>
+            <Heart className="w-5 h-5 fill-current" />
+          </div>
+          <p className="text-sm text-foreground">
+            This site will close <strong>tomorrow</strong> after serving over <strong>5,200 pilots</strong>!
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Thank you for flying with us this year. See you in the skies! ✈️
+          </p>
+        </div>
+
         {/* Logo / Header */}
         <div className="space-y-4 animate-fade-in">
           <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-glow">

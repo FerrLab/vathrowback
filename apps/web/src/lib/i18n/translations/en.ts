@@ -12,6 +12,19 @@ export const en = {
     cidHint: "Your VATSIM Certificate ID (up to 7 digits)",
   },
 
+  // Closing Announcement
+  closing: {
+    thankYou: "Thank You!",
+    message: "This site closes at midnight UTC after serving over",
+    pilotsAndControllers: "5,200 pilots & controllers",
+    farewell: "Thank you for flying and controlling with us this year. See you in the skies!",
+    countdown: "Closing in",
+    days: "d",
+    hours: "h",
+    minutes: "m",
+    seconds: "s",
+  },
+
   // LoadingScreen
   loading: {
     title: "Generating Your Throwback",

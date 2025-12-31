@@ -53,9 +53,9 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   const [queueCount, setQueueCount] = useState<number | null>(null);
   const { t } = useTranslation();
   
-  // New Year's Eve midnight UTC
-  const newYearUTC = new Date(Date.UTC(2025, 0, 1, 0, 0, 0));
-  const timeLeft = useCountdown(newYearUTC);
+  // January 1st, 2026 at 3 AM UTC
+  const closingTime = new Date(Date.UTC(2026, 0, 1, 3, 0, 0));
+  const timeLeft = useCountdown(closingTime);
 
   // Fetch queue status on mount and periodically
   useEffect(() => {

@@ -1,145 +1,157 @@
-import { THROWBACK_YEAR } from '@/lib/edition';
 import type { Translations } from './en';
+import { entry } from '../slices/entry';
+import { slides } from '../slices/slides';
+import { share } from '../slices/share';
 
+/** Brazilian Portuguese texts. Keep the keys in step with en.ts. */
 export const pt: Translations = {
-  // CIDInput
-  cidInput: {
-    title: "VATSIM Throwback",
-    subtitle: `${THROWBACK_YEAR}`,
-    queueStatus: "pessoas na fila",
-    placeholder: "Digite seu CID",
-    submit: "Ver Meu Throwback",
-    loading: "Carregando...",
-    footer: "Dados fornecidos por",
-    tagline: "Seu ano nos céus virtuais, resumido lindamente",
-    cidHint: "Seu VATSIM Certificate ID (até 7 dígitos)",
+  common: {
+    brand: 'Throwback',
+    vatsim: 'VATSIM',
+    cid: 'CID {cid}',
+    site: 'vathrowback.ferrlab.com',
+    back: 'Voltar',
+    close: 'Fechar replay',
+    mute: 'Desativar som',
+    unmute: 'Ativar som',
+    share: 'Compartilhar',
+    previousSlide: 'Slide anterior',
+    nextSlide: 'Próximo slide',
+    slideOf: '{current} / {total}',
+    next: 'A seguir: {slide}',
+    lastSlide: 'Último slide',
+    keyboardHint: 'Use as setas, espaço ou clique para avançar',
+    slideNavigation: 'Navegação dos slides',
+    dataFrom: 'Dados de',
+    builtBy: 'Feito por',
+    language: 'Idioma',
+    hours: 'horas',
+    hoursShort: 'h',
+    flights: 'voos',
+    nm: 'nm',
+    slideTitles: {
+      numbers: 'Visão geral',
+      tower: 'Na frequência',
+      fleet: 'Sua frota',
+      airports: 'Seus aeroportos',
+      routes: 'Suas rotas',
+      rhythm: 'Seu ritmo',
+      persona: 'Seu arquétipo',
+      summary: 'Sua caderneta',
+    },
+    slideNext: {
+      numbers: 'visão geral',
+      tower: 'na frequência',
+      fleet: 'sua frota',
+      airports: 'seus aeroportos',
+      routes: 'suas rotas',
+      rhythm: 'seu ritmo',
+      persona: 'quem você é lá em cima',
+      summary: 'sua caderneta',
+    },
+    continents: {
+      AF: 'África',
+      AN: 'Antártida',
+      AS: 'Ásia',
+      EU: 'Europa',
+      NA: 'Am. do Norte',
+      OC: 'Oceania',
+      SA: 'América do Sul',
+    },
+    aircraftCategories: {
+      narrow: 'Corredor único',
+      wide: 'Widebody',
+      regional: 'Regional',
+      ga: 'Aviação geral e executiva',
+      other: 'Outros',
+    },
+    errors: {
+      invalidCid: 'O CID é um número com até 7 dígitos.',
+      createFailed: 'Não conseguimos iniciar seu throwback. Tente de novo em instantes.',
+      fetchFailed: 'Não conseguimos falar com o servidor. Verifique sua conexão e tente de novo.',
+      timeout: 'Está demorando mais que o normal. Digite seu CID mais tarde e você continua de onde parou.',
+    },
   },
 
-  // Closing Announcement
-  closing: {
-    thankYou: "Obrigado!",
-    message: "Este site fecha à meia-noite UTC após atender mais de",
-    pilotsAndControllers: "5.200 pilotos e controladores",
-    farewell: "Obrigado por voar e controlar conosco este ano. Nos vemos nos céus!",
-    countdown: "Fecha em",
-    days: "d",
-    hours: "h",
-    minutes: "m",
-    seconds: "s",
+  archetypes: {
+    tower_voice: {
+      name: 'A Voz da Torre',
+      short: 'Voz da Torre',
+      blurb: 'Mais tempo dando autorizações do que recebendo. Metade dos pilotos da rede já cotejou com você.',
+    },
+    double_agent: {
+      name: 'O Agente Duplo',
+      short: 'Agente Duplo',
+      blurb: 'Headset nos dois lados da frequência. Você sabe o que o controlador vai dizer, porque alguns dias é você.',
+    },
+    globetrotter: {
+      name: 'O Volta ao Mundo',
+      short: 'Volta ao Mundo',
+      blurb: 'Sua caderneta parece um painel de embarque. A imigração de quatro continentes conhece seu indicativo.',
+    },
+    long_haul_night_owl: {
+      name: 'A Coruja de Longo Curso',
+      short: 'Coruja de Longo Curso',
+      blurb: 'Pushback depois do pôr do sol, cruzeiro enquanto todos dormem, e ainda pousa às 0600Z.',
+    },
+    heavy_hauler: {
+      name: 'O Comandante de Heavy',
+      short: 'Comandante de Heavy',
+      blurb: 'Com menos de dois corredores, é táxi. Você diz "heavy" em toda chamada, e com razão.',
+    },
+    air_bridge_regular: {
+      name: 'O Cativo da Ponte Aérea',
+      short: 'Cativo da Ponte Aérea',
+      blurb: 'Uma rota, voada até decorar as cartas. O pessoal de solo das duas pontas acena quando você chega.',
+    },
+    pattern_rat: {
+      name: 'O Rato de Aeroclube',
+      short: 'Rato de Aeroclube',
+      blurb: 'Baixo, devagar e feliz. Para que o FL380 se a vista é melhor a 3.000 pés?',
+    },
+    night_owl: {
+      name: 'A Coruja',
+      short: 'Coruja',
+      blurb: 'Luzes de pista são seu habitat natural. Você viu mais nasceres do sol da cabine do que da cama.',
+    },
+    dawn_patrol: {
+      name: 'A Patrulha da Madrugada',
+      short: 'Patrulha da Madrugada',
+      blurb: 'Primeira onda de decolagens, café na mão, antes de a frequência encher. O primeiro slot é sempre seu.',
+    },
+    weekend_warrior: {
+      name: 'O Guerreiro de Fim de Semana',
+      short: 'Guerreiro de Fim de Semana',
+      blurb: 'De segunda a sexta é a vida real. Sábado e domingo são da rede.',
+    },
+    type_collector: {
+      name: 'O Colecionador de Tipos',
+      short: 'Colecionador de Tipos',
+      blurb: 'Uma cabine nova por semana. Suas habilitações não caberiam em uma licença só.',
+    },
+    daily_driver: {
+      name: 'O Piloto de Todo Dia',
+      short: 'Piloto de Todo Dia',
+      blurb: 'Com chuva ou sol, com evento ou céu vazio, você estava lá. A rede faz parte da sua rotina.',
+    },
+    puddle_jumper: {
+      name: 'O Rei do Bate e Volta',
+      short: 'Rei do Bate e Volta',
+      blurb: 'Pernas curtas, solo rápido, topo de subida já é topo de descida. Nem dá tempo do checklist de cruzeiro.',
+    },
+    line_captain: {
+      name: 'O Comandante de Linha',
+      short: 'Comandante de Linha',
+      blurb: 'Pelo manual, no horário, calço a calço. As mãos firmes que toda companhia quer na escala.',
+    },
+    sunday_flyer: {
+      name: 'O Piloto de Domingo',
+      short: 'Piloto de Domingo',
+      blurb: 'Você voa quando dá vontade, e cada voo é um acontecimento. Qualidade acima de quantidade.',
+    },
   },
-  
-  // LoadingScreen
-  loading: {
-    title: "Gerando Seu Throwback",
-    boardingTitle: "Preparando para o embarque...",
-    boardingMessage: "Por favor, dirija-se ao portão. Seu throwback está sendo preparado.",
-    fetchingTitle: "Obtendo seus dados de voo...",
-    fetchingMessage: "Estamos buscando seus dados no StatSim. Aguarde!",
-    buildingTitle: "Montando seu throwback...",
-    buildingMessage: "Preparando sua experiência personalizada. Quase lá!",
-    musicOn: "Música Ligada",
-    musicOff: "Música Desligada",
-    waitTime: "Devido ao alto tráfego e processamento extensivo de dados, cada throwback leva cerca de 2 minutos para ser gerado",
-    closeReminder: "Você pode fechar esta página e voltar mais tarde - basta digitar seu CID novamente para verificar o status.",
-    position: "Posição na fila",
-    estimated: "Tempo estimado",
-    minutes: "minutos",
-    back: "Voltar",
-  },
-  
-  // IntroAnimation
-  intro: {
-    welcome: "Bem-vindo",
-    reviewYear: `Retrospectiva ${THROWBACK_YEAR}`,
-    title: "Seu VATSIM Throwback",
-    viewStats: "Ver Suas Estatísticas",
-  },
-  
-  // SummarySlide
-  summary: {
-    title: `Seu Resumo de ${THROWBACK_YEAR}`,
-    subtitle: "Um ano de excelência na aviação virtual",
-    totalFlights: "Total de Voos",
-    flightHours: "Horas de Voo",
-    atcSessions: "Sessões ATC",
-    atcHours: "Horas ATC",
-    flights: "voos",
-    hours: "horas",
-    sessions: "sessões",
-    thanks: `Obrigado por fazer parte da VATSIM em ${THROWBACK_YEAR}!`,
-    seeYou: "Nos vemos nos céus no próximo ano",
-    flightHoursDisclaimer: "As horas de voo refletem apenas o tempo efetivo em voo. O tempo no solo não está incluído.",
-  },
-  
-  // AircraftSlide
-  aircraft: {
-    title: "Sua Frota",
-    subtitle: "Você voou {count} tipos de aeronave por {hours} horas",
-    fleetBreakdown: "Divisão da Frota",
-    operations: "ops",
-    heavy: "Pesado",
-    medium: "Médio",
-    business: "Executivo",
-    general: "Geral",
-    helicopter: "Helicóptero",
-    other: "Outro",
-  },
-  
-  // AirportsSlide
-  airports: {
-    title: "Seus Aeroportos",
-    subtitle: "Você visitou {count} aeroportos pelo mundo",
-    topDepartures: "Principais Partidas",
-    topArrivals: "Principais Chegadas",
-    deps: "partidas",
-    arrs: "chegadas",
-    airports: "Aeroportos",
-    takeoffs: "Decolagens",
-    landings: "Pousos",
-  },
-  
-  // RoutesSlide
-  routes: {
-    title: "Suas Rotas",
-    subtitle: "Seus caminhos mais frequentes pelos céus",
-    flights: "voos",
-    departure: "Partida",
-    arrival: "Chegada",
-    exploredRoutes: "Você explorou {count} rotas únicas este ano!",
-  },
-  
-  // ControllerSlide
-  controller: {
-    title: "Torre de Controle",
-    subtitle: "Você controlou {positions} posições por {hours} horas",
-    positions: "Posições",
-    sessions: "Sessões",
-    hours: "Horas",
-    sessionCount: "sessões",
-  },
-  
-  // ShareButton
-  share: {
-    button: "Compartilhar",
-    copied: "Copiado para a área de transferência!",
-    description: `Compartilhe sua jornada VATSIM de ${THROWBACK_YEAR}`,
-    topAchievements: "Principais Conquistas",
-    favoritePosition: "Posição Favorita",
-    mostFlownAircraft: "Aeronave Mais Voada",
-    favoriteRoute: "Rota Favorita",
-    times: "vezes",
-    download: "Baixar",
-  },
-  
-  // Navigation
-  nav: {
-    previous: "Anterior",
-    next: "Próximo",
-  },
-  
-  // Language
-  language: {
-    en: "English",
-    pt: "Português",
-  },
+
+  entry: entry.pt,
+  slides: slides.pt,
+  share: share.pt,
 };

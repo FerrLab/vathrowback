@@ -1,217 +1,163 @@
-import { useState, useCallback, useRef } from "react";
-import { ThrowbackData } from "@/types/vatsim";
-import { CIDInput } from "@/components/throwback/CIDInput";
-import { ThrowbackViewer } from "@/components/throwback/ThrowbackViewer";
-import { LoadingScreen } from "@/components/throwback/LoadingScreen";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import { soundManager } from "@/lib/sounds";
-import { apiUrl } from "@/lib/api";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ThrowbackData, ThrowbackStatus } from '@/types/throwback';
+import { Landing } from '@/components/throwback/Landing';
+import { HoldingScreen } from '@/components/throwback/HoldingScreen';
+import { ThrowbackViewer } from '@/components/throwback/ThrowbackViewer';
+import { soundManager } from '@/lib/sounds';
+import { apiUrl } from '@/lib/api';
+import { demoThrowback } from '@/lib/demo';
+import { useTranslation } from '@/lib/i18n';
 
-interface QueueStatus {
+type PendingStatus = Exclude<ThrowbackStatus, 'done'>;
+type ErrorKey = 'createFailed' | 'fetchFailed' | 'timeout';
+
+interface QueuePosition {
   position: number;
   total: number;
-  estimatedTime?: number;
+}
+
+const POLL_INTERVAL_MS = 5000;
+const MAX_POLLS = 120; // 10 minutes
+
+/** ?demo plays the built-in sample; ?cid=1234567 opens that member's throwback (used by "Copy link"). */
+const query = new URLSearchParams(window.location.search);
+const DEMO = query.has('demo');
+const LINKED_CID = /^\d{1,7}$/.test(query.get('cid') ?? '') ? query.get('cid') : null;
+
+class ThrowbackError extends Error {
+  constructor(public key: ErrorKey) {
+    super(key);
+  }
+}
+
+async function fetchQueue(): Promise<{ cid: string }[]> {
+  const response = await fetch(apiUrl('throwback/queue'));
+  if (!response.ok) return [];
+  const queue = await response.json();
+  return Array.isArray(queue) ? queue : [];
 }
 
 const Index = () => {
-  const [data, setData] = useState<ThrowbackData | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingStatus, setLoadingStatus] = useState<"created" | "queued" | "fetching" | "building">("queued");
-  const [batchProgress, setBatchProgress] = useState<number>(0);
-  const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const { t } = useTranslation();
+  const [data, setData] = useState<ThrowbackData | null>(DEMO ? demoThrowback : null);
+  const [cid, setCid] = useState<string | null>(null);
+  const [status, setStatus] = useState<PendingStatus>('created');
+  const [batchProgress, setBatchProgress] = useState(0);
+  const [queue, setQueue] = useState<QueuePosition | null>(null);
+  const [queueCount, setQueueCount] = useState<number | null>(null);
+  const [guess, setGuess] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const fetchQueueStatus = async (cid: string): Promise<QueueStatus | null> => {
-    try {
-      const response = await fetch(apiUrl("throwback/queue"));
-      if (response.ok) {
-        const queueData = await response.json();
-        // Find position in queue
-        const position = queueData.findIndex?.((item: { cid: string }) => item.cid === cid) + 1;
-        if (position > 0) {
-          return {
-            position,
-            total: queueData.length,
-            estimatedTime: position * 30, // Estimate 30 seconds per item
-          };
-        }
-      }
-    } catch (e) {
-      console.log("Could not fetch queue status");
-    }
-    return null;
-  };
+  /** Update the holding screen from a throwback that isn't done yet. */
+  const track = useCallback(async (throwback: ThrowbackData, forCid: string) => {
+    if (throwback.status === 'done') return;
 
-  const pollForCompletion = async (cid: string, signal: AbortSignal): Promise<ThrowbackData> => {
-    const maxAttempts = 120; // 10 minutes max
-    let attempts = 0;
+    setStatus(throwback.status);
+    setBatchProgress(throwback.batch_progress ?? 0);
 
-    while (attempts < maxAttempts) {
-      if (signal.aborted) {
-        throw new Error("Request cancelled");
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 5000)); // Poll every 5 seconds
-      attempts++;
-
-      try {
-        const response = await fetch(apiUrl(`throwback/${cid}`), { signal });
-
-        if (response.ok) {
-          const result = await response.json();
-
-          if (result.status === "done") {
-            return result;
-          }
-
-          // Update loading status based on API response
-          if (result.status === "fetching" || result.status === "building") {
-            setLoadingStatus(result.status);
-            if (result.batch_progress !== undefined) {
-              setBatchProgress(result.batch_progress);
-            }
-          } else if (result.status === "created" || result.status === "queued") {
-            setLoadingStatus(result.status);
-            // Fetch queue status for created/queued
-            const queue = await fetchQueueStatus(cid);
-            if (queue) {
-              setQueueStatus(queue);
-            }
-          }
-        }
-      } catch (e) {
-        if (signal.aborted) throw e;
-        console.log("Polling error, retrying...");
-      }
-    }
-
-    throw new Error("Timeout waiting for data to be ready");
-  };
-
-  const fetchThrowback = useCallback(async (cid: string) => {
-    // Cancel any existing request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
-
-    setIsLoading(true);
-    setLoadingStatus("created");
-    setBatchProgress(0);
-    setQueueStatus(null);
-    setError(null);
-
-    try {
-      // First, try to GET the existing throwback
-      const response = await fetch(apiUrl(`throwback/${cid}`), { signal });
-
-      if (response.ok) {
-        const result = await response.json();
-
-        if (result.status === "done") {
-          soundManager.playSuccess();
-          setData(result);
-          return;
-        }
-
-        // Data exists but is still processing - update status from API
-        if (result.status === "fetching" || result.status === "building") {
-          setLoadingStatus(result.status);
-          if (result.batch_progress !== undefined) {
-            setBatchProgress(result.batch_progress);
-          }
-        } else if (result.status === "created" || result.status === "queued") {
-          setLoadingStatus(result.status);
-        }
-        
-        const completedData = await pollForCompletion(cid, signal);
-        soundManager.playSuccess();
-        setData(completedData);
-        return;
-      }
-
-      if (response.status === 404) {
-        // Throwback doesn't exist, create it
-        setLoadingStatus("queued");
-
-        const createResponse = await fetch(apiUrl(`throwback/${cid}`), {
-          method: "POST",
-          signal,
-        });
-
-        if (!createResponse.ok) {
-          throw new Error("Failed to create throwback. Please try again.");
-        }
-
-        // Now poll for completion
-        setLoadingStatus("building");
-        const completedData = await pollForCompletion(cid, signal);
-        soundManager.playSuccess();
-        setData(completedData);
-        return;
-      }
-
-      throw new Error("Failed to fetch data. Please try again.");
-    } catch (err) {
-      if (signal.aborted) return;
-      setError(err instanceof Error ? err.message : "An unexpected error occurred");
-    } finally {
-      if (!signal.aborted) {
-        setIsLoading(false);
-      }
+    if (throwback.status === 'created' || throwback.status === 'queued') {
+      const waiting = await fetchQueue().catch(() => []);
+      const position = waiting.findIndex((item) => String(item.cid) === forCid) + 1;
+      setQueue(position > 0 ? { position, total: waiting.length } : null);
+    } else {
+      setQueue(null);
     }
   }, []);
 
-  const handleReset = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
+  const loadThrowback = useCallback(
+    async (forCid: string) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const { signal } = controller;
+
+      setCid(forCid);
+      setStatus('created');
+      setBatchProgress(0);
+      setQueue(null);
+      setGuess(null);
+      setError(null);
+
+      const get = () => fetch(apiUrl(`throwback/${forCid}`), { signal });
+
+      try {
+        let response = await get().catch(() => {
+          throw new ThrowbackError('fetchFailed');
+        });
+
+        if (response.status === 404) {
+          const created = await fetch(apiUrl(`throwback/${forCid}`), { method: 'POST', signal }).catch(() => null);
+          // 409 means someone created it in the meantime: carry on and poll.
+          if (!created || (!created.ok && created.status !== 409)) throw new ThrowbackError('createFailed');
+          setStatus('queued');
+        } else if (!response.ok) {
+          throw new ThrowbackError('fetchFailed');
+        }
+
+        for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
+          if (response.ok) {
+            const throwback: ThrowbackData = await response.json();
+
+            if (throwback.status === 'done') {
+              soundManager.playSuccess();
+              setData(throwback);
+              return;
+            }
+
+            await track(throwback, forCid);
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+          if (signal.aborted) return;
+          // A failed poll is retried on the next round.
+          response = await get().catch(() => new Response(null, { status: 503 }));
+        }
+
+        throw new ThrowbackError('timeout');
+      } catch (caught) {
+        if (signal.aborted) return;
+        setCid(null);
+        setError(caught instanceof ThrowbackError ? caught.key : 'fetchFailed');
+      }
+    },
+    [track],
+  );
+
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
     setData(null);
+    setCid(null);
     setError(null);
-    setIsLoading(false);
-    setQueueStatus(null);
-  };
+    if (DEMO || LINKED_CID) window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
-  if (data) {
-    return (
-      <div className="relative">
-        {/* Reset button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleReset}
-          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-xs border border-border/50 hover:bg-card"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          New Search
-        </Button>
+  // "128 pilots in the queue right now" on the landing page.
+  useEffect(() => {
+    if (data || cid) return;
+    let cancelled = false;
+    fetchQueue()
+      .then((waiting) => !cancelled && setQueueCount(waiting.length))
+      .catch(() => !cancelled && setQueueCount(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [data, cid]);
 
-        <ThrowbackViewer data={data} />
-      </div>
-    );
+  useEffect(() => {
+    if (LINKED_CID && !DEMO) void loadThrowback(LINKED_CID);
+    return () => abortRef.current?.abort();
+  }, [loadThrowback]);
+
+  if (data?.stats) {
+    return <ThrowbackViewer data={data} stats={data.stats} guess={guess} onReset={reset} />;
   }
 
-  if (isLoading) {
-    return (
-      <div className="relative">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleReset}
-          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-xs border border-border/50 hover:bg-card"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back
-        </Button>
-        <LoadingScreen status={loadingStatus} batchProgress={batchProgress} queueStatus={queueStatus} />
-      </div>
-    );
+  if (cid) {
+    return <HoldingScreen cid={cid} status={status} batchProgress={batchProgress} queue={queue} guess={guess} onGuess={setGuess} onBack={reset} />;
   }
 
-  return <CIDInput onSubmit={fetchThrowback} isLoading={isLoading} error={error} />;
+  return <Landing onSubmit={loadThrowback} error={error ? t.common.errors[error] : null} queueCount={queueCount} />;
 };
 
 export default Index;

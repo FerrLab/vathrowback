@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { CLOSING_TIME } from '@/lib/edition';
+import { apiUrl } from '@/lib/api';
 
 interface CIDInputProps {
   onSubmit: (cid: string) => void;
@@ -60,7 +61,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   useEffect(() => {
     const fetchQueueCount = async () => {
       try {
-        const response = await fetch('https://vathrowback.ferrlab.com/api/throwback/queue');
+        const response = await fetch(apiUrl('throwback/queue'));
         if (response.ok) {
           const data = await response.json();
           setQueueCount(Array.isArray(data) ? data.length : 0);

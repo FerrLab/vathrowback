@@ -6,6 +6,7 @@ import { LoadingScreen } from "@/components/throwback/LoadingScreen";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { soundManager } from "@/lib/sounds";
+import { apiUrl } from "@/lib/api";
 
 interface QueueStatus {
   position: number;
@@ -24,7 +25,7 @@ const Index = () => {
 
   const fetchQueueStatus = async (cid: string): Promise<QueueStatus | null> => {
     try {
-      const response = await fetch("https://vathrowback.ferrlab.com/api/throwback/queue");
+      const response = await fetch(apiUrl("throwback/queue"));
       if (response.ok) {
         const queueData = await response.json();
         // Find position in queue
@@ -56,7 +57,7 @@ const Index = () => {
       attempts++;
 
       try {
-        const response = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, { signal });
+        const response = await fetch(apiUrl(`throwback/${cid}`), { signal });
 
         if (response.ok) {
           const result = await response.json();
@@ -105,7 +106,7 @@ const Index = () => {
 
     try {
       // First, try to GET the existing throwback
-      const response = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, { signal });
+      const response = await fetch(apiUrl(`throwback/${cid}`), { signal });
 
       if (response.ok) {
         const result = await response.json();
@@ -136,7 +137,7 @@ const Index = () => {
         // Throwback doesn't exist, create it
         setLoadingStatus("queued");
 
-        const createResponse = await fetch(`https://vathrowback.ferrlab.com/api/throwback/${cid}`, {
+        const createResponse = await fetch(apiUrl(`throwback/${cid}`), {
           method: "POST",
           signal,
         });

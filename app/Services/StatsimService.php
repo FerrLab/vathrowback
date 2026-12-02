@@ -13,11 +13,29 @@ class StatsimService
     const TIMEOUT = 90;
 
 
-    public string $apiUrl = "https://api.statsim.net/api";
+    public string $apiUrl;
 
-    public function __construct(?string $apiUrl = null)
+    public ?string $apiKey;
+
+    public function __construct(?string $apiUrl = null, ?string $apiKey = null)
     {
-        $this->apiUrl = $apiUrl ?? $this->apiUrl;
+        $this->apiUrl = rtrim($apiUrl ?? config('services.statsim.url'), '/');
+        $this->apiKey = $apiKey ?? config('services.statsim.key');
+    }
+
+    /**
+     * Returns every flight logged on VATSIM between two moments (all members).
+     *
+     * @return array<int, array<string, mixed>>
+     *
+     * @throws \Exception
+     */
+    public function getAllFlightsBetween(Carbon $from, Carbon $to): array
+    {
+        return $this->get('/Flights/Dates', [
+            'from' => $from->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'to' => $to->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+        ], logResponse: false) ?? [];
     }
 
     /**
@@ -77,7 +95,10 @@ class StatsimService
         return [$positions[0]['time'], $positions[count($positions) - 1]['time']];
     }
 
-    public function get(string $url, ?array $params = [])
+    /**
+     * @param  bool  $logResponse  Store the response body in the requests log. Disable it for bulk downloads.
+     */
+    public function get(string $url, ?array $params = [], bool $logResponse = true)
     {
         $requestLog = Request::create([
             'url' => $url,
@@ -86,14 +107,13 @@ class StatsimService
             'requested_at' => now()
         ]);
 
-        $response = Http::timeout(self::TIMEOUT)->get(
-            $this->apiUrl . $url,
-            $params
-        );
+        $response = Http::timeout(self::TIMEOUT)
+            ->when($this->apiKey, fn ($request) => $request->withHeaders(['X-API-Key' => $this->apiKey]))
+            ->get($this->apiUrl.$url, $params);
 
         $requestLog->update([
             'status' => $response->status(),
-            'response' => $response->body(),
+            'response' => $logResponse || ! $response->successful() ? $response->body() : null,
             'completed_at' => now()
         ]);
 

@@ -44,10 +44,34 @@ The app runs at <http://localhost:8000>:
 
 | URL | What |
 | --- | --- |
-| `/admin` | Filament admin panel |
+| `/admin` | Filament admin panel (Throwbacks, Airports, Users) |
 | `/login` | Member login and settings |
 | `/api/throwback/{cid}` | Throwback API (see below) |
 | `/horizon` | Queue dashboard (needs Redis) |
+
+### Load flights and airports
+
+Throwbacks read flights from the local `statsim_flights` table, so download them before members ask:
+
+```bash
+php artisan statsim:download-flights
+```
+
+This queues a sequential batch on the `statsim` queue: one job per day, from January 1st of last year to today, oldest first. Each job fetches the day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`. Run the command again to resume after a failure, since days that are already done are skipped. Options:
+
+- `--from=2025-06-01 --to=2025-06-30` to choose the days
+- `--force` to download days that are already done, or to queue a batch while another one is still running
+
+The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
+
+#### Airports
+
+The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
+
+1. Download `airports.csv` from <https://ourairports.com/data/>.
+2. In the admin panel, open **Data → Airports**, click **Import airports** and upload the file.
+
+The import runs on the queue: existing airports are updated, new ones added, and the uploaded file is deleted afterwards. The file is about 13 MB, so PHP's `upload_max_filesize` and `post_max_size` must allow it (the app accepts uploads up to 50 MB). On a server you can also run `php artisan airports:import path/to/airports.csv`.
 
 ### Create an admin user
 
@@ -62,7 +86,7 @@ When `APP_ENV=local`, any user can open `/admin`. In other environments, only `@
 1. The frontend calls `POST /api/throwback/{cid}`. A throwback is stored for the current year and `AssembleThrowback` is queued.
 2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
    - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
-   - **Flights** are read from the `statsim_flights` table, which has to be loaded with that year's StatSim flight data.
+   - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
 3. When the batch finishes, the ranking jobs run and the throwback moves to `done`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
@@ -106,6 +130,8 @@ vendor/bin/pint
 
 | Variable | Purpose |
 | --- | --- |
+| `STATSIM_API_KEY` | StatSim API key, sent as `X-API-Key` (required by the StatSim API) |
+| `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
 | `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
 | `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |

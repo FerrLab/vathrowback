@@ -208,16 +208,16 @@ Start the image three times, with the same environment and a different command:
 | Process | Command | Notes |
 | --- | --- | --- |
 | Web | none (the default) | API and admin panel, plain HTTP on port 8080 |
-| Queues | `php artisan horizon` | Needs Redis |
+| Queues | `php artisan horizon` | |
 | Scheduler | `php artisan schedule:work` | Run exactly one |
 
 ```bash
-docker run --env-file recap.env -e RUN_MIGRATIONS=true -p 8080:8080 registry.ferrlab.com/vatrecap-backend:latest
+docker run --env-file recap.env -p 8080:8080 registry.ferrlab.com/vatrecap-backend:latest
 docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php artisan horizon
 docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php artisan schedule:work
 ```
 
-Without Redis, replace Horizon with `php artisan queue:work --queue=default,statsim` and keep `QUEUE_CONNECTION=database`.
+All three need the database and Redis to be reachable when they start. Redis holds the cache, the queues and the lock that keeps two containers from migrating at once.
 
 ### Environment
 
@@ -228,25 +228,31 @@ The image has no `.env` file: every setting comes from the container's environme
 | `APP_ENV`, `APP_DEBUG` | `production`, `false` | |
 | `LOG_CHANNEL` | `stderr` | Logs go to the container's output |
 | `TRUSTED_PROXIES` | `private_ranges` | The container expects a reverse proxy in front that ends TLS, connecting from a private network address. Narrow it to the proxy's own address or range when you know it |
+| `CACHE_STORE` | `redis` | Shared by all the containers. It holds the migration lock (see below) |
+| `QUEUE_CONNECTION` | `redis` | Horizon only works the Redis queues |
 | `SERVER_NAME` | `:8080` | FrankenPHP's listen address: plain HTTP, no certificates |
 
 You have to provide the rest:
 
 | Variable | Notes |
 | --- | --- |
-| `APP_KEY` | Create one with `php artisan key:generate --show`. The same key in all three processes, and never changed afterwards |
+| `APP_KEY` | The same key in all three processes, and never changed afterwards. Create one with `docker run --rm --entrypoint php registry.ferrlab.com/vatrecap-backend:latest artisan key:generate --show` |
 | `APP_URL` | The public address of the API, with `https://` |
 | `DB_CONNECTION` and `DB_*` | `mysql` or `pgsql`. The image has both drivers |
-| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | For Horizon |
-| `QUEUE_CONNECTION` | `redis` with Horizon |
-| `CACHE_STORE`, `SESSION_DRIVER` | `database` by default; `redis` also works |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | The cache, the queues and Horizon |
+| `SESSION_DRIVER` | `database` by default; `redis` also works |
 | `STATSIM_API_KEY` | See [Configuration](#configuration) |
 
 ### What happens when a container starts
 
 1. `php artisan optimize` caches the configuration, routes and views with the environment the container was given. This takes a few seconds.
-2. With `RUN_MIGRATIONS=true`, `php artisan migrate --force` runs. Set it on the web container only, so two containers never migrate at the same time.
+2. `php artisan migrate --isolated --force` runs the migrations that are waiting. Every container does this, and `--isolated` makes sure only one of them migrates: it takes a lock in the cache first, and a container that finds the lock taken skips the step. There is nothing to set.
 3. The command starts.
+
+Two things follow from step 2:
+
+- A container that skips the step does not wait for the other one to finish. For a moment it can run against a database that is still being migrated, as in any rolling deploy.
+- If a container is killed in the middle of a migration, the lock stays for up to an hour and the others keep skipping. Run `php artisan migrate --force` by hand in a running container to finish.
 
 ### Things to know
 

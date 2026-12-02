@@ -6,9 +6,11 @@ set -e
 # It has to happen here, not in the build: the image does not know its database or its key.
 php artisan optimize
 
-# Opt in on exactly one container (the web one), so two never migrate at the same time.
-if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
-    php artisan migrate --force
-fi
+# Every container migrates when it starts, and --isolated makes sure only one of them does:
+# the command first takes a lock in the cache, and a container that finds the lock taken
+# carries on without migrating. The cache is Redis (CACHE_STORE in the Dockerfile): all the
+# containers share it, and it exists before the first migration, which a lock table inside
+# the database would not.
+php artisan migrate --isolated --force
 
 exec "$@"

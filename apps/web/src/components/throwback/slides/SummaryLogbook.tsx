@@ -53,7 +53,7 @@ export function SummaryLogbook({ data, stats, className }: SummaryLogbookProps) 
   ].filter((row) => row.value);
 
   return (
-    <article className={cn('tb-light relative flex flex-col gap-2.5 rounded-[28px] bg-tb-paper/92 px-4 pb-3 pt-4 text-tb-ink shadow-[0_20px_44px_rgba(0,0,0,.35)] backdrop-blur-[30px] backdrop-saturate-[1.8]', className)}>
+    <article className={cn('tb-light relative flex flex-col gap-2.5 rounded-[28px] bg-tb-paper/92 px-4 pb-12 pt-4 text-tb-ink shadow-[0_20px_44px_rgba(0,0,0,.35)] backdrop-blur-[30px] backdrop-saturate-[1.8]', className)}>
       <style href="tb-summary-stamp" precedence="medium">
         {STAMP}
       </style>
@@ -91,7 +91,8 @@ export function SummaryLogbook({ data, stats, className }: SummaryLogbookProps) 
         </dl>
       )}
 
-      {/* Decorative: the stamp hangs off the bottom right corner of the page. */}
+      {/* Decorative: the stamp hangs off the bottom right corner of the page. The bottom padding of
+          the page keeps the last row clear of it. */}
       <div
         aria-hidden="true"
         className="tb-summary-stamp absolute -bottom-[66px] right-1.5 flex size-[104px] -rotate-[14deg] flex-col items-center justify-center rounded-full border-[3px] border-[#1F8F5C] bg-tb-paper text-[#1F8F5C] shadow-[0_8px_20px_rgba(0,0,0,.35)]"

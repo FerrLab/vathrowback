@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { useTranslation } from '@/lib/i18n';
+import { Interpolate } from '../RichText';
 import type { ShareOptions } from './cardModel';
 import { SHARE_THEMES, type ShareThemeId } from './themes';
 
@@ -13,35 +15,54 @@ interface ThemePillsProps {
   className?: string;
 }
 
-/** Night, Daylight, VATBRZ. On phones the label sits on the same line as the pills. */
+/**
+ * Night, Daylight, VATBRZ, and under them how a division asks for a theme of its own.
+ * On phones the label sits on the same line as the pills.
+ */
 export function ThemePills({ value, onChange, className }: ThemePillsProps) {
   const { t } = useTranslation();
   const labelId = useId();
+  const mailto = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.share.themeRequestSubject)}`;
 
   return (
-    <div role="group" aria-labelledby={labelId} className={cn('flex items-center gap-2.5 lg:flex-col lg:items-stretch', className)}>
-      <span id={labelId} className="w-[52px] shrink-0 text-[13px] font-semibold text-tb-muted lg:w-auto lg:text-xs lg:font-bold lg:uppercase lg:tracking-[.14em] lg:text-tb-subtle">
-        {t.share.themeLabel}
-      </span>
-      <div className="flex min-w-0 flex-wrap gap-2">
-        {SHARE_THEMES.map((theme) => {
-          const pressed = theme.id === value;
-          return (
-            <button
-              key={theme.id}
-              type="button"
-              aria-pressed={pressed}
-              onClick={() => onChange(theme.id)}
-              className={cn(
-                'h-9 cursor-pointer rounded-full border-[1.5px] px-3.5 text-[13px] font-semibold transition-colors lg:h-11 lg:px-[18px] lg:text-sm',
-                pressed ? 'border-white bg-white text-tb-navy' : 'border-white/24 text-white hover:bg-white/12 lg:bg-white/8 lg:hover:bg-white/16',
-              )}
-            >
-              {t.share.themes[theme.id]}
-            </button>
-          );
-        })}
+    <div className={cn('flex flex-col gap-1.5 lg:gap-2.5', className)}>
+      <div role="group" aria-labelledby={labelId} className="flex items-center gap-2.5 lg:flex-col lg:items-stretch">
+        <span id={labelId} className="w-[52px] shrink-0 text-[13px] font-semibold text-tb-muted lg:w-auto lg:text-xs lg:font-bold lg:uppercase lg:tracking-[.14em] lg:text-tb-subtle">
+          {t.share.themeLabel}
+        </span>
+        <div className="flex min-w-0 flex-wrap gap-2">
+          {SHARE_THEMES.map((theme) => {
+            const pressed = theme.id === value;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => onChange(theme.id)}
+                className={cn(
+                  'h-9 cursor-pointer rounded-full border-[1.5px] px-3.5 text-[13px] font-semibold transition-colors lg:h-11 lg:px-[18px] lg:text-sm',
+                  pressed ? 'border-white bg-white text-tb-navy' : 'border-white/24 text-white hover:bg-white/12 lg:bg-white/8 lg:hover:bg-white/16',
+                )}
+              >
+                {t.share.themes[theme.id]}
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      <p className="text-xs leading-snug text-tb-subtle lg:text-[13px]">
+        <Interpolate
+          text={t.share.themeRequest}
+          values={{
+            email: (
+              <a href={mailto} className="rounded-sm font-semibold text-tb-sky underline-offset-2 hover:text-white hover:underline">
+                {CONTACT_EMAIL}
+              </a>
+            ),
+          }}
+        />
+      </p>
     </div>
   );
 }

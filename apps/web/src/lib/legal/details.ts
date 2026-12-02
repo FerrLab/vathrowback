@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { DATA_DELETION_DATE } from '@/lib/edition';
 import { formatDate } from '@/lib/format';
 import type { Language } from '@/lib/i18n';
@@ -15,7 +16,7 @@ export const LEGAL_DETAILS = {
   registration: '60.921.973/0001-95',
   site: 'vatrecap.ferrlab.com',
   /** Where members write about their data or the terms. */
-  contactEmail: 'contato@ferrlab.com',
+  contactEmail: CONTACT_EMAIL,
   /** The day these texts take effect (YYYY-MM-DD), shown at the top of both pages. */
   effectiveDate: '2026-12-02',
 };

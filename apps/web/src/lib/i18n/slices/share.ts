@@ -22,6 +22,9 @@ const en = {
 
   themeLabel: 'Theme',
   themes: { night: 'Night', day: 'Daylight', brz: 'VATBRZ' },
+  /** Under the theme pills. {email} becomes a link that opens a new e-mail. */
+  themeRequest: 'If your division wants a theme too, send us your branding at {email}.',
+  themeRequestSubject: 'A Recap theme for our division',
 
   includeLabel: 'Include',
   include: { cid: 'Show CID', archetype: 'Archetype', route: 'Top route' },
@@ -128,6 +131,8 @@ const pt: typeof en = {
 
   themeLabel: 'Tema',
   themes: { night: 'Noturno', day: 'Diurno', brz: 'VATBRZ' },
+  themeRequest: 'Se a sua divisão também quiser um tema, envie a identidade visual para {email}.',
+  themeRequestSubject: 'Um tema do Recap para a nossa divisão',
 
   includeLabel: 'Incluir',
   include: { cid: 'Mostrar CID', archetype: 'Arquétipo', route: 'Rota favorita' },

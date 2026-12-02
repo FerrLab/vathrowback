@@ -1,0 +1,5 @@
+"id","ident","type","name","latitude_deg","longitude_deg","elevation_ft","continent","iso_country","iso_region","municipality","scheduled_service","icao_code","iata_code","gps_code","local_code","home_link","wikipedia_link","keywords"
+2434,"LPPT","large_airport","Lisbon Humberto Delgado Airport",38.7813,-9.13592,374,"EU","PT","PT-11","Lisbon","yes","LPPT","LIS","LPPT",,,,
+6523,"00A","heliport","Total RF Heliport",40.070985,-74.933689,11,"NA","US","US-PA","Bensalem","no",,,"K00A","00A",,,
+9999,"XX01","closed","Old Closed Field",10,10,5,"NA","US","US-PA","Nowhere","no",,,"XX01",,,,
+9998,"LPPT-H","heliport","Lisbon Hospital Heliport",38.75,-9.15,300,"EU","PT","PT-11","Lisbon","no","LPPT",,,,,,

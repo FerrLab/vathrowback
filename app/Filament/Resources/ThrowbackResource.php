@@ -34,6 +34,9 @@ class ThrowbackResource extends Resource
     {
         return $schema->components([
             Forms\Components\TextInput::make('cid')->required()->maxLength(255),
+            Forms\Components\TextInput::make('year')->required()->numeric()
+                ->minValue(2000)->maxValue(2100)
+                ->default(fn () => Throwback::currentYear()),
             Forms\Components\Select::make('status')
                 ->options(
                     collect(ThrowbackStatus::cases())->mapWithKeys(fn($c) => [$c->value => ucfirst($c->value)])->all()
@@ -50,6 +53,7 @@ class ThrowbackResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('id')->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('cid')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('year')->sortable(),
                 Tables\Columns\TextColumn::make('status')->badge()->colors([
                     'gray' => fn($state) => in_array($state, ['created', 'queued']),
                     'warning' => 'fetching',

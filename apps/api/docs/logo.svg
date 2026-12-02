@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="240" viewBox="0 0 840 240" role="img" aria-labelledby="title desc">
-  <title id="title">VATSIM Throwback</title>
-  <desc id="desc">Plane icon in a cyan-to-green circle next to the VATSIM Throwback wordmark</desc>
+  <title id="title">VATSIM Recap</title>
+  <desc id="desc">Plane icon in a cyan-to-green circle next to the VATSIM Recap wordmark</desc>
   <defs>
     <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#00BFFF"/>
@@ -28,6 +28,6 @@
     <circle r="62" fill="url(#brand)"/>
     <path transform="rotate(-45) scale(2.9) translate(-12 -12)" d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" fill="none" stroke="#060B19" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="232" y="122" font-family="'Space Grotesk', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="url(#word)">VATSIM Throwback</text>
+  <text x="232" y="122" font-family="'Space Grotesk', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="url(#word)">VATSIM Recap</text>
   <text x="234" y="164" font-family="'Space Grotesk', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="22" fill="#8A97AD">Your year in virtual skies, wrapped up beautifully</text>
 </svg>

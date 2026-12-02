@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="VATSIM Throwback" width="640">
+  <img src="docs/logo.svg" alt="VATSIM Recap" width="640">
 </p>
 
 <p align="center">
-  The API and admin panel behind <strong>VATSIM Throwback 2026</strong>: a yearly recap of every pilot's and controller's time on the VATSIM network.
+  The API and admin panel behind <strong>VATSIM Recap 2026</strong>: a yearly recap of every pilot's and controller's time on the VATSIM network.
 </p>
 
 ---
@@ -191,6 +191,7 @@ vendor/bin/pint
 | `STATSIM_API_KEY` | StatSim API key, sent as `X-API-Key` (required by the StatSim API) |
 | `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
+| `RECAP_WEB_URL` | The public site the home page redirects to (defaults to `https://vatrecap.ferrlab.com`) |
 | `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
 | `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |

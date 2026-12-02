@@ -23,6 +23,12 @@ class RunFetchTask implements ShouldQueue
     public $timeout = 120;
     public $tries = 5;
 
+    /**
+     * Drop the job instead of failing it when its fetch task no longer exists,
+     * which happens when a failed batch deletes the throwback.
+     */
+    public $deleteWhenMissingModels = true;
+
     public function backoff(): array
     {
         return [1, 5, 10, 30, 60];

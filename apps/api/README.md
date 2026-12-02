@@ -110,7 +110,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | --- | --- | --- |
 | `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
-| `ThrowbackStatsService` | Stores a throwback's stats (`ThrowbackStatsCalculator` does the maths) | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
+| `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
 

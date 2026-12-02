@@ -108,7 +108,7 @@ Errors are returned as JSON. A non-numeric CID gives `422`.
 
 ## Queues
 
-`composer dev` runs a single `queue:listen` worker, which is enough locally with `QUEUE_CONNECTION=database`. In production, use Redis and Horizon, which run two supervisors (`default`, and `statsim` for the slow StatSim fetches):
+`composer dev` and `pnpm dev` run a single `queue:listen` worker on both queues (`--queue=default,statsim`, so `default` jobs go first), which is enough locally with `QUEUE_CONNECTION=database`. Use `php artisan queue:monitor database:default,database:statsim` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Redis and Horizon, which run two supervisors (`default`, and `statsim` for the slow StatSim fetches):
 
 ```bash
 php artisan horizon

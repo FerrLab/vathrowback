@@ -6,6 +6,7 @@ use App\Enum\Throwback\Status;
 use Illuminate\Bus\Batch;
 use Illuminate\Console\View\Components\Task;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Bus;
@@ -14,13 +15,38 @@ class Throwback extends Model
 {
     public $fillable = [
         'cid',
+        'year',
         'status',
         'job_batch_id'
     ];
 
     public $casts = [
+        'year' => 'integer',
         'status' => Status::class
     ];
+
+    /**
+     * The year new throwbacks cover (config/throwback.php).
+     */
+    public static function currentYear(): int
+    {
+        return (int) config('throwback.year');
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Throwback $throwback) {
+            $throwback->year ??= static::currentYear();
+        });
+    }
+
+    /**
+     * Limit the query to throwbacks of the current year.
+     */
+    public function scopeForCurrentYear(Builder $query): void
+    {
+        $query->where('year', static::currentYear());
+    }
 
     public function flights(): HasMany
     {

@@ -32,8 +32,8 @@ class AssembleThrowback implements ShouldQueue
 
         $throwbackService->generateAndDispatchThrowbackAssemblyJobs(
             $this->throwback,
-            Carbon::now()->startofYear(),
-            Carbon::now()->endOfYear()
+            Carbon::create($this->throwback->year)->startOfYear(),
+            Carbon::create($this->throwback->year)->endOfYear()
         );
     }
 

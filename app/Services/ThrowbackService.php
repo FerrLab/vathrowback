@@ -27,7 +27,7 @@ class ThrowbackService
 
     public function createThrowback(string $cid)
     {
-        $alreadyExists = Throwback::where('cid', $cid)->exists();
+        $alreadyExists = Throwback::forCurrentYear()->where('cid', $cid)->exists();
 
         if ($alreadyExists) {
             throw new \Exception('Throwback already exists');
@@ -35,6 +35,7 @@ class ThrowbackService
 
         $throwback = Throwback::create([
             'cid' => $cid,
+            'year' => Throwback::currentYear(),
             'status' => Status::CREATED
         ]);
 

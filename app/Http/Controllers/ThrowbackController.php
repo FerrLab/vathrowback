@@ -33,7 +33,7 @@ class ThrowbackController extends Controller
             'flightDepartureAirportRanking',
             'flightDestinationAirportRanking',
             'flightPairRanking'
-        ])->where('cid', $cid)->first();
+        ])->forCurrentYear()->where('cid', $cid)->first();
 
         if (!$throwback) {
             return response()->json([
@@ -59,7 +59,7 @@ class ThrowbackController extends Controller
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
-            if (Throwback::where('cid', $cid)->exists()) {
+            if (Throwback::forCurrentYear()->where('cid', $cid)->exists()) {
                 return response()->json([
                     'message' => 'Throwback already exists.'
                 ], Response::HTTP_CONFLICT);

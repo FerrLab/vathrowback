@@ -1,0 +1,7 @@
+# Each app keeps its own .gitignore in apps/*. This file covers the repository root.
+node_modules
+.DS_Store
+*.log
+.idea
+.vscode/*
+!.vscode/extensions.json

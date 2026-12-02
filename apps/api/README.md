@@ -195,3 +195,63 @@ vendor/bin/pint
 | `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
 | `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |
+| `TRUSTED_PROXIES` | Reverse proxies whose `X-Forwarded-*` headers are believed: `*`, or a list of addresses. Empty locally; the Docker image sets `*` (see `config/trustedproxy.php`) |
+
+## Deployment
+
+Every push to `main` publishes `registry.ferrlab.com/vatrecap-backend` (see [Releases](../../README.md#releases) in the root README). The image is built from [`Dockerfile`](Dockerfile): PHP 8.4 on [FrankenPHP](https://frankenphp.dev), with the app, its Composer dependencies and the built assets inside.
+
+### Three processes, one image
+
+Start the image three times, with the same environment and a different command:
+
+| Process | Command | Notes |
+| --- | --- | --- |
+| Web | none (the default) | API and admin panel, plain HTTP on port 8080 |
+| Queues | `php artisan horizon` | Needs Redis |
+| Scheduler | `php artisan schedule:work` | Run exactly one |
+
+```bash
+docker run --env-file recap.env -e RUN_MIGRATIONS=true -p 8080:8080 registry.ferrlab.com/vatrecap-backend:latest
+docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php artisan horizon
+docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php artisan schedule:work
+```
+
+Without Redis, replace Horizon with `php artisan queue:work --queue=default,statsim` and keep `QUEUE_CONNECTION=database`.
+
+### Environment
+
+The image has no `.env` file: every setting comes from the container's environment. It sets these itself, and you can override them:
+
+| Variable | Value in the image | Why |
+| --- | --- | --- |
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` | |
+| `LOG_CHANNEL` | `stderr` | Logs go to the container's output |
+| `TRUSTED_PROXIES` | `*` | The container expects a reverse proxy in front that ends TLS |
+| `SERVER_NAME` | `:8080` | FrankenPHP's listen address: plain HTTP, no certificates |
+
+You have to provide the rest:
+
+| Variable | Notes |
+| --- | --- |
+| `APP_KEY` | Create one with `php artisan key:generate --show`. The same key in all three processes, and never changed afterwards |
+| `APP_URL` | The public address of the API, with `https://` |
+| `DB_CONNECTION` and `DB_*` | `mysql` or `pgsql`. The image has both drivers |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | For Horizon |
+| `QUEUE_CONNECTION` | `redis` with Horizon |
+| `CACHE_STORE`, `SESSION_DRIVER` | `database` by default; `redis` also works |
+| `STATSIM_API_KEY` | See [Configuration](#configuration) |
+
+### What happens when a container starts
+
+1. `php artisan optimize` caches the configuration, routes and views with the environment the container was given. This takes a few seconds.
+2. With `RUN_MIGRATIONS=true`, `php artisan migrate --force` runs. Set it on the web container only, so two containers never migrate at the same time.
+3. The command starts.
+
+### Things to know
+
+- **Health check:** `GET /up` on the web container. The image has no built-in health check, because the queue and scheduler containers have no web server.
+- **Shared storage for uploads:** the airports file is uploaded to the web container and imported by a queue job. Mount the same volume at `/app/storage/app` in the web and queue containers, or the import will not find the file.
+- **User:** the processes run as `www-data`, not root. A mounted volume has to be writable by it.
+- **Admin users:** outside the local environment, only accounts with an `@ferrlab.com` e-mail can open the admin panel. Create the first one with the command in [Create an admin user](#create-an-admin-user), run inside the web container (`docker exec -it <container> php artisan tinker --execute="…"`).
+- **Horizon dashboard:** `/horizon` is open to any signed-in user.

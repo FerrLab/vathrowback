@@ -103,6 +103,24 @@ The pilot archetypes are chosen by the API (`ArchetypeResolver`); their names an
 
 `pnpm build` produces a static site in `dist/` that you can host on any static host. Set `VITE_API_URL` to the production API when building, and route every path to `index.html`, because the app uses client-side routing.
 
+### Docker image
+
+Every push to `main` publishes `registry.ferrlab.com/vatrecap-frontend` (see [Releases](../../README.md#releases) in the root README). The image is the built site served by nginx, from [`Dockerfile`](Dockerfile) and [`docker/nginx.conf`](docker/nginx.conf):
+
+```bash
+docker run -p 8080:8080 registry.ferrlab.com/vatrecap-frontend:latest
+```
+
+- It serves plain HTTP on port 8080 as a normal user (not root). Put a reverse proxy in front for TLS.
+- Every path that is not a file answers with `index.html`, so `/privacy`, `/terms` and `/?cid=…` links work.
+- Files under `/assets/` have a hash in their name and are cached for a year. The page itself is never cached, so a new release shows up at once.
+- `GET /healthz` answers `ok` for health checks.
+
+The API address is compiled into the site, so it cannot be changed with an environment variable when the container starts. It is the build argument `VITE_API_URL`:
+
+- The default is `/api`: the site calls the API on its own host, and the reverse proxy sends `/api` to the backend container.
+- If the API has its own host, set the repository variable `VITE_API_URL` (for example `https://api.example.com/api`) and run the `cd` workflow again. For a local build, pass `--build-arg VITE_API_URL=…`.
+
 ## Brand, credits and legal pages
 
 - **Logo:** `components/throwback/Brand.tsx` draws FerrLab's "F" mark in the Recap blue-to-green (`BrandMark`) and the mark with the word "Recap" (`BrandLockup`). VATSIM's logo is never shown: VATSIM is only mentioned in text.

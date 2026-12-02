@@ -44,7 +44,7 @@ The app runs at <http://localhost:8000>:
 
 | URL | What |
 | --- | --- |
-| `/admin` | Filament admin panel |
+| `/admin` | Filament admin panel (Throwbacks, Airports, Users) |
 | `/login` | Member login and settings |
 | `/api/throwback/{cid}` | Throwback API (see below) |
 | `/horizon` | Queue dashboard (needs Redis) |
@@ -64,13 +64,14 @@ This queues a sequential batch on the `statsim` queue: one job per day, from Jan
 
 The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
 
-Import the airports (ICAO, name, city, latitude, longitude, altitude) from [OurAirports](https://ourairports.com/data/) (public domain):
+#### Airports
 
-```bash
-php artisan airports:import
-```
+The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
 
-Use `--file=path/to/airports.csv` to import a downloaded copy instead.
+1. Download `airports.csv` from <https://ourairports.com/data/>.
+2. In the admin panel, open **Data → Airports**, click **Import airports** and upload the file.
+
+The import runs on the queue: existing airports are updated, new ones added, and the uploaded file is deleted afterwards. The file is about 13 MB, so PHP's `upload_max_filesize` and `post_max_size` must allow it (the app accepts uploads up to 50 MB). On a server you can also run `php artisan airports:import path/to/airports.csv`.
 
 ### Create an admin user
 

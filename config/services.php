@@ -35,10 +35,6 @@ return [
         'flight_window_hours' => (int) env('STATSIM_FLIGHT_WINDOW_HOURS', 6),
     ],
 
-    'ourairports' => [
-        'url' => env('OURAIRPORTS_URL', 'https://davidmegginson.github.io/ourairports-data/airports.csv'),
-    ],
-
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

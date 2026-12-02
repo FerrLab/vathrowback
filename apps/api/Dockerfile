@@ -6,8 +6,11 @@
 #
 # One image, three jobs. The default command serves HTTP on port 8080; run the same image
 # with another command for the queues and the scheduler:
-#   php artisan horizon          the queues (needs Redis)
+#   php artisan horizon          the queues
 #   php artisan schedule:work    the daily StatSim download and Horizon's metrics
+#
+# The containers need a database and Redis. Redis holds the cache, the queues and the lock
+# that keeps two containers from migrating at once (see docker/entrypoint.sh).
 
 # 1. PHP with the extensions the app needs. Stages 2 and 4 both start here, so Composer
 #    checks the lock file against the same PHP that runs in production.
@@ -51,11 +54,14 @@ COPY --chmod=755 apps/api/docker/entrypoint.sh /usr/local/bin/recap-entrypoint
 # What the container is: production, logging to the console, plain HTTP on port 8080 behind a
 # reverse proxy that ends TLS. The proxy's X-Forwarded-* headers are believed when it connects
 # from a private network address, never from a public one (see config/trustedproxy.php).
-# Override any of these at run time.
+# The cache and the queues are in Redis: the cache holds the migration lock, and Horizon only
+# works the Redis queues. Override any of these at run time.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     TRUSTED_PROXIES=private_ranges \
+    CACHE_STORE=redis \
+    QUEUE_CONNECTION=redis \
     SERVER_NAME=:8080
 
 # The server runs as a normal user: give it the folders it writes to, and nothing else.

@@ -19,24 +19,30 @@ This Laravel app builds a "throwback" for a VATSIM CID. It collects the member's
 
 ## Requirements
 
-- PHP 8.4 or newer with the `intl`, `zip`, `pcntl`, `bcmath`, `mbstring`, `xml`, `curl` and `pdo_sqlite` (or `pdo_mysql`) extensions
+- PHP 8.4 or newer with the `intl`, `zip`, `pcntl`, `bcmath`, `mbstring`, `xml`, `curl`, `pdo_pgsql` and `redis` extensions (`pdo_sqlite` too, for the tests)
+- PostgreSQL
+- Redis, for the sessions, the cache and the queues
 - Composer 2
 - Node.js 22 or newer and pnpm 10 (`corepack enable` installs the version pinned in the root `package.json`)
-- Redis, if you run the queues through Horizon (production)
 
 ## Getting started
 
 This app lives in `apps/api` of the [vathrowback monorepo](../../README.md).
 
+`.env.example` holds only what the app needs, and it expects PostgreSQL and Redis on this machine: a database called `vatrecap` that the user `postgres` opens without a password, and Redis on its default port. Create the database, then set the app up:
+
 ```bash
 git clone https://github.com/FerrLab/vathrowback.git
 cd vathrowback/apps/api
+createdb -U postgres vatrecap
 composer setup
 ```
 
-`composer setup` installs the PHP and pnpm dependencies (for the whole workspace), creates `.env` from `.env.example`, generates the app key, runs the migrations (SQLite by default) and builds the assets.
+`composer setup` installs the PHP and pnpm dependencies (for the whole workspace), creates `.env` from `.env.example`, generates the app key, runs the migrations and builds the assets.
 
-> **Windows:** Horizon requires the `pcntl` and `posix` extensions, which PHP doesn't have on Windows. Run `composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix` before `composer setup`. Horizon and `pail` won't run locally, but the app, the `database` queue and the tests do.
+If your PostgreSQL or Redis is somewhere else, copy `.env.example` to `.env` and change the `DB_*` and `REDIS_*` lines before `composer setup`. It keeps a `.env` that already exists.
+
+> **Windows:** Horizon requires the `pcntl` and `posix` extensions, which PHP doesn't have on Windows. Run `composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix` before `composer setup`. Horizon and `pail` won't run locally, but the app, the queue worker and the tests do.
 
 To run the API together with the web app, run `pnpm dev` from the repository root. To run the API alone (web server, queue worker, logs and Vite):
 
@@ -162,7 +168,7 @@ Errors are returned as JSON. A non-numeric CID gives `422`.
 
 ## Queues
 
-`composer dev` and `pnpm dev` run a single `queue:listen` worker on both queues (`--queue=default,statsim`, so `default` jobs go first), which is enough locally with `QUEUE_CONNECTION=database`. Use `php artisan queue:monitor database:default,database:statsim` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Redis and Horizon, which run two supervisors (`default`, and `statsim` for the slow StatSim fetches):
+The queues are in Redis (`QUEUE_CONNECTION=redis`). `composer dev` and `pnpm dev` run a single `queue:listen` worker on both queues (`--queue=default,statsim`, so `default` jobs go first), which is enough locally. Use `php artisan queue:monitor redis:default,redis:statsim` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs two supervisors (`default`, and `statsim` for the slow StatSim fetches):
 
 ```bash
 php artisan horizon
@@ -180,20 +186,34 @@ php artisan schedule:work
 composer test
 ```
 
+The tests need neither PostgreSQL nor Redis: `phpunit.xml` gives them an in-memory SQLite database, an in-memory cache and sessions, and a queue that runs each job at once.
+
 ```bash
 vendor/bin/pint
 ```
 
 ## Configuration
 
+`.env.example` holds only the settings the app cannot run without:
+
 | Variable | Purpose |
 | --- | --- |
+| `APP_ENV`, `APP_DEBUG`, `APP_URL` | `local`, `true` and `http://localhost:8000` on your machine |
+| `APP_KEY` | Encryption key. `composer setup` (or `php artisan key:generate`) fills it in |
+| `DB_CONNECTION` and `DB_*` | The PostgreSQL database |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | Redis |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | All `redis` |
 | `STATSIM_API_KEY` | StatSim API key, sent as `X-API-Key` (required by the StatSim API) |
+
+Everything else has a working default in `config/`. These are the optional settings you are most likely to want; add them to `.env` when you need them:
+
+| Variable | Purpose |
+| --- | --- |
 | `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
 | `RECAP_WEB_URL` | The public site the home page redirects to (defaults to `https://vatrecap.ferrlab.com`) |
-| `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
-| `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |
+| `APP_NAME` | Name in page titles and the admin panel (defaults to `VATSIM Recap`) |
+| `LOG_CHANNEL`, `LOG_LEVEL` | Where logs go and how much (default: `storage/logs/laravel.log`, `debug`) |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |
 | `TRUSTED_PROXIES` | Addresses a reverse proxy may connect from for its `X-Forwarded-*` headers to be believed: `private_ranges`, a list of addresses or ranges, or `*`. Empty locally; the Docker image sets `private_ranges` (see `config/trustedproxy.php`) |
 
@@ -217,7 +237,7 @@ docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php
 docker run --env-file recap.env registry.ferrlab.com/vatrecap-backend:latest php artisan schedule:work
 ```
 
-All three need the database and Redis to be reachable when they start. Redis holds the cache, the queues and the lock that keeps two containers from migrating at once.
+All three need the database and Redis to be reachable when they start. Redis holds the sessions, the cache, the queues and the lock that keeps two containers from migrating at once.
 
 ### Environment
 
@@ -228,6 +248,7 @@ The image has no `.env` file: every setting comes from the container's environme
 | `APP_ENV`, `APP_DEBUG` | `production`, `false` | |
 | `LOG_CHANNEL` | `stderr` | Logs go to the container's output |
 | `TRUSTED_PROXIES` | `private_ranges` | The container expects a reverse proxy in front that ends TLS, connecting from a private network address. Narrow it to the proxy's own address or range when you know it |
+| `SESSION_DRIVER` | `redis` | Admin sign-ins survive a restart or a second web container |
 | `CACHE_STORE` | `redis` | Shared by all the containers. It holds the migration lock (see below) |
 | `QUEUE_CONNECTION` | `redis` | Horizon only works the Redis queues |
 | `SERVER_NAME` | `:8080` | FrankenPHP's listen address: plain HTTP, no certificates |
@@ -237,10 +258,9 @@ You have to provide the rest:
 | Variable | Notes |
 | --- | --- |
 | `APP_KEY` | The same key in all three processes, and never changed afterwards. Create one with `docker run --rm --entrypoint php registry.ferrlab.com/vatrecap-backend:latest artisan key:generate --show` |
-| `APP_URL` | The public address of the API, with `https://` |
-| `DB_CONNECTION` and `DB_*` | `mysql` or `pgsql`. The image has both drivers |
-| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | The cache, the queues and Horizon |
-| `SESSION_DRIVER` | `database` by default; `redis` also works |
+| `APP_URL` | The public address of the API: `https://api.vatrecap.ferrlab.com` |
+| `DB_CONNECTION` and `DB_*` | `pgsql`, as in `.env.example`. The image has the MySQL driver too |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | The sessions, the cache, the queues and Horizon |
 | `STATSIM_API_KEY` | See [Configuration](#configuration) |
 
 ### What happens when a container starts

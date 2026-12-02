@@ -54,12 +54,13 @@ COPY --chmod=755 apps/api/docker/entrypoint.sh /usr/local/bin/recap-entrypoint
 # What the container is: production, logging to the console, plain HTTP on port 8080 behind a
 # reverse proxy that ends TLS. The proxy's X-Forwarded-* headers are believed when it connects
 # from a private network address, never from a public one (see config/trustedproxy.php).
-# The cache and the queues are in Redis: the cache holds the migration lock, and Horizon only
-# works the Redis queues. Override any of these at run time.
+# The sessions, the cache and the queues are in Redis: the cache holds the migration lock, and
+# Horizon only works the Redis queues. Override any of these at run time.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     TRUSTED_PROXIES=private_ranges \
+    SESSION_DRIVER=redis \
     CACHE_STORE=redis \
     QUEUE_CONNECTION=redis \
     SERVER_NAME=:8080

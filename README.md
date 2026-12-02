@@ -8,12 +8,12 @@
 
 ---
 
-This repository holds both halves of VATSIM Recap (<https://vatrecap.ferrlab.com>):
+This repository holds both halves of VATSIM Recap:
 
-| Path | What | Stack |
-| --- | --- | --- |
-| [`apps/api`](apps/api) | API, queues and Filament admin panel | Laravel 13, PHP 8.4 |
-| [`apps/web`](apps/web) | The recap web app members use | React 19, Vite 8 |
+| Path | What | Stack | In production |
+| --- | --- | --- | --- |
+| [`apps/api`](apps/api) | API, queues and Filament admin panel | Laravel 13, PHP 8.4 | <https://api.vatrecap.ferrlab.com> |
+| [`apps/web`](apps/web) | The recap web app members use | React 19, Vite 8 | <https://vatrecap.ferrlab.com> |
 
 It's a [pnpm workspace](https://pnpm.io/workspaces): one `pnpm-lock.yaml` for both apps, and scripts at the root that run in either app. Each app's README covers its own details.
 
@@ -22,6 +22,7 @@ It's a [pnpm workspace](https://pnpm.io/workspaces): one `pnpm-lock.yaml` for bo
 ## Requirements
 
 - PHP 8.4 and Composer 2 (see [`apps/api`](apps/api/README.md#requirements) for extensions)
+- PostgreSQL and Redis, running on your machine
 - Node.js 22 or newer
 - pnpm 10: run `corepack enable` once and the version pinned in `package.json` is used
 
@@ -34,7 +35,7 @@ pnpm run setup
 pnpm dev
 ```
 
-`pnpm run setup` runs the API's `composer setup` (PHP and pnpm dependencies, `.env`, app key, SQLite migrations, assets). On Windows, read the note in the [API README](apps/api/README.md#getting-started) first.
+`pnpm run setup` runs the API's `composer setup` (PHP and pnpm dependencies, `.env`, app key, migrations, assets). It needs a PostgreSQL database called `vatrecap` to exist first: see [Getting started](apps/api/README.md#getting-started) in the API README, which also has a note for Windows.
 
 `pnpm dev` starts the API at <http://localhost:8000> (with its queue worker and Vite) and the web app at <http://localhost:8080>, which calls the local API.
 
@@ -82,7 +83,7 @@ What the workflow needs, in the repository's **Settings → Secrets and variable
 | Name | Kind | Purpose |
 | --- | --- | --- |
 | `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | Secrets | Login for `registry.ferrlab.com` |
-| `VITE_API_URL` | Variable (optional) | API address compiled into the web app. Defaults to `/api`, which means the same host as the site |
+| `VITE_API_URL` | Variable (optional) | Replaces the API address compiled into the web app, which is `https://api.vatrecap.ferrlab.com/api` |
 
 Other things to know:
 

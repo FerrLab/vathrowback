@@ -1,8 +1,10 @@
+import { THROWBACK_YEAR } from '@/lib/edition';
+
 export const en = {
   // CIDInput
   cidInput: {
     title: "VATSIM Throwback",
-    subtitle: "2025",
+    subtitle: `${THROWBACK_YEAR}`,
     queueStatus: "people in the queue",
     placeholder: "Enter your CID",
     submit: "View My Throwback",
@@ -47,14 +49,14 @@ export const en = {
   // IntroAnimation
   intro: {
     welcome: "Welcome",
-    reviewYear: "2025 Year in Review",
+    reviewYear: `${THROWBACK_YEAR} Year in Review`,
     title: "Your VATSIM Throwback",
     viewStats: "View Your Stats",
   },
 
   // SummarySlide
   summary: {
-    title: "Your 2025 Summary",
+    title: `Your ${THROWBACK_YEAR} Summary`,
     subtitle: "A year of virtual aviation excellence",
     totalFlights: "Total Flights",
     flightHours: "Flight Hours",
@@ -63,7 +65,7 @@ export const en = {
     flights: "flights",
     hours: "hours",
     sessions: "sessions",
-    thanks: "Thanks for being part of VATSIM in 2025!",
+    thanks: `Thanks for being part of VATSIM in ${THROWBACK_YEAR}!`,
     seeYou: "See you in the skies next year",
     flightHoursDisclaimer: "Flight hours reflect only actual time in flight. Ground time is not included.",
   },
@@ -119,7 +121,7 @@ export const en = {
   share: {
     button: "Share",
     copied: "Copied to clipboard!",
-    description: "Share your 2025 VATSIM journey",
+    description: `Share your ${THROWBACK_YEAR} VATSIM journey`,
     topAchievements: "Top Achievements",
     favoritePosition: "Favorite Position",
     mostFlownAircraft: "Most Flown Aircraft",

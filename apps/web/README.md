@@ -1,73 +1,78 @@
-# Welcome to your Lovable project
+<p align="center">
+  <img src="docs/logo.svg" alt="VATSIM Throwback" width="640">
+</p>
 
-## Project info
+<p align="center">
+  <strong>VATSIM Throwback 2026</strong>: enter your VATSIM CID and get your year on the network, wrapped up in a few animated slides.
+</p>
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+---
 
-## How can I edit this code?
+The web app behind VATSIM Throwback. A member enters their CID, the app asks the [backend](https://github.com/FerrLab/vathrowback) to build their throwback and shows its progress through the queue. Then it plays the recap:
 
-There are several ways of editing your application.
+- **Control Tower:** most controlled positions, sessions and hours
+- **Your Fleet:** aircraft types flown
+- **Your Airports:** top departures and arrivals
+- **Your Routes:** most flown city pairs
+- **Summary:** the year at a glance, with a shareable image
 
-**Use Lovable**
+Available in English and Portuguese.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Stack
 
-Changes made via Lovable will be committed automatically to this repo.
+- React 19, TypeScript 6, Vite 8
+- Tailwind CSS 4 and shadcn/ui (Radix)
+- React Router 7, TanStack Query
+- html2canvas for the share image
 
-**Use your preferred IDE**
+## Requirements
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+- Node.js 22 or newer
+- npm (or Bun: the repo also has a `bun.lockb`)
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## Getting started
 
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+git clone https://github.com/FerrLab/vathrowback-frontend.git
+cd vathrowback-frontend
+npm ci
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The app runs at <http://localhost:8080>. The dev server listens on `::` (all interfaces). If your machine has no IPv6, start it with:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```bash
+npm run dev -- --host 127.0.0.1
+```
 
-**Use GitHub Codespaces**
+### Scripts
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | ESLint |
 
-## What technologies are used for this project?
+## Configuration
 
-This project is built with:
+- **Edition and closing date:** `src/lib/edition.ts`. `THROWBACK_YEAR` sets the year shown everywhere, and `CLOSING_TIME` sets the end of the countdown (currently January 5th, 2027 at 03:00 UTC). Update both for each new edition.
+- **API:** the app calls `https://vathrowback.ferrlab.com/api/throwback/...`, set in `src/pages/Index.tsx` and `src/components/throwback/CIDInput.tsx`. To use a local backend, point those URLs at `http://localhost:8000/api/...`.
+- **Translations:** `src/lib/i18n/translations/en.ts` and `pt.ts`.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Project structure
 
-## How can I deploy this project?
+```text
+src/
+  components/throwback/   CID form, loading screen, slides, share button
+  components/ui/          shadcn/ui components
+  lib/edition.ts          edition year and closing date
+  lib/i18n/               translations and language provider
+  pages/Index.tsx         fetch, polling and slide flow
+```
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Deployment
 
-## Can I connect a custom domain to my Lovable project?
+`npm run build` produces a static site in `dist/` that you can host on any static host. Route every path to `index.html`, because the app uses client-side routing.
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+The project is also connected to [Lovable](https://lovable.dev): changes pushed to `main` show up there, and it can publish the site.

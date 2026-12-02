@@ -56,10 +56,49 @@ To run a script in one app, use `pnpm --filter @vathrowback/api <script>` or `pn
 
 ## CI
 
-GitHub Actions runs per app, only when that app's files (or the workspace files) change:
+GitHub Actions checks each app, only when that app's files (or the workspace files) change:
 
 - `api`: Pint and the Pest tests
 - `web`: ESLint, TypeScript and the production build
+
+## Releases
+
+Every push to `main` builds two Docker images and pushes them to FerrLab's registry. The workflow is [`cd`](.github/workflows/cd.yml).
+
+| Image | What it runs | Built from |
+| --- | --- | --- |
+| `registry.ferrlab.com/vatrecap-frontend` | The web app, as a static site on nginx | [`apps/web/Dockerfile`](apps/web/Dockerfile) |
+| `registry.ferrlab.com/vatrecap-backend` | The API, admin panel, queues and scheduler, on FrankenPHP | [`apps/api/Dockerfile`](apps/api/Dockerfile) |
+
+Each build is pushed under two tags:
+
+- `latest` always points at the newest build of `main`.
+- The short commit SHA (its first seven characters, for example `a722534`) never moves. Deploy this tag to pin a release or to go back to an older one.
+
+The workflow publishes images; it does not deploy them. Whatever runs the containers has to pull the new tag.
+
+What the workflow needs, in the repository's **Settings → Secrets and variables → Actions**:
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | Secrets | Login for `registry.ferrlab.com` |
+| `VITE_API_URL` | Variable (optional) | API address compiled into the web app. Defaults to `/api`, which means the same host as the site |
+
+Other things to know:
+
+- A pull request that changes a Dockerfile, a lock file or the workflow builds both images without pushing them, so a broken image is caught before the merge.
+- You can start the workflow by hand from the **Actions** tab. It only pushes when run on `main`.
+- It does not wait for the `api` and `web` checks. Keep changing `main` through checked pull requests.
+- The images are built for `linux/amd64`.
+
+To build an image yourself, run from the repository root (both Dockerfiles need the lockfile that lives there):
+
+```bash
+docker build -f apps/web/Dockerfile -t vatrecap-frontend .
+docker build -f apps/api/Dockerfile -t vatrecap-backend .
+```
+
+Both containers serve plain HTTP on port 8080 and expect a reverse proxy in front of them for TLS. Each app's README says how to run its image: [web](apps/web/README.md#deployment) and [API](apps/api/README.md#deployment).
 
 ## Data and credits
 

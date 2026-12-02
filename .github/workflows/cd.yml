@@ -1,0 +1,121 @@
+name: cd
+
+# Builds the two Docker images and pushes them to the FerrLab registry:
+#
+#   registry.ferrlab.com/vatrecap-frontend   the web app                (apps/web/Dockerfile)
+#   registry.ferrlab.com/vatrecap-backend    the API and admin panel    (apps/api/Dockerfile)
+#
+# Every push to main publishes both, each under two tags: "latest" and the short commit SHA
+# (its first seven characters). Deploy the SHA tag to pin a release or to
+# roll back; "latest" always moves to the newest build.
+#
+# A pull request that changes how an image is built only builds it, to prove it still builds.
+# Nothing is pushed from a pull request, or from a manual run on a branch other than main.
+#
+# Needs the repository secrets REGISTRY_USERNAME and REGISTRY_PASSWORD.
+# The repository variable VITE_API_URL sets the API address compiled into the web app.
+#
+# The Docker actions receive the registry password, so each one is pinned to an exact commit:
+# a tag such as "v4" can be moved to other code, a commit cannot. To update one, replace the
+# commit and the version in the comment next to it.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'apps/api/Dockerfile'
+      - 'apps/api/docker/**'
+      - 'apps/api/composer.lock'
+      - 'apps/web/Dockerfile'
+      - 'apps/web/docker/**'
+      - 'pnpm-lock.yaml'
+      - '.dockerignore'
+      - '.github/workflows/cd.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per branch at a time. A newer pull request commit replaces the run before it;
+# on main every commit is built, in order, so no SHA tag is ever skipped.
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: registry.ferrlab.com
+  # For a pull request github.ref is refs/pull/<n>/merge, so this is only true on main.
+  PUBLISH: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  image:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: vatrecap-frontend
+            dockerfile: apps/web/Dockerfile
+            # "/api" means the same host as the site: the proxy in front sends /api to the backend.
+            build-args: VITE_API_URL=${{ vars.VITE_API_URL || '/api' }}
+          - image: vatrecap-backend
+            dockerfile: apps/api/Dockerfile
+            build-args: ''
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Short commit SHA
+        id: commit
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to the registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          # The repository root: both Dockerfiles need the pnpm lockfile that lives there.
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: ${{ env.PUBLISH }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ matrix.image }}:latest
+            ${{ env.REGISTRY }}/${{ matrix.image }}:${{ steps.commit.outputs.sha }}
+          build-args: ${{ matrix.build-args }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Each tag stays one plain image. With attestations every tag becomes an index of
+          # several manifests, which the registry's garbage collector does not handle well.
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Summary
+        if: env.PUBLISH == 'true'
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ matrix.image }}
+          SHA: ${{ steps.commit.outputs.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          {
+            echo "### Pushed \`$IMAGE\`"
+            echo
+            echo "- \`$IMAGE:latest\`"
+            echo "- \`$IMAGE:$SHA\`"
+            echo "- Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"

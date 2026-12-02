@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Livewire\Volt\Volt;
 
-Route::redirect('/', 'https://vathrowback.ferrlab.com.br');
+Route::redirect('/', 'https://vathrowback.ferrlab.com.br')->name('home');
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])

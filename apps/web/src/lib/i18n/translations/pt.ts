@@ -1,10 +1,11 @@
+import { THROWBACK_YEAR } from '@/lib/edition';
 import type { Translations } from './en';
 
 export const pt: Translations = {
   // CIDInput
   cidInput: {
     title: "VATSIM Throwback",
-    subtitle: "2025",
+    subtitle: `${THROWBACK_YEAR}`,
     queueStatus: "pessoas na fila",
     placeholder: "Digite seu CID",
     submit: "Ver Meu Throwback",
@@ -49,14 +50,14 @@ export const pt: Translations = {
   // IntroAnimation
   intro: {
     welcome: "Bem-vindo",
-    reviewYear: "Retrospectiva 2025",
+    reviewYear: `Retrospectiva ${THROWBACK_YEAR}`,
     title: "Seu VATSIM Throwback",
     viewStats: "Ver Suas Estatísticas",
   },
   
   // SummarySlide
   summary: {
-    title: "Seu Resumo de 2025",
+    title: `Seu Resumo de ${THROWBACK_YEAR}`,
     subtitle: "Um ano de excelência na aviação virtual",
     totalFlights: "Total de Voos",
     flightHours: "Horas de Voo",
@@ -65,7 +66,7 @@ export const pt: Translations = {
     flights: "voos",
     hours: "horas",
     sessions: "sessões",
-    thanks: "Obrigado por fazer parte da VATSIM em 2025!",
+    thanks: `Obrigado por fazer parte da VATSIM em ${THROWBACK_YEAR}!`,
     seeYou: "Nos vemos nos céus no próximo ano",
     flightHoursDisclaimer: "As horas de voo refletem apenas o tempo efetivo em voo. O tempo no solo não está incluído.",
   },
@@ -121,7 +122,7 @@ export const pt: Translations = {
   share: {
     button: "Compartilhar",
     copied: "Copiado para a área de transferência!",
-    description: "Compartilhe sua jornada VATSIM de 2024",
+    description: `Compartilhe sua jornada VATSIM de ${THROWBACK_YEAR}`,
     topAchievements: "Principais Conquistas",
     favoritePosition: "Posição Favorita",
     mostFlownAircraft: "Aeronave Mais Voada",

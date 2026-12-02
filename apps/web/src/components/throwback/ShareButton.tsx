@@ -6,6 +6,7 @@ import html2canvas from "html2canvas";
 import { ThrowbackData } from "@/types/vatsim";
 import { formatDuration } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
+import { THROWBACK_YEAR } from "@/lib/edition";
 
 interface ShareButtonProps {
   data: ThrowbackData;
@@ -123,7 +124,7 @@ export function ShareButton({ data, currentSlide }: ShareButtonProps) {
               >
                 {t.summary.title}
               </h1>
-              <p style={{ fontSize: "13px", color: "#94A3B8", margin: 0 }}>CID: {data.cid} • 2025</p>
+              <p style={{ fontSize: "13px", color: "#94A3B8", margin: 0 }}>CID: {data.cid} • {THROWBACK_YEAR}</p>
             </div>
 
             {/* Main Stats Grid */}

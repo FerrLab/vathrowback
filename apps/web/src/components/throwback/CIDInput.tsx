@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { CLOSING_TIME } from '@/lib/edition';
 
 interface CIDInputProps {
   onSubmit: (cid: string) => void;
@@ -53,9 +54,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
   const [queueCount, setQueueCount] = useState<number | null>(null);
   const { t } = useTranslation();
   
-  // January 1st, 2026 at 3 AM UTC
-  const closingTime = new Date(Date.UTC(2026, 0, 1, 3, 0, 0));
-  const timeLeft = useCountdown(closingTime);
+  const timeLeft = useCountdown(CLOSING_TIME);
 
   // Fetch queue status on mount and periodically
   useEffect(() => {

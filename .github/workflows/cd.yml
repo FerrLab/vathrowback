@@ -13,7 +13,8 @@ name: cd
 # Nothing is pushed from a pull request, or from a manual run on a branch other than main.
 #
 # Needs the repository secrets REGISTRY_USERNAME and REGISTRY_PASSWORD.
-# The repository variable VITE_API_URL sets the API address compiled into the web app.
+# The web app is built for the production API (the default in apps/web/Dockerfile). The
+# repository variable VITE_API_URL, when it exists, replaces that address.
 #
 # The Docker actions receive the registry password, so each one is pinned to an exact commit:
 # a tag such as "v4" can be moved to other code, a commit cannot. To update one, replace the
@@ -61,8 +62,8 @@ jobs:
         include:
           - image: vatrecap-frontend
             dockerfile: apps/web/Dockerfile
-            # "/api" means the same host as the site: the proxy in front sends /api to the backend.
-            build-args: VITE_API_URL=${{ vars.VITE_API_URL || '/api' }}
+            # Only passed when the repository variable exists: the Dockerfile has the default.
+            build-args: ${{ vars.VITE_API_URL && format('VITE_API_URL={0}', vars.VITE_API_URL) || '' }}
           - image: vatrecap-backend
             dockerfile: apps/api/Dockerfile
             build-args: ''

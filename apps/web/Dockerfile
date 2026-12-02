@@ -18,10 +18,10 @@ RUN pnpm install --frozen-lockfile --filter "@vathrowback/web..."
 
 COPY apps/web apps/web
 
-# The API address is compiled into the site. "/api" means "the same host as the site":
-# the reverse proxy in front then sends /api to the backend. Pass another value to call
-# the API on its own host, e.g. --build-arg VITE_API_URL=https://api.example.com/api
-ARG VITE_API_URL=/api
+# The API address is compiled into the site, so it is set here and not when the container
+# starts. The default is the production API. Pass another one to build for somewhere else,
+# e.g. --build-arg VITE_API_URL=http://localhost:8000/api
+ARG VITE_API_URL=https://api.vatrecap.ferrlab.com/api
 ENV VITE_API_URL=$VITE_API_URL
 RUN pnpm --filter "@vathrowback/web" build
 

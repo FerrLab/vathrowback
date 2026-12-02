@@ -118,8 +118,10 @@ docker run -p 8080:8080 registry.ferrlab.com/vatrecap-frontend:latest
 
 The API address is compiled into the site, so it cannot be changed with an environment variable when the container starts. It is the build argument `VITE_API_URL`:
 
-- The default is `/api`: the site calls the API on its own host, and the reverse proxy sends `/api` to the backend container.
-- If the API has its own host, set the repository variable `VITE_API_URL` (for example `https://api.example.com/api`) and run the `cd` workflow again. For a local build, pass `--build-arg VITE_API_URL=…`.
+- The default is the production API, `https://api.vatrecap.ferrlab.com/api`. The published image calls it.
+- To publish an image for another API, set the repository variable `VITE_API_URL` and run the `cd` workflow again. For a local build, pass `--build-arg VITE_API_URL=…`.
+
+The site and the API are on different hosts, so the browser makes cross-origin requests. The API allows them from any origin on `/api/*`.
 
 ## Brand, credits and legal pages
 

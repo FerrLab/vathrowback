@@ -1,5 +1,13 @@
 <?php
 
+use Laravel\Fortify\Features;
+
+beforeEach(function () {
+    if (! Features::enabled(Features::registration())) {
+        $this->markTestSkipped('Registration is not enabled.');
+    }
+});
+
 test('registration screen can be rendered', function () {
     $response = $this->get(route('register'));
 

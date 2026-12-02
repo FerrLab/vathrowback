@@ -3,6 +3,13 @@
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Fortify\Features;
+
+beforeEach(function () {
+    if (! Features::enabled(Features::resetPasswords())) {
+        $this->markTestSkipped('Password reset is not enabled.');
+    }
+});
 
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password.request'));

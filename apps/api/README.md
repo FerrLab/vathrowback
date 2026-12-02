@@ -8,7 +8,7 @@
 
 ---
 
-This Laravel app builds a "throwback" for a VATSIM CID. It collects the member's flights and ATC sessions for the year, ranks them (top positions, aircraft, airports, routes) and serves the result as JSON to the [frontend](https://github.com/FerrLab/vathrowback-frontend). Staff can follow and manage throwbacks in a Filament admin panel.
+This Laravel app builds a "throwback" for a VATSIM CID. It collects the member's flights and ATC sessions for the year, ranks them (top positions, aircraft, airports, routes) and serves the result as JSON to the [web app](../web). Staff can follow and manage throwbacks in a Filament admin panel.
 
 ## Stack
 
@@ -21,20 +21,24 @@ This Laravel app builds a "throwback" for a VATSIM CID. It collects the member's
 
 - PHP 8.4 or newer with the `intl`, `zip`, `pcntl`, `bcmath`, `mbstring`, `xml`, `curl` and `pdo_sqlite` (or `pdo_mysql`) extensions
 - Composer 2
-- Node.js 22 or newer and npm
+- Node.js 22 or newer and pnpm 10 (`corepack enable` installs the version pinned in the root `package.json`)
 - Redis, if you run the queues through Horizon (production)
 
 ## Getting started
 
+This app lives in `apps/api` of the [vathrowback monorepo](../../README.md).
+
 ```bash
 git clone https://github.com/FerrLab/vathrowback.git
-cd vathrowback
+cd vathrowback/apps/api
 composer setup
 ```
 
-`composer setup` installs the PHP and npm dependencies, creates `.env` from `.env.example`, generates the app key, runs the migrations (SQLite by default) and builds the assets.
+`composer setup` installs the PHP and pnpm dependencies (for the whole workspace), creates `.env` from `.env.example`, generates the app key, runs the migrations (SQLite by default) and builds the assets.
 
-Start everything for local development (web server, queue worker, logs and Vite):
+> **Windows:** Horizon requires the `pcntl` and `posix` extensions, which PHP doesn't have on Windows. Run `composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix` before `composer setup`. Horizon and `pail` won't run locally, but the app, the `database` queue and the tests do.
+
+To run the API together with the web app, run `pnpm dev` from the repository root. To run the API alone (web server, queue worker, logs and Vite):
 
 ```bash
 composer dev

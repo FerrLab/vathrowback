@@ -1,0 +1,60 @@
+<p align="center">
+  <img src="apps/api/docs/logo.svg" alt="VATSIM Throwback" width="640">
+</p>
+
+<p align="center">
+  <strong>VATSIM Throwback</strong>: a yearly recap of every pilot's and controller's time on the VATSIM network.
+</p>
+
+---
+
+This repository holds both halves of VATSIM Throwback:
+
+| Path | What | Stack |
+| --- | --- | --- |
+| [`apps/api`](apps/api) | API, queues and Filament admin panel | Laravel 13, PHP 8.4 |
+| [`apps/web`](apps/web) | The recap web app members use | React 19, Vite 8 |
+
+It's a [pnpm workspace](https://pnpm.io/workspaces): one `pnpm-lock.yaml` for both apps, and scripts at the root that run in either app. Each app's README covers its own details.
+
+## Requirements
+
+- PHP 8.4 and Composer 2 (see [`apps/api`](apps/api/README.md#requirements) for extensions)
+- Node.js 22 or newer
+- pnpm 10: run `corepack enable` once and the version pinned in `package.json` is used
+
+## Getting started
+
+```bash
+git clone https://github.com/FerrLab/vathrowback.git
+cd vathrowback
+pnpm run setup
+pnpm dev
+```
+
+`pnpm run setup` runs the API's `composer setup` (PHP and pnpm dependencies, `.env`, app key, SQLite migrations, assets). On Windows, read the note in the [API README](apps/api/README.md#getting-started) first.
+
+`pnpm dev` starts the API at <http://localhost:8000> (with its queue worker and Vite) and the web app at <http://localhost:8080>, which calls the local API.
+
+## Scripts
+
+Run these from the repository root:
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | API, queue worker, API assets and web app together |
+| `pnpm dev:web` | Only the web app |
+| `pnpm logs` | Tail the API logs with Pail (not on Windows) |
+| `pnpm build` | Build both apps |
+| `pnpm lint` | Pint (check only) and ESLint |
+| `pnpm typecheck` | TypeScript check of the web app |
+| `pnpm test` | API tests (Pest) |
+
+To run a script in one app, use `pnpm --filter @vathrowback/api <script>` or `pnpm --filter @vathrowback/web <script>`.
+
+## CI
+
+GitHub Actions runs per app, only when that app's files (or the workspace files) change:
+
+- `api`: Pint and the Pest tests
+- `web`: ESLint, TypeScript and the production build

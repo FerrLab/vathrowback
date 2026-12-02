@@ -1,0 +1,28 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "@vathrowback/api",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "serve": "php artisan serve",
+        "queue": "php artisan queue:listen --tries=1 --timeout=0",
+        "logs": "php artisan pail --timeout=0",
+        "lint": "php vendor/bin/pint --test",
+        "test": "composer test"
+    },
+    "dependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "autoprefixer": "^10.7.1",
+        "concurrently": "^10.1.0",
+        "laravel-vite-plugin": "^3.2",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.4.1"
+    },
+    "optionalDependencies": {
+        "@rollup/rollup-linux-x64-gnu": "4.69.3",
+        "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5",
+        "lightningcss-linux-x64-gnu": "^1.33.0"
+    }
+}

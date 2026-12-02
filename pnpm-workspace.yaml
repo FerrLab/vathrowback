@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Carried over from the web app's npm "overrides".
+overrides:
+  postcss-selector-parser: ^6.1.6

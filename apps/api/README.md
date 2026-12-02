@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="VATSIM Throwback" width="640">
+</p>
+
+<p align="center">
+  The API and admin panel behind <strong>VATSIM Throwback 2026</strong>: a yearly recap of every pilot's and controller's time on the VATSIM network.
+</p>
+
+---
+
+This Laravel app builds a "throwback" for a VATSIM CID. It collects the member's flights and ATC sessions for the year, ranks them (top positions, aircraft, airports, routes) and serves the result as JSON to the [web app](../web). Staff can follow and manage throwbacks in a Filament admin panel.
+
+## Stack
+
+- PHP 8.4, Laravel 13, Livewire 4, Volt, Flux
+- Filament 5 admin panel at `/admin`
+- Laravel Horizon (Redis) for the queues, Fortify for authentication
+- Pest 5 for tests, Vite 8 and Tailwind CSS 4 for assets
+
+## Requirements
+
+- PHP 8.4 or newer with the `intl`, `zip`, `pcntl`, `bcmath`, `mbstring`, `xml`, `curl` and `pdo_sqlite` (or `pdo_mysql`) extensions
+- Composer 2
+- Node.js 22 or newer and pnpm 10 (`corepack enable` installs the version pinned in the root `package.json`)
+- Redis, if you run the queues through Horizon (production)
+
+## Getting started
+
+This app lives in `apps/api` of the [vathrowback monorepo](../../README.md).
+
+```bash
+git clone https://github.com/FerrLab/vathrowback.git
+cd vathrowback/apps/api
+composer setup
+```
+
+`composer setup` installs the PHP and pnpm dependencies (for the whole workspace), creates `.env` from `.env.example`, generates the app key, runs the migrations (SQLite by default) and builds the assets.
+
+> **Windows:** Horizon requires the `pcntl` and `posix` extensions, which PHP doesn't have on Windows. Run `composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix` before `composer setup`. Horizon and `pail` won't run locally, but the app, the `database` queue and the tests do.
+
+To run the API together with the web app, run `pnpm dev` from the repository root. To run the API alone (web server, queue worker, logs and Vite):
+
+```bash
+composer dev
+```
+
+The app runs at <http://localhost:8000>:
+
+| URL | What |
+| --- | --- |
+| `/admin` | Filament admin panel (Throwbacks, Airports, Users) |
+| `/login` | Member login and settings |
+| `/api/throwback/{cid}` | Throwback API (see below) |
+| `/horizon` | Queue dashboard (needs Redis) |
+
+### Load flights and airports
+
+Throwbacks read flights from the local `statsim_flights` table, so download them before members ask:
+
+```bash
+php artisan statsim:download-flights
+```
+
+This queues a sequential batch on the `statsim` queue: one job per day, from January 1st of last year to today, oldest first. Each job fetches the day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`. Run the command again to resume after a failure, since days that are already done are skipped. Options:
+
+- `--from=2025-06-01 --to=2025-06-30` to choose the days
+- `--force` to download days that are already done, or to queue a batch while another one is still running
+
+The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
+
+#### Airports
+
+The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
+
+1. Download `airports.csv` from <https://ourairports.com/data/>.
+2. In the admin panel, open **Data → Airports**, click **Import airports** and upload the file.
+
+The import runs on the queue: existing airports are updated, new ones added, and the uploaded file is deleted afterwards. The file is about 13 MB, so PHP's `upload_max_filesize` and `post_max_size` must allow it (the app accepts uploads up to 50 MB). On a server you can also run `php artisan airports:import path/to/airports.csv`.
+
+### Create an admin user
+
+```bash
+php artisan tinker --execute="App\Models\User::create(['name' => 'Admin', 'email' => 'you@ferrlab.com', 'password' => bcrypt('change-me')]);"
+```
+
+When `APP_ENV=local`, any user can open `/admin`. In other environments, only `@ferrlab.com` addresses can.
+
+## How a throwback is built
+
+1. The frontend calls `POST /api/throwback/{cid}`. A throwback is stored for the current year and `AssembleThrowback` is queued.
+2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
+   - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
+   - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
+3. When the batch finishes, the ranking jobs run and the throwback moves to `done`.
+4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
+
+Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
+
+### API
+
+| Method | Endpoint | Response |
+| --- | --- | --- |
+| `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, or `404` |
+| `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
+| `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
+
+Errors are returned as JSON. A non-numeric CID gives `422`.
+
+## Queues
+
+`composer dev` runs a single `queue:listen` worker, which is enough locally with `QUEUE_CONNECTION=database`. In production, use Redis and Horizon, which run two supervisors (`default`, and `statsim` for the slow StatSim fetches):
+
+```bash
+php artisan horizon
+```
+
+Also run the scheduler, which takes Horizon metric snapshots every five minutes:
+
+```bash
+php artisan schedule:work
+```
+
+## Tests and code style
+
+```bash
+composer test
+```
+
+```bash
+vendor/bin/pint
+```
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `STATSIM_API_KEY` | StatSim API key, sent as `X-API-Key` (required by the StatSim API) |
+| `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
+| `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
+| `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
+| `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |
+| `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |

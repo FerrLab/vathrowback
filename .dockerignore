@@ -1,0 +1,35 @@
+# Both images are built from the repository root (the pnpm lockfile lives here),
+# so this file covers both apps. Keep out anything a build installs or generates itself.
+
+.git
+.github
+**/node_modules
+**/.DS_Store
+**/*.log
+
+# Local settings and secrets must never end up in an image
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/auth.json
+
+# Web app: build output
+apps/web/dist
+
+# API: dependencies and build output are produced inside the image
+apps/api/vendor
+apps/api/public/build
+apps/api/public/hot
+apps/api/public/storage
+
+# API: local state
+apps/api/database/*.sqlite*
+apps/api/storage/logs/*
+apps/api/storage/pail
+apps/api/storage/app/private/*
+apps/api/storage/framework/cache/data/*
+apps/api/storage/framework/sessions/*
+apps/api/storage/framework/views/*
+apps/api/bootstrap/cache/*.php
+apps/api/.phpunit.cache
+apps/api/tests

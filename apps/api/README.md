@@ -48,7 +48,7 @@ The app runs at <http://localhost:8000>:
 
 | URL | What |
 | --- | --- |
-| `/admin` | Filament admin panel (Throwbacks, Airports, Users) |
+| `/admin` | Filament admin panel (see [Admin panel](#admin-panel)) |
 | `/login` | Member login and settings |
 | `/api/throwback/{cid}` | Throwback API (see below) |
 | `/horizon` | Queue dashboard (needs Redis) |
@@ -68,9 +68,11 @@ This queues a sequential batch on the `statsim` queue: one job per day, from Jan
 
 The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
 
+You can do the same from the admin panel: **Data → StatSim coverage** shows a calendar of the days downloaded, queued, failed and missing. **Download flights** queues a range of days, and a click on a day downloads that day again.
+
 #### Airports
 
-The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
+The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet, country and continent) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
 
 1. Download `airports.csv` from <https://ourairports.com/data/>.
 2. In the admin panel, open **Data → Airports**, click **Import airports** and upload the file.
@@ -85,22 +87,74 @@ php artisan tinker --execute="App\Models\User::create(['name' => 'Admin', 'email
 
 When `APP_ENV=local`, any user can open `/admin`. In other environments, only `@ferrlab.com` addresses can.
 
+### Admin panel
+
+Under **Data** in `/admin`:
+
+| Page | What it is for |
+| --- | --- |
+| Throwbacks | Each member's throwback. The view page shows its stats, flights, ATC sessions and fetch tasks; **Recalculate stats** runs the calculation again |
+| Flights | The flights copied into throwbacks, across all members. Filter by CID, year, airport or aircraft, or list the ones without a distance |
+| ATC Sessions | The ATC sessions fetched for throwbacks. Filter by CID, year or facility |
+| StatSim flights | The raw download, for every member. It has millions of rows, so it has no search box: use the filters (CID, callsign, airport, dates) and **Apply** |
+| StatSim coverage | The calendar of downloaded days and the download button |
+| Airports | The airports table and its import |
+
+Flights, ATC sessions and StatSim flights are read-only.
+
+#### Where the code lives
+
+Pages and resources only describe what is on screen. What they do is in services, shared with the commands and the queue jobs:
+
+| Service | Does | Used by |
+| --- | --- | --- |
+| `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
+| `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
+| `ThrowbackStatsService` | Stores a throwback's stats (`ThrowbackStatsCalculator` does the maths) | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
+
+In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
+
 ## How a throwback is built
 
 1. The frontend calls `POST /api/throwback/{cid}`. A throwback is stored for the current year and `AssembleThrowback` is queued.
 2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
    - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
    - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
-3. When the batch finishes, the ranking jobs run and the throwback moves to `done`.
+3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
 Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
+
+### Stats
+
+`GenerateThrowbackStats` stores one JSON document in `throwbacks.stats`, which the web app reads as-is. `ThrowbackStatsCalculator` builds it from the throwback's flights and ATC sessions:
+
+| Key | What |
+| --- | --- |
+| `totals` | Time online, airborne and on frequency, flights, distance, airports, countries, continents, active days |
+| `atc` | Home position, hours by facility (DEL, GND, TWR, APP, CTR), longest session, busiest month. `null` without ATC sessions |
+| `fleet` | Most flown types, aircraft groups, highest cruise |
+| `airports` | Home base, top departures and arrivals, continents, coordinates for the map, first-time airports |
+| `routes` | Top route, longest and shortest flights, the route network |
+| `rhythm` | Activity for each day of the year, flights per month, longest streak, favourite weekday, peak hour (UTC) |
+| `airline` | Most used callsign prefix |
+| `archetype` | The "pilot archetype" picked by `ArchetypeResolver` |
+| `previous` | Last year's totals, when the member has a throwback for that year |
+
+Durations are in seconds, distances in nautical miles (great circle between the airports), altitudes in feet. Countries, continents and distances need the airports table, so import the airports before members create throwbacks. The fields are documented in `apps/web/src/types/throwback.ts`; bump `ThrowbackStatsCalculator::VERSION` when one changes meaning.
+
+To recalculate throwbacks that already exist (after importing airports, or after changing the calculator):
+
+```bash
+php artisan throwback:stats          # every finished throwback of the year
+php artisan throwback:stats 1234567  # one member
+```
 
 ### API
 
 | Method | Endpoint | Response |
 | --- | --- | --- |
-| `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, or `404` |
+| `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, `stats` and `percentile` (rank by time online), or `404` |
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
 

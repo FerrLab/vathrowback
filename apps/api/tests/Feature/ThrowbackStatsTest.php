@@ -6,6 +6,7 @@ use App\Models\Airport;
 use App\Models\Throwback;
 use App\Services\ArchetypeResolver;
 use App\Services\ThrowbackStatsCalculator;
+use App\Services\ThrowbackStatsService;
 use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
 
@@ -170,7 +171,7 @@ it('stores the stats and serves them with a percentile', function () {
     ]);
     Throwback::create(['cid' => '7654321', 'year' => 2026, 'status' => Status::DONE, 'online_seconds' => 90000]);
 
-    (new GenerateThrowbackStats($throwback))->handle(app(ThrowbackStatsCalculator::class));
+    (new GenerateThrowbackStats($throwback))->handle(app(ThrowbackStatsService::class));
     $throwback->update(['status' => Status::DONE]);
 
     expect($throwback->fresh()->online_seconds)->toBe(3000);

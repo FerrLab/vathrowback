@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enum\Throwback\Status;
 use App\Models\Throwback;
 use App\Support\AircraftCategory;
+use App\Support\AtcCallsign;
 use App\Support\Geo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -19,11 +20,6 @@ use Illuminate\Support\Facades\DB;
 class ThrowbackStatsCalculator
 {
     public const VERSION = 1;
-
-    /** ATC callsign suffixes, grouped into the rungs of the "ladder" on the ATC slide. */
-    private const FACILITIES = [
-        'DEL' => 'DEL', 'GND' => 'GND', 'TWR' => 'TWR', 'APP' => 'APP', 'DEP' => 'APP', 'CTR' => 'CTR', 'FSS' => 'CTR',
-    ];
 
     public function __construct(
         private AirportDirectory $airports,
@@ -168,13 +164,11 @@ class ThrowbackStatsCalculator
             ->sortByDesc('seconds')
             ->values();
 
-        $ladder = collect(['DEL', 'GND', 'TWR', 'APP', 'CTR'])->mapWithKeys(fn ($rung) => [$rung => 0])->all();
+        $ladder = array_fill_keys(array_unique(array_values(AtcCallsign::LADDER)), 0);
 
         foreach ($sessions as $session) {
-            $suffix = substr(strrchr('_'.$session['callsign'], '_'), 1);
-
-            if (isset(self::FACILITIES[$suffix])) {
-                $ladder[self::FACILITIES[$suffix]] += $session['seconds'];
+            if ($rung = AtcCallsign::rung($session['callsign'])) {
+                $ladder[$rung] += $session['seconds'];
             }
         }
 

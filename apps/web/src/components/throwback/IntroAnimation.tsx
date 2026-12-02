@@ -157,7 +157,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
     <div className="fixed inset-0 bg-background z-50 overflow-hidden">
       {/* Background radar effect */}
       <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(var(--primary)/0.08)_0%,_transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.08)_0%,transparent_60%)]" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-primary/5 rounded-full animate-ping" style={{ animationDuration: '4s' }} />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-primary/10 rounded-full animate-ping" style={{ animationDuration: '3s', animationDelay: '0.5s' }} />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-primary/15 rounded-full animate-ping" style={{ animationDuration: '2s', animationDelay: '1s' }} />
@@ -184,7 +184,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
               phase === 'tower' && "animate-scale-in"
             )}>
               <div className={cn(
-                "w-32 h-32 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center",
+                "w-32 h-32 rounded-full bg-linear-to-br from-primary to-accent flex items-center justify-center",
                 "shadow-glow animate-glow-pulse"
               )}>
                 <Radio className="w-16 h-16 text-primary-foreground" />
@@ -203,7 +203,7 @@ export function IntroAnimation({ cid, onComplete }: IntroAnimationProps) {
           {/* Text and button */}
           {phase === 'reveal' && (
             <div className="text-center animate-fade-in">
-              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
+              <h1 className="text-5xl md:text-7xl font-bold bg-linear-to-r from-primary via-accent to-primary bg-clip-text text-transparent mb-4">
                 {t.intro.title}
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground mb-2">{t.intro.reviewYear}</p>

@@ -38,7 +38,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <div className={cn(
-              "relative p-5 rounded-lg border bg-card/50 backdrop-blur-sm",
+              "relative p-5 rounded-lg border bg-card/50 backdrop-blur-xs",
               "hover:bg-card/80 hover:shadow-glow transition-all duration-300",
               "border-border/50"
             )}>
@@ -48,7 +48,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                 <div className="text-center">
                   <div className={cn(
                     "w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center font-mono text-lg md:text-xl font-bold mb-2",
-                    `bg-gradient-to-br ${gradientColors[index]} text-primary-foreground`
+                    `bg-linear-to-br ${gradientColors[index]} text-primary-foreground`
                   )}>
                     {route.departure}
                   </div>
@@ -58,9 +58,9 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                 {/* Arrow and stats */}
                 <div className="flex-1 px-4 flex flex-col items-center">
                   <div className="w-full flex items-center">
-                    <div className="flex-1 h-0.5 bg-gradient-to-r from-primary/50 to-transparent" />
+                    <div className="flex-1 h-0.5 bg-linear-to-r from-primary/50 to-transparent" />
                     <ArrowRight className="w-6 h-6 text-primary mx-2 animate-float" />
-                    <div className="flex-1 h-0.5 bg-gradient-to-l from-accent/50 to-transparent" />
+                    <div className="flex-1 h-0.5 bg-linear-to-l from-accent/50 to-transparent" />
                   </div>
                   <div className="mt-3 text-center">
                     <p className="text-2xl font-bold text-foreground">{route.operations}</p>
@@ -74,7 +74,7 @@ export function RoutesSlide({ data = [] }: RoutesSlideProps) {
                 <div className="text-center">
                   <div className={cn(
                     "w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center font-mono text-lg md:text-xl font-bold mb-2",
-                    `bg-gradient-to-br ${gradientColors[(index + 2) % 5]} text-primary-foreground`
+                    `bg-linear-to-br ${gradientColors[(index + 2) % 5]} text-primary-foreground`
                   )}>
                     {route.destination}
                   </div>

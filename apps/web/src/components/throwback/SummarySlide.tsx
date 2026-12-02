@@ -112,7 +112,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
           {highlights.map((stat, index) => (
             <div 
               key={stat.label}
-              className="p-4 rounded-xl bg-card/40 border border-border/50 text-center animate-scale-in backdrop-blur-sm"
+              className="p-4 rounded-xl bg-card/40 border border-border/50 text-center animate-scale-in backdrop-blur-xs"
               style={{ animationDelay: `${index * 100}ms` }}
             >
               <stat.icon className={cn("w-6 h-6 mx-auto mb-2", stat.color)} />
@@ -131,7 +131,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
           
           <div className="grid md:grid-cols-3 gap-4">
             {topPosition && (
-              <div className="p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 animate-fade-in" style={{ animationDelay: '400ms' }}>
+              <div className="p-4 rounded-xl bg-linear-to-br from-primary/10 to-primary/5 border border-primary/20 animate-fade-in" style={{ animationDelay: '400ms' }}>
                 <Radio className="w-5 h-5 text-primary mb-2" />
                 <p className="text-sm text-muted-foreground">Favorite Position</p>
                 <p className="text-xl font-bold text-foreground font-mono">{topPosition.callsign}</p>
@@ -140,7 +140,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
             )}
             
             {topAircraft && (
-              <div className="p-4 rounded-xl bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20 animate-fade-in" style={{ animationDelay: '500ms' }}>
+              <div className="p-4 rounded-xl bg-linear-to-br from-accent/10 to-accent/5 border border-accent/20 animate-fade-in" style={{ animationDelay: '500ms' }}>
                 <Plane className="w-5 h-5 text-accent mb-2" />
                 <p className="text-sm text-muted-foreground">Most Flown Aircraft</p>
                 <p className="text-xl font-bold text-foreground font-mono">{topAircraft.icao}</p>
@@ -149,7 +149,7 @@ export function SummarySlide({ data }: SummarySlideProps) {
             )}
             
             {topRoute && (
-              <div className="p-4 rounded-xl bg-gradient-to-br from-warning/10 to-warning/5 border border-warning/20 animate-fade-in" style={{ animationDelay: '600ms' }}>
+              <div className="p-4 rounded-xl bg-linear-to-br from-warning/10 to-warning/5 border border-warning/20 animate-fade-in" style={{ animationDelay: '600ms' }}>
                 <Route className="w-5 h-5 text-warning mb-2" />
                 <p className="text-sm text-muted-foreground">Favorite Route</p>
                 <p className="text-xl font-bold text-foreground font-mono">{topRoute.departure} → {topRoute.destination}</p>

@@ -31,15 +31,15 @@ export function StatCard({ rank, title, value, subtitle, icon, className, delay 
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className={cn(
-        "p-4 md:p-6 rounded-lg border bg-card/50 backdrop-blur-sm transition-all duration-300",
+        "p-4 md:p-6 rounded-lg border bg-card/50 backdrop-blur-xs transition-all duration-300",
         "hover:bg-card/80 hover:shadow-glow hover:scale-[1.02]",
-        `border-l-4 bg-gradient-to-r ${rankColor.split(' ').slice(2).join(' ')}`
+        `border-l-4 bg-linear-to-r ${rankColor.split(' ').slice(2).join(' ')}`
       )}>
         <div className="flex items-start gap-4">
           {/* Rank badge */}
           <div className={cn(
-            "flex-shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-lg flex items-center justify-center font-bold text-lg md:text-xl",
-            `bg-gradient-to-br ${rankColor.split(' ').slice(0, 2).join(' ')} text-primary-foreground`
+            "shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-lg flex items-center justify-center font-bold text-lg md:text-xl",
+            `bg-linear-to-br ${rankColor.split(' ').slice(0, 2).join(' ')} text-primary-foreground`
           )}>
             #{rank}
           </div>
@@ -52,7 +52,7 @@ export function StatCard({ rank, title, value, subtitle, icon, className, delay 
                 {title}
               </h3>
             </div>
-            <p className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent mt-1">
+            <p className="text-2xl md:text-3xl font-bold bg-linear-to-r from-foreground to-muted-foreground bg-clip-text text-transparent mt-1">
               {value}
             </p>
             {subtitle && (

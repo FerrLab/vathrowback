@@ -43,10 +43,12 @@ class SoundManager {
       this.ambientNodes.gains.forEach(g => {
         try {
           g.gain.linearRampToValueAtTime(0, this.audioContext!.currentTime + 0.3);
-        } catch (e) {}
+        } catch {
+          // node may already be disconnected
+        }
       });
       this.ambientNodes.oscillators.forEach(o => {
-        try { o.stop(this.audioContext!.currentTime + 0.5); } catch (e) {}
+        try { o.stop(this.audioContext!.currentTime + 0.5); } catch { /* already stopped */ }
       });
       this.ambientNodes = null;
     }

@@ -91,8 +91,8 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
       </div>
 
       {/* Background effects */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(var(--primary)/0.15)_0%,_transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_hsl(var(--accent)/0.1)_0%,_transparent_50%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.15)_0%,transparent_50%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,hsl(var(--accent)/0.1)_0%,transparent_50%)] pointer-events-none" />
       
       {/* Floating plane animation */}
       <div className="absolute top-20 left-1/4 animate-float opacity-20">
@@ -104,7 +104,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
 
       <div className="relative z-10 w-full max-w-md space-y-8 text-center">
         {/* Closing Announcement */}
-        <div className="animate-fade-in bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 border border-primary/30 rounded-xl p-4 space-y-3">
+        <div className="animate-fade-in bg-linear-to-r from-primary/20 via-accent/20 to-primary/20 border border-primary/30 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-center gap-2 text-primary">
             <Heart className="w-5 h-5 fill-current" />
             <span className="font-semibold">{t.closing.thankYou}</span>
@@ -134,11 +134,11 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
 
         {/* Logo / Header */}
         <div className="space-y-4 animate-fade-in">
-          <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-glow">
+          <div className="mx-auto w-20 h-20 rounded-full bg-linear-to-br from-primary to-accent flex items-center justify-center shadow-glow">
             <Plane className="w-10 h-10 text-primary-foreground transform -rotate-45" />
           </div>
           <h1 className="text-4xl md:text-5xl font-bold">
-            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
               {t.cidInput.title}
             </span>
             <br />
@@ -180,7 +180,7 @@ export function CIDInput({ onSubmit, isLoading, error }: CIDInputProps) {
           <Button 
             type="submit" 
             disabled={!cid.trim() || isLoading}
-            className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground shadow-glow transition-all duration-300 hover:shadow-[0_0_40px_hsl(var(--primary)/0.5)]"
+            className="w-full h-12 text-lg font-semibold bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground shadow-glow transition-all duration-300 hover:shadow-[0_0_40px_hsl(var(--primary)/0.5)]"
           >
             {isLoading ? (
               <>

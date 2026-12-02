@@ -16,7 +16,7 @@ export function SlideContainer({ children, className, title, subtitle, icon }: S
       className
     )}>
       {/* Background glow effect */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(var(--primary)/0.08)_0%,_transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.08)_0%,transparent_70%)] pointer-events-none" />
       
       {/* Content */}
       <div className="relative z-10 w-full max-w-4xl space-y-8">
@@ -29,7 +29,7 @@ export function SlideContainer({ children, className, title, subtitle, icon }: S
               </div>
             </div>
           )}
-          <h1 className="text-3xl md:text-5xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+          <h1 className="text-3xl md:text-5xl font-bold bg-linear-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
             {title}
           </h1>
           {subtitle && (

@@ -182,7 +182,7 @@ const Index = () => {
           variant="ghost"
           size="sm"
           onClick={handleReset}
-          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-sm border border-border/50 hover:bg-card"
+          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-xs border border-border/50 hover:bg-card"
         >
           <ArrowLeft className="w-4 h-4" />
           New Search
@@ -200,7 +200,7 @@ const Index = () => {
           variant="ghost"
           size="sm"
           onClick={handleReset}
-          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-sm border border-border/50 hover:bg-card"
+          className="fixed top-4 left-4 z-50 gap-2 bg-card/80 backdrop-blur-xs border border-border/50 hover:bg-card"
         >
           <ArrowLeft className="w-4 h-4" />
           Back

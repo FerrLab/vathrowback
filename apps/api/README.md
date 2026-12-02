@@ -195,7 +195,7 @@ vendor/bin/pint
 | `DB_CONNECTION` and `DB_*` | Database (`sqlite` locally) |
 | `QUEUE_CONNECTION`, `REDIS_*` | Queues and Horizon |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |
-| `TRUSTED_PROXIES` | Reverse proxies whose `X-Forwarded-*` headers are believed: `*`, or a list of addresses. Empty locally; the Docker image sets `*` (see `config/trustedproxy.php`) |
+| `TRUSTED_PROXIES` | Addresses a reverse proxy may connect from for its `X-Forwarded-*` headers to be believed: `private_ranges`, a list of addresses or ranges, or `*`. Empty locally; the Docker image sets `private_ranges` (see `config/trustedproxy.php`) |
 
 ## Deployment
 
@@ -227,7 +227,7 @@ The image has no `.env` file: every setting comes from the container's environme
 | --- | --- | --- |
 | `APP_ENV`, `APP_DEBUG` | `production`, `false` | |
 | `LOG_CHANNEL` | `stderr` | Logs go to the container's output |
-| `TRUSTED_PROXIES` | `*` | The container expects a reverse proxy in front that ends TLS |
+| `TRUSTED_PROXIES` | `private_ranges` | The container expects a reverse proxy in front that ends TLS, connecting from a private network address. Narrow it to the proxy's own address or range when you know it |
 | `SERVER_NAME` | `:8080` | FrankenPHP's listen address: plain HTTP, no certificates |
 
 You have to provide the rest:

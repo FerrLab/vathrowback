@@ -49,18 +49,20 @@ COPY --from=assets /repo/apps/api/public/build /app/public/build
 COPY --chmod=755 apps/api/docker/entrypoint.sh /usr/local/bin/recap-entrypoint
 
 # What the container is: production, logging to the console, plain HTTP on port 8080 behind a
-# reverse proxy that ends TLS (so the proxy's X-Forwarded-* headers are trusted).
+# reverse proxy that ends TLS. The proxy's X-Forwarded-* headers are believed when it connects
+# from a private network address, never from a public one (see config/trustedproxy.php).
 # Override any of these at run time.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    TRUSTED_PROXIES=* \
+    TRUSTED_PROXIES=private_ranges \
     SERVER_NAME=:8080
 
 # The server runs as a normal user: give it the folders it writes to, and nothing else.
+# /data and /config are where Caddy keeps its state and Tinker its history.
 RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions \
         storage/framework/views storage/logs bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache database /data/caddy /config/caddy
+    && chown -R www-data:www-data storage bootstrap/cache database /data /config
 
 USER www-data
 EXPOSE 8080

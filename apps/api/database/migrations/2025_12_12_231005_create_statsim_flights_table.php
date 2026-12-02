@@ -18,7 +18,8 @@ return new class extends Migration {
             $table->string('destination')->nullable()->index();
             $table->string('aircraft')->nullable()->index();
             $table->string('altitude')->nullable()->index();
-            $table->text('route')->nullable()->index();
+            // No index: nothing filters on the route, and MySQL cannot index a text column without a length.
+            $table->text('route')->nullable();
             $table->timestamp('departed')->nullable()->index();
             $table->timestamp('arrived')->nullable()->index();
             $table->timestamp('loggedOn');

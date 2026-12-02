@@ -1,29 +1,35 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="VATSIM Throwback" width="640">
+  <img src="docs/logo.svg" alt="VATSIM Recap" width="640">
 </p>
 
 <p align="center">
-  <strong>VATSIM Throwback 2026</strong>: enter your VATSIM CID and get your year on the network, wrapped up in a few animated slides.
+  <strong>VATSIM Recap 2026</strong>: enter your VATSIM CID and get your year on the network, wrapped up in a few animated slides.
 </p>
 
 ---
 
-The web app behind VATSIM Throwback. A member enters their CID, the app asks the [API](../api) to build their throwback and shows its progress through the queue. Then it plays the recap:
+The web app behind VATSIM Recap. A member enters their CID, the app asks the [API](../api) to build their throwback and shows its progress through the queue. Then it plays the recap:
 
-- **Control Tower:** most controlled positions, sessions and hours
-- **Your Fleet:** aircraft types flown
-- **Your Airports:** top departures and arrivals
-- **Your Routes:** most flown city pairs
-- **Summary:** the year at a glance, with a shareable image
+1. **The big picture:** hours online, flights, distance and laps around the Earth
+2. **On frequency:** home position, hours by facility, longest ATC session
+3. **Your fleet:** most flown types, with the answer to the holding-screen guessing game
+4. **Your airports:** home base, departures and arrivals, a map, countries and continents
+5. **Your routes:** the #1 route, longest and shortest flights, the route network
+6. **Your rhythm:** a heatmap of the year, flights per month, streak, favourite day and hour
+7. **Your archetype:** the pilot you turned out to be, and this year against the last
+8. **Your logbook:** the year at a glance
 
-Available in English and Portuguese.
+Slides without data are skipped (no ATC slide for a member who never controlled). The share studio exports the recap as an image in five sizes and three themes.
+
+Available in English and Portuguese. To see every slide with data and no API, open <http://localhost:8080/?demo>.
 
 ## Stack
 
 - React 19, TypeScript 6, Vite 8
-- Tailwind CSS 4 and shadcn/ui (Radix)
+- Tailwind CSS 4 and shadcn/ui (Radix), Ubuntu Sans (self-hosted)
 - React Router 7, TanStack Query
-- html2canvas for the share image
+- d3-geo and world-atlas for the maps, html-to-image for the share images
+- No analytics, no cookies and no third-party requests
 
 ## Requirements
 
@@ -63,19 +69,45 @@ Run these from `apps/web`:
 
 - **Edition and closing date:** `src/lib/edition.ts`. `THROWBACK_YEAR` sets the year shown everywhere, and `CLOSING_TIME` sets the end of the countdown (currently January 5th, 2027 at 03:00 UTC). Update both for each new edition.
 - **API:** `VITE_API_URL` sets the API base URL (see `src/lib/api.ts`). It defaults to `http://localhost:8000/api`, which is where `php artisan serve` runs. To point somewhere else, copy `.env.example` to `.env.local` and change it, for example to `http://vathrowback.test/api` for a Herd site. Set it at build time for production.
-- **Translations:** `src/lib/i18n/translations/en.ts` and `pt.ts`.
+- **Translations:** `src/lib/i18n/translations/en.ts` and `pt.ts` hold the shared texts and the pilot archetypes. Each area has its own file in `src/lib/i18n/slices/` (`entry`, `slidesFirst`, `slidesSecond`, `share`), with both languages side by side.
+- **Links:** `/?cid=1234567` opens that member's recap (the share studio's "Copy link"). `/?demo` plays a built-in sample, `/?demo&guess=B738` plays it as if B738 had been picked in the holding-screen game, and `/?demo=holding` shows the holding screen.
 
 ## Project structure
 
 ```text
 src/
-  components/throwback/   CID form, loading screen, slides, share button
-  components/ui/          shadcn/ui components
-  lib/edition.ts          edition year and closing date
-  lib/i18n/               translations and language provider
-  pages/Index.tsx         fetch, polling and slide flow
+  pages/Index.tsx                    landing, holding screen and replay: fetch and polling
+  pages/Legal.tsx                    privacy policy and terms of service
+  components/throwback/
+    Landing.tsx                      CID entry
+    HoldingScreen.tsx                queue, progress and the guessing game
+    ThrowbackViewer.tsx              replay shell: intro, slide navigation, share
+    slides/                          one file per slide, index.ts decides which ones play
+    share/                           share studio and the image cards
+    WorldMap.tsx                     maps drawn from airport coordinates
+    primitives.tsx                   buttons, icons and layout shared by every screen
+    Brand.tsx                        the logo
+    SiteFooter.tsx                   data credits and links to the legal pages
+  components/ui/                     shadcn/ui components
+  types/throwback.ts                 the API response, field by field
+  lib/edition.ts                     edition year and closing date
+  lib/demo.ts                        sample throwback for ?demo
+  lib/format.ts                      numbers, durations and dates
+  lib/i18n/                          translations and language provider
+  index.css                          theme: palette, fonts and the tb-* utilities
 ```
+
+The pilot archetypes are chosen by the API (`ArchetypeResolver`); their names and descriptions are in the translations. A new archetype needs both.
 
 ## Deployment
 
 `pnpm build` produces a static site in `dist/` that you can host on any static host. Set `VITE_API_URL` to the production API when building, and route every path to `index.html`, because the app uses client-side routing.
+
+## Brand, credits and legal pages
+
+- **Logo:** `components/throwback/Brand.tsx` draws FerrLab's "F" mark in the Recap blue-to-green (`BrandMark`) and the mark with the word "Recap" (`BrandLockup`). VATSIM's logo is never shown: VATSIM is only mentioned in text.
+- **Footer:** `SiteFooter` credits StatSim and OurAirports, says that flights without a flight plan are not counted, states that Recap is independent from VATSIM, and links to the two legal pages.
+- **Privacy policy and terms of service:** `/privacy` and `/terms`, rendered by `pages/Legal.tsx` from `lib/legal/privacy.ts` and `lib/legal/terms.ts` (both languages in each file). The facts they are written around are in `lib/legal/details.ts`: operator, CNPJ, contact e-mail and governing law.
+- **Data deletion date:** `DATA_DELETION_DATE` in `lib/edition.ts` (February 1st after the edition). The privacy policy promises it, so the data has to be deleted on that day.
+
+The legal texts describe what the app does today: no accounts, no cookies for visitors, no analytics, fonts served from our own server. If that changes, update them.

@@ -6,6 +6,7 @@ use App\Enum\FetchTask\Status;
 use App\Enum\FetchTask\Type;
 use App\Models\FetchTask;
 use App\Models\Flight;
+use App\Services\AirportDirectory;
 use App\Services\StatsimService;
 use Carbon\Carbon;
 use Illuminate\Bus\Batchable;
@@ -76,6 +77,9 @@ class RunFetchTask implements ShouldQueue
             'response' => json_encode($flights)
         ]);
 
+        $airports = app(AirportDirectory::class);
+        $airports->preload(collect($flights)->flatMap(fn ($flight) => [$flight['departure'] ?? null, $flight['destination'] ?? null]));
+
         try {
             $flights = collect($flights)->filter(function ($flight) {
                 if (!isset($flight['loggedOn'])) {
@@ -86,7 +90,7 @@ class RunFetchTask implements ShouldQueue
                 }
 
                 return true;
-            })->map(function ($flight) {
+            })->map(function ($flight) use ($airports) {
                 $newFlight = [
                     'fetch_task_id' => $this->fetchTask->id,
                     'statsim_id' => $flight['id'],
@@ -111,8 +115,8 @@ class RunFetchTask implements ShouldQueue
                 $newFlight['departed'] = $times[0];
                 $newFlight['arrived'] = $times[1];
 
-                //TODO: calculate distance
-                $newFlight['distance'] = 0;
+                // Great-circle distance in nautical miles (0 when an airport is unknown).
+                $newFlight['distance'] = $airports->distanceNm($flight['departure'] ?? null, $flight['destination'] ?? null);
 
                 $newFlight['flight_time'] = Carbon::createFromTimeString($newFlight['departed'])
                     ->diffInSeconds(Carbon::createFromTimeString($newFlight['arrived']));

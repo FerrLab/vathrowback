@@ -16,4 +16,17 @@ return [
 
     'year' => (int) env('THROWBACK_YEAR', date('Y')),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Public Site
+    |--------------------------------------------------------------------------
+    |
+    | Where members use VATSIM Recap (the web app in apps/web). The home page
+    | of this API redirects there. Set RECAP_WEB_URL to http://localhost:8080
+    | to land on the local web app instead.
+    |
+    */
+
+    'web_url' => env('RECAP_WEB_URL', 'https://vatrecap.ferrlab.com'),
+
 ];

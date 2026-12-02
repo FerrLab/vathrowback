@@ -1,174 +1,181 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { ThrowbackData } from '@/types/vatsim';
-import { ControllerSlide } from './ControllerSlide';
-import { AircraftSlide } from './AircraftSlide';
-import { AirportsSlide } from './AirportsSlide';
-import { RoutesSlide } from './RoutesSlide';
-import { SummarySlide } from './SummarySlide';
-import { IntroAnimation } from './IntroAnimation';
-import { SlideNavigation } from './SlideNavigation';
-import { ShareButton } from './ShareButton';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ThrowbackData, ThrowbackStats } from '@/types/throwback';
 import { soundManager } from '@/lib/sounds';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
-import { cn } from '@/lib/utils';
-import { Volume2, VolumeX } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
+import { fill } from '@/lib/format';
+import { IntroScreen } from './IntroScreen';
+import { ShareStudio } from './share/ShareStudio';
+import { slidesFor } from './slides';
+import { BrandMark, ChevronLeftIcon, ChevronRightIcon, CloseIcon, IconButton, OrbitRings, ProgressSegments, ShareIcon, SoundOffIcon, SoundOnIcon } from './primitives';
 
 interface ThrowbackViewerProps {
   data: ThrowbackData;
+  stats: ThrowbackStats;
+  /** Aircraft type picked in the holding-screen game, or null. */
+  guess: string | null;
+  /** Leave the replay and go back to the landing page. */
+  onReset: () => void;
 }
 
-const SLIDE_AMBIENT_MAP = ['atc', 'aircraft', 'airport', 'route', 'summary'] as const;
+type Phase = 'intro' | 'slides' | 'share';
 
-export function ThrowbackViewer({ data }: ThrowbackViewerProps) {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [showIntro, setShowIntro] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
-  const totalSlides = 5;
-  const previousSlideRef = useRef(0);
+/**
+ * The replay: intro, then the slides, with the share studio one tap away.
+ * This component owns the chrome (progress, header, navigation) so slides only render content.
+ */
+export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewerProps) {
+  const { t } = useTranslation();
+  const slides = useMemo(() => slidesFor(stats), [stats]);
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [index, setIndex] = useState(0);
+  const [muted, setMuted] = useState(() => soundManager.getMuted());
 
-  const toggleMute = useCallback(() => {
-    setIsMuted(prev => {
-      const newMuted = !prev;
-      soundManager.setMuted(newMuted);
-      return newMuted;
-    });
-  }, []);
+  const current = slides[index];
+  const following = slides[index + 1];
+  const isLast = index === slides.length - 1;
 
-  // Handle intro animation complete
-  const handleIntroComplete = useCallback(() => {
-    setShowIntro(false);
-    soundManager.startAmbient(SLIDE_AMBIENT_MAP[0]);
-  }, []);
+  const goTo = useCallback(
+    (next: number) => {
+      if (next < 0 || next >= slides.length || next === index) return;
+      soundManager.playWhoosh();
+      setIndex(next);
+    },
+    [index, slides.length],
+  );
+  const previous = useCallback(() => goTo(index - 1), [goTo, index]);
+  const next = useCallback(() => goTo(index + 1), [goTo, index]);
 
-  // Start background music once when intro ends
+  const toggleMute = () => {
+    soundManager.setMuted(!muted);
+    setMuted(!muted);
+  };
+
+  // Music plays for the whole replay; the ambient layer follows the slide.
   useEffect(() => {
-    if (!showIntro) {
-      soundManager.startBackgroundMusic();
-    }
-    return () => {
-      soundManager.stopBackgroundMusic();
-    };
-  }, [showIntro]);
+    if (phase === 'intro') return;
+    soundManager.startBackgroundMusic();
+    return () => soundManager.stopBackgroundMusic();
+  }, [phase === 'intro']); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Update ambient sound when slide changes
   useEffect(() => {
-    if (!showIntro) {
-      soundManager.startAmbient(SLIDE_AMBIENT_MAP[currentSlide]);
-    }
-    return () => {
-      soundManager.stopAmbient();
-    };
-  }, [currentSlide, showIntro]);
+    if (phase !== 'slides') return;
+    soundManager.startAmbient(current.ambient);
+    return () => soundManager.stopAmbient();
+  }, [phase, current.ambient]);
 
-  const changeSlide = useCallback((newSlide: number) => {
-    if (isAnimating || newSlide === currentSlide) return;
-    
-    setIsAnimating(true);
-    soundManager.playWhoosh();
-    previousSlideRef.current = currentSlide;
-    setCurrentSlide(newSlide);
-    
-    setTimeout(() => {
-      setIsAnimating(false);
-    }, 500);
-  }, [currentSlide, isAnimating]);
-
-  const handlePrevious = useCallback(() => {
-    if (currentSlide > 0) {
-      changeSlide(currentSlide - 1);
-    }
-  }, [currentSlide, changeSlide]);
-
-  const handleNext = useCallback(() => {
-    if (currentSlide < totalSlides - 1) {
-      changeSlide(currentSlide + 1);
-    }
-  }, [currentSlide, changeSlide]);
-
-  const handleDotClick = useCallback((index: number) => {
-    changeSlide(index);
-  }, [changeSlide]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') handlePrevious();
-      if (e.key === 'ArrowRight') handleNext();
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handlePrevious, handleNext]);
-
-  // Swipe navigation for mobile
-  useSwipeGesture({
-    onSwipeLeft: handleNext,
-    onSwipeRight: handlePrevious,
-    threshold: 50,
-  });
-
-  const slides = [
-    <ControllerSlide key="controller" data={data.atc_session_rankings || []} />,
-    <AircraftSlide key="aircraft" data={data.flight_aircraft_ranking || []} />,
-    <AirportsSlide key="airports" departures={data.flight_departure_airport_ranking || []} arrivals={data.flight_destination_airport_ranking || []} />,
-    <RoutesSlide key="routes" data={data.flight_pair_ranking || []} />,
-    <SummarySlide key="summary" data={data} />
-  ];
-
-  if (showIntro) {
-    return <IntroAnimation cid={data.cid} onComplete={handleIntroComplete} />;
+  if (phase === 'intro') {
+    return <IntroScreen cid={data.cid} year={data.year} slideCount={slides.length} onStart={() => setPhase('slides')} />;
   }
 
+  if (phase === 'share') {
+    return <ShareStudio data={data} stats={stats} onBack={() => setPhase('slides')} />;
+  }
+
+  const Slide = current.component;
+  const position = fill(t.common.slideOf, { current: String(index + 1).padStart(2, '0'), total: String(slides.length).padStart(2, '0') });
+  const upNext = following ? fill(t.common.next, { slide: t.common.slideNext[following.id] }) : t.common.lastSlide;
+  const soundLabel = muted ? t.common.unmute : t.common.mute;
+  const SoundIcon = muted ? SoundOffIcon : SoundOnIcon;
+
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Top right buttons */}
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={toggleMute}
-          className="gap-2 bg-card/50 border-border/50 hover:bg-card/80"
-          aria-label={isMuted ? "Unmute" : "Mute"}
-        >
-          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-        </Button>
-        <ShareButton data={data} currentSlide={currentSlide} />
-      </div>
+    <div className="tb-screen lg:tb-screen-wide relative flex h-dvh flex-col overflow-hidden">
+      <OrbitRings size={900} className="-left-[420px] -top-[360px] hidden lg:block" />
+      <SlideControls onPrevious={previous} onNext={next} />
 
-      {/* Slides */}
-      <div 
-        className={cn(
-          "flex transition-transform duration-500 ease-out",
-          isAnimating && "pointer-events-none"
-        )}
-        style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-      >
-        {slides.map((slide, index) => (
-          <div 
-            key={index}
-            data-slide={index}
-            className={cn(
-              "min-w-full min-h-screen pt-16 pb-24 transition-all duration-500",
-              currentSlide === index 
-                ? "opacity-100 scale-100" 
-                : "opacity-30 scale-95"
-            )}
-          >
-            {slide}
+      <div className="relative mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col gap-3.5 px-[18px] pb-[18px] pt-3.5 lg:max-w-none lg:gap-8 lg:px-8 lg:pb-8 lg:pt-6">
+        {/* Phone: story-style progress and a compact header. */}
+        <ProgressSegments total={slides.length} current={index} className="lg:hidden" />
+        <header className="flex h-11 shrink-0 items-center gap-2.5 lg:hidden">
+          <BrandMark className="h-[26px]" />
+          <span className="tb-eyebrow flex-1 tracking-[.12em] text-tb-muted">{t.common.slideTitles[current.id]}</span>
+          <IconButton label={soundLabel} onClick={toggleMute}>
+            <SoundIcon />
+          </IconButton>
+          <IconButton label={t.common.share} onClick={() => setPhase('share')}>
+            <ShareIcon />
+          </IconButton>
+        </header>
+
+        {/* Wide screens: one glass bar with the progress inside. */}
+        <header className="tb-glass mx-auto hidden w-full max-w-[1280px] shrink-0 flex-wrap items-center gap-5 rounded-full py-2 pl-[18px] pr-2.5 lg:flex">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-7" />
+            <span className="text-[13px] font-extrabold uppercase tracking-[.14em]">
+              {t.common.brand} {data.year}
+            </span>
           </div>
-        ))}
-      </div>
+          <ProgressSegments total={slides.length} current={index} className="flex-[1_1_280px] gap-1.5 [&>span]:h-[5px]" />
+          <span className="font-mono text-[13px] font-semibold text-tb-muted">{fill(t.common.cid, { cid: data.cid })}</span>
+          <div className="flex gap-1">
+            <IconButton label={soundLabel} onClick={toggleMute}>
+              <SoundIcon />
+            </IconButton>
+            <IconButton label={t.common.share} onClick={() => setPhase('share')}>
+              <ShareIcon />
+            </IconButton>
+            <IconButton label={t.common.close} onClick={onReset}>
+              <CloseIcon />
+            </IconButton>
+          </div>
+        </header>
 
-      {/* Navigation */}
-      <SlideNavigation
-        currentSlide={currentSlide}
-        totalSlides={totalSlides}
-        onPrevious={handlePrevious}
-        onNext={handleNext}
-        onDotClick={handleDotClick}
-      />
+        <main key={current.id} className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:none]">
+          {/* Phones: the slide fills the height, so it can pin things to the bottom.
+              Wide screens: auto margins centre a short slide and let a tall one scroll
+              from its top (justify-center would push the top out of reach). */}
+          <div className="max-lg:flex max-lg:grow max-lg:flex-col lg:my-auto">
+            <p className="tb-eyebrow mb-4 hidden text-tb-mint lg:block">
+              {index + 1} · {t.common.slideTitles[current.id]}
+            </p>
+            <Slide data={data} stats={stats} guess={guess} onShare={() => setPhase('share')} onReplay={() => setIndex(0)} onReset={onReset} />
+          </div>
+        </main>
+
+        <nav aria-label={t.common.slideNavigation} className="flex shrink-0 items-center gap-3 lg:tb-glass lg:gap-[18px] lg:self-center lg:rounded-full lg:p-2">
+          <IconButton variant="glass" label={t.common.previousSlide} onClick={previous} disabled={index === 0}>
+            <ChevronLeftIcon size={22} />
+          </IconButton>
+          <div className="flex flex-1 flex-col items-center lg:min-w-[200px]">
+            <span className="font-mono text-[13px] font-bold lg:text-sm">
+              {position}
+              <span className="hidden lg:inline"> · {upNext}</span>
+            </span>
+            <span className="text-xs font-medium text-tb-subtle lg:hidden">{upNext}</span>
+            <span className="hidden text-xs font-medium text-tb-subtle lg:inline">{t.common.keyboardHint}</span>
+          </div>
+          <IconButton variant="accent" label={t.common.nextSlide} onClick={next} disabled={isLast}>
+            <ChevronRightIcon size={22} />
+          </IconButton>
+        </nav>
+      </div>
     </div>
   );
+}
+
+/** Keyboard and swipe navigation, mounted only while the slides are on screen. */
+function SlideControls({ onPrevious, onNext }: { onPrevious: () => void; onNext: () => void }) {
+  useSwipeGesture({ onSwipeLeft: onNext, onSwipeRight: onPrevious, threshold: 50 });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      // Arrows keep their meaning inside fields and tabs; space still presses a focused button.
+      if (target?.closest('input, textarea, select, [role="tab"], [role="slider"]')) return;
+      if (event.key === ' ' && target?.closest('button, a')) return;
+
+      if (event.key === 'ArrowRight' || event.key === ' ') {
+        event.preventDefault();
+        onNext();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        onPrevious();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onPrevious, onNext]);
+
+  return null;
 }

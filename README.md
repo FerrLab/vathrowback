@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="apps/api/docs/logo.svg" alt="VATSIM Throwback" width="640">
+  <img src="apps/api/docs/logo.svg" alt="VATSIM Recap" width="640">
 </p>
 
 <p align="center">
-  <strong>VATSIM Throwback</strong>: a yearly recap of every pilot's and controller's time on the VATSIM network.
+  <strong>VATSIM Recap</strong>: every pilot's and controller's year on the VATSIM network, replayed.
 </p>
 
 ---
 
-This repository holds both halves of VATSIM Throwback:
+This repository holds both halves of VATSIM Recap (<https://vatrecap.ferrlab.com>):
 
 | Path | What | Stack |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ This repository holds both halves of VATSIM Throwback:
 | [`apps/web`](apps/web) | The recap web app members use | React 19, Vite 8 |
 
 It's a [pnpm workspace](https://pnpm.io/workspaces): one `pnpm-lock.yaml` for both apps, and scripts at the root that run in either app. Each app's README covers its own details.
+
+> **About the name.** The product was called VATSIM Throwback until the 2026 edition. Members now see "Recap" everywhere, but the code keeps the old word: the repository, the `Throwback` model and table, the `/api/throwback` endpoints and `THROWBACK_YEAR`. In the code and in these READMEs, a "throwback" is one member's recap for one year.
 
 ## Requirements
 
@@ -58,3 +60,11 @@ GitHub Actions runs per app, only when that app's files (or the workspace files)
 
 - `api`: Pint and the Pest tests
 - `web`: ESLint, TypeScript and the production build
+
+## Data and credits
+
+- Flight and ATC data is provided by [StatSim](https://statsim.net). StatSim only records flights that have a flight plan, so flights flown without one are not counted.
+- Airport data is provided by [OurAirports](https://ourairports.com) (public domain).
+- VATSIM Recap is an independent project by [FerrLab](https://ferrlab.com). It is not affiliated with or endorsed by VATSIM, whose name is used only to say which network the data is about. The app shows FerrLab's mark, never VATSIM's logo.
+
+The site shows these credits in its footer, and has a privacy policy (`/privacy`) and terms of service (`/terms`).

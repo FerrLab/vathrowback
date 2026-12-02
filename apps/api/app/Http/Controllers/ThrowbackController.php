@@ -41,7 +41,31 @@ class ThrowbackController extends Controller
             ], 404);
         }
 
-        return new JsonResponse($throwback->append(['batch_cancelled', 'batch_progress'])->toArray());
+        return new JsonResponse([
+            ...$throwback->append(['batch_cancelled', 'batch_progress'])->toArray(),
+            'percentile' => $this->percentile($throwback),
+        ]);
+    }
+
+    /**
+     * Where the member ranks by time online among this year's finished throwbacks.
+     *
+     * @return array{top_percent: int, of: int}|null
+     */
+    private function percentile(Throwback $throwback): ?array
+    {
+        if ($throwback->online_seconds === null) {
+            return null;
+        }
+
+        $ranked = Throwback::where('year', $throwback->year)->whereNotNull('online_seconds');
+        $total = (clone $ranked)->count();
+        $ahead = (clone $ranked)->where('online_seconds', '>', $throwback->online_seconds)->count();
+
+        return [
+            'top_percent' => max(1, (int) ceil(($ahead + 1) / max(1, $total) * 100)),
+            'of' => $total,
+        ];
     }
 
     public function getQueue()

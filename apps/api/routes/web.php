@@ -4,7 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Livewire\Volt\Volt;
 
-Route::redirect('/', 'https://vathrowback.ferrlab.com.br')->name('home');
+// This app is the API and the admin panel: members belong on the public site.
+Route::get('/', fn () => redirect()->away(config('throwback.web_url')))->name('home');
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])

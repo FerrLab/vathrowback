@@ -12,6 +12,7 @@ use App\Jobs\GenerateFlightAircraftRanking;
 use App\Jobs\GenerateFlightDepartureAirportRanking;
 use App\Jobs\GenerateFlightDestinationAirportRanking;
 use App\Jobs\GenerateFlightPairRanking;
+use App\Jobs\GenerateThrowbackStats;
 use App\Jobs\ReleaseThrowback;
 use App\Jobs\RunFetchTask;
 use App\Models\FetchTask;
@@ -80,6 +81,7 @@ class ThrowbackService
             new GenerateFlightDepartureAirportRanking($throwback),
             new GenerateFlightDestinationAirportRanking($throwback),
             new GenerateFlightPairRanking($throwback),
+            new GenerateThrowbackStats($throwback),
         ];
 
         $this->dispatchJobsInSequence($throwback, $fetchJobs, $generateJobs);

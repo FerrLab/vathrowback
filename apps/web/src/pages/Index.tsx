@@ -19,10 +19,18 @@ interface QueuePosition {
 const POLL_INTERVAL_MS = 5000;
 const MAX_POLLS = 120; // 10 minutes
 
-/** ?demo plays the built-in sample; ?cid=1234567 opens that member's throwback (used by "Copy link"). */
+/**
+ * Links the page understands:
+ *   ?cid=1234567      opens that member's recap (the share studio's "Copy link")
+ *   ?demo             plays the built-in sample, without the API
+ *   ?demo&guess=B738  the same, as if B738 had been picked in the holding-screen game
+ *   ?demo=holding     shows the holding screen with sample progress, without the API
+ */
 const query = new URLSearchParams(window.location.search);
 const DEMO = query.has('demo');
+const DEMO_HOLDING = query.get('demo') === 'holding';
 const LINKED_CID = /^\d{1,7}$/.test(query.get('cid') ?? '') ? query.get('cid') : null;
+const DEMO_GUESS = DEMO && /^[A-Za-z0-9]{2,4}$/.test(query.get('guess') ?? '') ? query.get('guess')!.toUpperCase() : null;
 
 class ThrowbackError extends Error {
   constructor(public key: ErrorKey) {
@@ -39,13 +47,13 @@ async function fetchQueue(): Promise<{ cid: string }[]> {
 
 const Index = () => {
   const { t } = useTranslation();
-  const [data, setData] = useState<ThrowbackData | null>(DEMO ? demoThrowback : null);
-  const [cid, setCid] = useState<string | null>(null);
-  const [status, setStatus] = useState<PendingStatus>('created');
-  const [batchProgress, setBatchProgress] = useState(0);
+  const [data, setData] = useState<ThrowbackData | null>(DEMO && !DEMO_HOLDING ? demoThrowback : null);
+  const [cid, setCid] = useState<string | null>(DEMO_HOLDING ? demoThrowback.cid : null);
+  const [status, setStatus] = useState<PendingStatus>(DEMO_HOLDING ? 'fetching' : 'created');
+  const [batchProgress, setBatchProgress] = useState(DEMO_HOLDING ? 62 : 0);
   const [queue, setQueue] = useState<QueuePosition | null>(null);
   const [queueCount, setQueueCount] = useState<number | null>(null);
-  const [guess, setGuess] = useState<string | null>(null);
+  const [guess, setGuess] = useState<string | null>(DEMO_GUESS);
   const [error, setError] = useState<ErrorKey | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 

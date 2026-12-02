@@ -60,3 +60,11 @@ GitHub Actions runs per app, only when that app's files (or the workspace files)
 
 - `api`: Pint and the Pest tests
 - `web`: ESLint, TypeScript and the production build
+
+## Data and credits
+
+- Flight and ATC data is provided by [StatSim](https://statsim.net). StatSim only records flights that have a flight plan, so flights flown without one are not counted.
+- Airport data is provided by [OurAirports](https://ourairports.com) (public domain).
+- VATSIM Recap is an independent project by [FerrLab](https://ferrlab.com). It is not affiliated with or endorsed by VATSIM, whose name is used only to say which network the data is about. The app shows FerrLab's mark, never VATSIM's logo.
+
+The site shows these credits in its footer, and has a privacy policy (`/privacy`) and terms of service (`/terms`).

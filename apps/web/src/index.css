@@ -7,12 +7,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * VATSIM Throwback 2026
+ * VATSIM Recap 2026
  * Brand: VATSIM guideline (Indigo #2B3990, Blue #2483C5, Green #29B473, Ubuntu).
  * Type scale, radii and pill buttons follow the VATBRZ design system.
  */
 @theme {
-  /* Throwback palette: use these (bg-tb-navy, text-tb-muted, ...) in new components. */
+  /* Recap palette: use these (bg-tb-navy, text-tb-muted, ...) in new components. */
   --color-tb-navy: #0b1033;
   --color-tb-deep: #141b4d;
   --color-tb-runway: #1b2258;
@@ -205,9 +205,14 @@
     color: var(--color-tb-navy);
   }
 
+  /*
+   * Keyboard focus. An outline, not a box-shadow: buttons carry their own shadows,
+   * which would replace a shadow ring and leave no focus indicator at all.
+   * White on the dark screens; light surfaces switch it to blue with `tb-light`.
+   */
   :focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(41, 180, 115, 0.45);
+    outline: 3px solid var(--tb-focus-ring, #fff);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -293,7 +298,12 @@
   color: transparent;
 }
 
-/* Small caps label above a title: "THROWBACK · YEAR IN REVIEW". */
+/* Put on a light surface (boarding pass, logbook) so focus rings inside it stay visible. */
+@utility tb-light {
+  --tb-focus-ring: #1c6ba3;
+}
+
+/* Small caps label above a title: "RECAP · YEAR IN REVIEW". */
 @utility tb-eyebrow {
   font-size: 12px;
   font-weight: 700;

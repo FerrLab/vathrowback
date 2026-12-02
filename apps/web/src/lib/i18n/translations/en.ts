@@ -13,10 +13,10 @@ import { share } from '../slices/share';
  */
 export const en = {
   common: {
-    brand: 'Throwback',
+    brand: 'Recap',
     vatsim: 'VATSIM',
     cid: 'CID {cid}',
-    site: 'vathrowback.ferrlab.com',
+    site: 'vatrecap.ferrlab.com',
     back: 'Back',
     close: 'Close replay',
     mute: 'Mute sound',
@@ -29,13 +29,26 @@ export const en = {
     lastSlide: 'Last slide',
     keyboardHint: 'Arrow keys, space or click to move',
     slideNavigation: 'Slide navigation',
-    dataFrom: 'Data from',
-    builtBy: 'Built by',
     language: 'Language',
     hours: 'hours',
     hoursShort: 'h',
     flights: 'flights',
     nm: 'nm',
+    /**
+     * The site footer: data credits, disclaimers and the links to the legal pages.
+     * {statsim}, {ourairports} and {ferrlab} become links. The terms of service repeat
+     * the first three lines (lib/legal/terms.ts): keep them in step.
+     */
+    footer: {
+      data: 'Flight and ATC data provided by {statsim}. Airport data provided by {ourairports}.',
+      flightPlans: 'StatSim only records flights that have a flight plan, so flights flown without one are not counted.',
+      independent: 'Recap is an independent project by {ferrlab}. It is not affiliated with or endorsed by VATSIM.',
+      legal: 'Legal',
+      privacy: 'Privacy Policy',
+      terms: 'Terms of Service',
+      home: 'Back to Recap',
+      effective: 'In effect since {date}',
+    },
     /** Eyebrow shown in the replay header for each slide. */
     slideTitles: {
       numbers: 'The big picture',
@@ -76,7 +89,7 @@ export const en = {
     },
     errors: {
       invalidCid: 'A CID is a number with up to 7 digits.',
-      createFailed: "We couldn't start your throwback. Try again in a moment.",
+      createFailed: "We couldn't start your recap. Try again in a moment.",
       fetchFailed: "We couldn't reach the server. Check your connection and try again.",
       timeout: 'This is taking longer than usual. Enter your CID again later and you will pick up where you left off.',
     },

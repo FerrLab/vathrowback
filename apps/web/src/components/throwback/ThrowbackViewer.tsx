@@ -7,7 +7,7 @@ import { fill } from '@/lib/format';
 import { IntroScreen } from './IntroScreen';
 import { ShareStudio } from './share/ShareStudio';
 import { slidesFor } from './slides';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, IconButton, OrbitRings, ProgressSegments, ShareIcon, SoundOffIcon, SoundOnIcon, VatsimMark } from './primitives';
+import { BrandMark, ChevronLeftIcon, ChevronRightIcon, CloseIcon, IconButton, OrbitRings, ProgressSegments, ShareIcon, SoundOffIcon, SoundOnIcon } from './primitives';
 
 interface ThrowbackViewerProps {
   data: ThrowbackData;
@@ -87,7 +87,7 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
         {/* Phone: story-style progress and a compact header. */}
         <ProgressSegments total={slides.length} current={index} className="lg:hidden" />
         <header className="flex h-11 shrink-0 items-center gap-2.5 lg:hidden">
-          <VatsimMark />
+          <BrandMark className="h-[26px]" />
           <span className="tb-eyebrow flex-1 tracking-[.12em] text-tb-muted">{t.common.slideTitles[current.id]}</span>
           <IconButton label={soundLabel} onClick={toggleMute}>
             <SoundIcon />
@@ -100,7 +100,7 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
         {/* Wide screens: one glass bar with the progress inside. */}
         <header className="tb-glass mx-auto hidden w-full max-w-[1280px] shrink-0 flex-wrap items-center gap-5 rounded-full py-2 pl-[18px] pr-2.5 lg:flex">
           <div className="flex items-center gap-2.5">
-            <VatsimMark className="size-8" />
+            <BrandMark className="h-7" />
             <span className="text-[13px] font-extrabold uppercase tracking-[.14em]">
               {t.common.brand} {data.year}
             </span>
@@ -120,11 +120,16 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
           </div>
         </header>
 
-        <main key={current.id} className="mx-auto min-h-0 w-full max-w-[1280px] flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] lg:flex lg:flex-col lg:justify-center">
-          <p className="tb-eyebrow mb-4 hidden text-tb-mint lg:block">
-            {index + 1} · {t.common.slideTitles[current.id]}
-          </p>
-          <Slide data={data} stats={stats} guess={guess} onShare={() => setPhase('share')} onReplay={() => setIndex(0)} onReset={onReset} />
+        <main key={current.id} className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:none]">
+          {/* Phones: the slide fills the height, so it can pin things to the bottom.
+              Wide screens: auto margins centre a short slide and let a tall one scroll
+              from its top (justify-center would push the top out of reach). */}
+          <div className="max-lg:flex max-lg:grow max-lg:flex-col lg:my-auto">
+            <p className="tb-eyebrow mb-4 hidden text-tb-mint lg:block">
+              {index + 1} · {t.common.slideTitles[current.id]}
+            </p>
+            <Slide data={data} stats={stats} guess={guess} onShare={() => setPhase('share')} onReplay={() => setIndex(0)} onReset={onReset} />
+          </div>
         </main>
 
         <nav aria-label={t.common.slideNavigation} className="flex shrink-0 items-center gap-3 lg:tb-glass lg:gap-[18px] lg:self-center lg:rounded-full lg:p-2">

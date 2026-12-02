@@ -1,0 +1,107 @@
+/*
+ * Motion of the entry screens: the holding pattern and the runway take-off.
+ * Colours and surfaces come from index.css; this file only adds the keyframes
+ * those two scenes need, and the glow of the runway lights.
+ */
+
+/* Holding screen: the aircraft follows the racetrack drawn in HoldingRadar.tsx. */
+@keyframes tb-hold {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Intro screen: runway lights switch on one after the other, then shimmer. */
+@keyframes tb-light-on {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tb-light-chase {
+  0%,
+  100% {
+    filter: brightness(0.85);
+  }
+  50% {
+    filter: brightness(1.7);
+  }
+}
+
+@keyframes tb-strobe {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  90%,
+  94% {
+    opacity: 1;
+  }
+}
+
+/* The roll: a slow start, most of the runway on the ground, then up and towards the viewer. */
+@keyframes tb-takeoff {
+  0% {
+    transform: translateY(0) translateZ(2px);
+  }
+  12% {
+    transform: translateY(-14px) translateZ(2px);
+  }
+  62% {
+    transform: translateY(-430px) translateZ(2px);
+  }
+  100% {
+    transform: translateY(-900px) translateZ(280px);
+    opacity: 0;
+  }
+}
+
+/* The shadow stays on the runway while the aircraft climbs. */
+@keyframes tb-takeoff-shadow {
+  0% {
+    transform: translateY(0) translateZ(1px);
+    opacity: 0.55;
+  }
+  12% {
+    transform: translateY(-14px) translateZ(1px);
+  }
+  62% {
+    transform: translateY(-430px) translateZ(1px);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-900px) translateZ(1px);
+    opacity: 0;
+  }
+}
+
+/* A runway light: warm white on the edges, amber near the far end, red across the end. */
+.tb-runway-light {
+  --tb-light: 255 246 214;
+  border-radius: 50%;
+  background: rgb(var(--tb-light));
+  box-shadow:
+    0 0 8px 3px rgb(var(--tb-light)),
+    0 0 22px 6px rgb(var(--tb-light) / 0.35);
+  animation:
+    tb-light-on 0.45s cubic-bezier(0.16, 1, 0.3, 1) both,
+    tb-light-chase 2.2s ease-in-out infinite;
+}
+
+.tb-runway-light[data-tone='amber'] {
+  --tb-light: 255 200 90;
+}
+
+.tb-runway-light[data-tone='red'] {
+  --tb-light: 255 90 90;
+  animation: tb-light-on 0.45s ease-out 1.2s both;
+}

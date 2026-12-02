@@ -1,22 +1,15 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type SVGProps } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation, type Language } from '@/lib/i18n';
-import vatsimMark from '@/assets/brand/vatsim-mark.png';
-import vatsimWordmark from '@/assets/brand/vatsim-wordmark.png';
 
 /**
- * Building blocks shared by every Throwback screen.
+ * Building blocks shared by every Recap screen.
  * Surfaces come from the CSS utilities in index.css: tb-screen, tb-glass, tb-glass-indigo,
  * tb-glass-accent, tb-chip, tb-gradient, tb-text-gradient, tb-eyebrow.
  */
 
-export function VatsimMark({ className }: { className?: string }) {
-  return <img src={vatsimMark} alt="VATSIM" className={cn('size-[30px]', className)} />;
-}
-
-export function VatsimWordmark({ className, alt = 'VATSIM' }: { className?: string; alt?: string }) {
-  return <img src={vatsimWordmark} alt={alt} className={cn('h-auto w-[118px]', className)} />;
-}
+// The logo lives in Brand.tsx; it is re-exported here with the other shared pieces.
+export { BrandLockup, BrandMark, type BrandTone } from './Brand';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -232,8 +225,9 @@ export function OrbitRings({ size = 620, className }: { size?: number; className
 export function SlideBody({ lead, children, className }: { lead: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-3.5 lg:flex-row lg:items-center lg:gap-12', className)}>
-      <div className="flex animate-tb-rise flex-col gap-1.5 lg:flex-[1_1_0] lg:gap-3">{lead}</div>
-      <div className="flex animate-tb-rise flex-col gap-2.5 [animation-delay:120ms] lg:flex-[1.15_1_0] lg:gap-4">{children}</div>
+      {/* min-w-0 lets long names truncate instead of stretching a column. */}
+      <div className="flex min-w-0 animate-tb-rise flex-col gap-1.5 lg:flex-[1_1_0] lg:gap-3">{lead}</div>
+      <div className="flex min-w-0 animate-tb-rise flex-col gap-2.5 [animation-delay:120ms] lg:flex-[1.15_1_0] lg:gap-4">{children}</div>
     </div>
   );
 }
@@ -241,9 +235,9 @@ export function SlideBody({ lead, children, className }: { lead: ReactNode; chil
 /** Small statistic tile: label, big mono value, one line of context. */
 export function StatTile({ label, value, note, className }: { label: string; value: ReactNode; note?: ReactNode; className?: string }) {
   return (
-    <div className={cn('tb-glass flex flex-col gap-0.5 rounded-3xl p-3.5 lg:p-5', className)}>
-      <span className="text-xs font-semibold uppercase text-tb-subtle">{label}</span>
-      <span className="font-mono text-[30px] font-bold leading-[1.1] text-white lg:text-4xl">{value}</span>
+    <div className={cn('tb-glass flex flex-col gap-0.5 rounded-3xl p-3.5 lg:rounded-[28px] lg:p-[22px]', className)}>
+      <span className="text-xs font-semibold uppercase text-tb-subtle lg:text-[13px]">{label}</span>
+      <span className="font-mono text-[30px] font-bold leading-[1.1] text-white lg:text-[44px]">{value}</span>
       {note && <span className="text-xs font-medium text-tb-muted lg:text-sm">{note}</span>}
     </div>
   );

@@ -9,12 +9,27 @@ class SoundManager {
   private backgroundMusicAudio: HTMLAudioElement | null = null;
   private loadingMusicAudio: HTMLAudioElement | null = null;
   private isMuted: boolean = false;
+  private output: GainNode | null = null;
 
   private getContext(): AudioContext {
     if (!this.audioContext) {
       this.audioContext = new AudioContext();
     }
     return this.audioContext;
+  }
+
+  /**
+   * Where every generated sound is sent, instead of straight to the speakers.
+   * Muting sets this one node to silence, so effects and ambient sounds stop too.
+   */
+  private getOutput(): GainNode {
+    if (!this.output) {
+      const ctx = this.getContext();
+      this.output = ctx.createGain();
+      this.output.gain.value = this.isMuted ? 0 : 1;
+      this.output.connect(ctx.destination);
+    }
+    return this.output;
   }
 
   setMuted(muted: boolean) {
@@ -25,10 +40,8 @@ class SoundManager {
     if (this.loadingMusicAudio) {
       this.loadingMusicAudio.volume = muted ? 0 : 0.3;
     }
-    if (this.audioContext) {
-      // Mute/unmute the audio context's destination
-      const gainNode = this.audioContext.createGain();
-      gainNode.gain.value = muted ? 0 : 1;
+    if (this.output) {
+      this.output.gain.value = muted ? 0 : 1;
     }
   }
 
@@ -94,7 +107,7 @@ class SoundManager {
       // Master gain
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.04, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
       gains.push(masterGain);
 
       // Radio static noise
@@ -158,7 +171,7 @@ class SoundManager {
 
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.03, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
       gains.push(masterGain);
 
       // Engine drone
@@ -220,7 +233,7 @@ class SoundManager {
 
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.04, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
       gains.push(masterGain);
 
       // Crowd murmur (filtered noise)
@@ -287,7 +300,7 @@ class SoundManager {
 
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.03, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
       gains.push(masterGain);
 
       // Smooth pad drone
@@ -323,7 +336,7 @@ class SoundManager {
 
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.05, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
       gains.push(masterGain);
 
       // Triumphant chord progression
@@ -398,7 +411,7 @@ class SoundManager {
       const gainNode = ctx.createGain();
 
       oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(this.getOutput());
 
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(400, ctx.currentTime);
@@ -425,7 +438,7 @@ class SoundManager {
         const gainNode = ctx.createGain();
 
         oscillator.connect(gainNode);
-        gainNode.connect(ctx.destination);
+        gainNode.connect(this.getOutput());
 
         oscillator.type = 'sine';
         oscillator.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
@@ -450,7 +463,7 @@ class SoundManager {
       const gainNode = ctx.createGain();
 
       oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(this.getOutput());
 
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(800, ctx.currentTime);
@@ -473,7 +486,7 @@ class SoundManager {
       // Master gain
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.15, ctx.currentTime);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.getOutput());
 
       // Low rumble
       const rumbleOsc = ctx.createOscillator();

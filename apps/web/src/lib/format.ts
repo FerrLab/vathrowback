@@ -52,6 +52,11 @@ export function formatDayMonth(isoDate: string, language: Language = 'en'): stri
   return new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
+/** "2026-12-02" → "2 December 2026" (en) or "2 de dezembro de 2026" (pt). */
+export function formatDate(isoDate: string, language: Language = 'en'): string {
+  return new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 /** Month name from 1 to 12: 10 → "October". */
 export function monthName(month: number, language: Language = 'en', width: 'long' | 'short' | 'narrow' = 'long'): string {
   const name = new Intl.DateTimeFormat(LOCALES[language], { month: width, timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1, 1)));

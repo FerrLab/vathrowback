@@ -42,14 +42,14 @@ class AirportImporter
             ->each(fn ($chunk) => Airport::upsert(
                 $chunk->values()->all(),
                 ['icao'],
-                ['name', 'city', 'latitude', 'longitude', 'altitude', 'updated_at'],
+                ['name', 'city', 'latitude', 'longitude', 'altitude', 'country', 'continent', 'updated_at'],
             ));
 
         return count($airports);
     }
 
     /**
-     * @return array<string, array{icao: string, name: string, city: ?string, latitude: float, longitude: float, altitude: ?int}>
+     * @return array<string, array{icao: string, name: string, city: ?string, latitude: float, longitude: float, altitude: ?int, country: ?string, continent: ?string}>
      */
     private function parse(string $path): array
     {
@@ -105,9 +105,21 @@ class AirportImporter
                 'latitude' => round((float) $airport['latitude_deg'], 7),
                 'longitude' => round((float) $airport['longitude_deg'], 7),
                 'altitude' => $airport['elevation_ft'] !== '' ? (int) $airport['elevation_ft'] : null,
+                'country' => $this->code($airport['iso_country'] ?? null),
+                'continent' => $this->code($airport['continent'] ?? null),
             ];
         }
 
         return $airports;
+    }
+
+    /**
+     * A two-letter country or continent code, or null when the column is missing or empty.
+     */
+    private function code(?string $value): ?string
+    {
+        $value = strtoupper(trim((string) $value));
+
+        return strlen($value) === 2 ? $value : null;
     }
 }

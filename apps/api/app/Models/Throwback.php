@@ -17,12 +17,16 @@ class Throwback extends Model
         'cid',
         'year',
         'status',
-        'job_batch_id'
+        'job_batch_id',
+        'stats',
+        'online_seconds',
     ];
 
     public $casts = [
         'year' => 'integer',
-        'status' => Status::class
+        'status' => Status::class,
+        'stats' => 'array',
+        'online_seconds' => 'integer',
     ];
 
     /**

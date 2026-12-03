@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type SVGProps } from 'react';
+import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, type SVGProps } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation, type Language } from '@/lib/i18n';
 
@@ -101,6 +101,15 @@ export const DownloadIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** A camera in a rounded square: the link to an Instagram profile. */
+export const InstagramIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="4" y="4" width="16" height="16" rx="4.5" />
+    <circle cx="12" cy="12" r="3.5" />
+    <path d="M16.5 7.5v.01" />
+  </Icon>
+);
+
 type PillVariant = 'accent' | 'secondary' | 'ghost';
 type PillSize = 'sm' | 'md' | 'lg';
 
@@ -117,28 +126,38 @@ const PILL_SIZES: Record<PillSize, string> = {
   lg: 'h-[54px] gap-2.5 px-6 text-lg',
 };
 
-interface PillButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface PillStyle {
   variant?: PillVariant;
   size?: PillSize;
   fullWidth?: boolean;
 }
 
+/** The look shared by PillButton and PillLink. */
+const pillClass = ({ variant = 'accent', size = 'md', fullWidth }: PillStyle, className?: string) =>
+  cn(
+    'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+    PILL_VARIANTS[variant],
+    PILL_SIZES[size],
+    fullWidth && 'w-full',
+    className,
+  );
+
+interface PillButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, PillStyle {}
+
 /** Pill-shaped button from the design system. Put an icon before or after the label as a child. */
 export const PillButton = forwardRef<HTMLButtonElement, PillButtonProps>(({ variant = 'accent', size = 'md', fullWidth, className, type = 'button', ...props }, ref) => (
-  <button
-    ref={ref}
-    type={type}
-    className={cn(
-      'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
-      PILL_VARIANTS[variant],
-      PILL_SIZES[size],
-      fullWidth && 'w-full',
-      className,
-    )}
-    {...props}
-  />
+  <button ref={ref} type={type} className={pillClass({ variant, size, fullWidth }, className)} {...props} />
 ));
 PillButton.displayName = 'PillButton';
+
+interface PillLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>, PillStyle {
+  href: string;
+}
+
+/** A link that looks like PillButton, for a call to action that leaves the page. Opens a new tab. */
+export function PillLink({ variant, size, fullWidth, className, ...props }: PillLinkProps) {
+  return <a target="_blank" rel="noopener noreferrer" className={pillClass({ variant, size, fullWidth }, className)} {...props} />;
+}
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Required: the button has no visible text. */

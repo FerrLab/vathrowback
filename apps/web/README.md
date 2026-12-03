@@ -99,6 +99,17 @@ src/
 
 The pilot archetypes are chosen by the API (`ArchetypeResolver`); their names and descriptions are in the translations. A new archetype needs both.
 
+## Opening and closing the site
+
+Before it shows anything, the app asks the API whether the site is open (`GET /api/site`, see `src/lib/site.ts` and `SiteGate.tsx`). The staff move that switch in the admin panel, under **Public site**.
+
+- **Closed:** visitors get the "under construction" screen (`UnderConstruction.tsx`): cranes and excavators at work, and a link to @f3rrl4b on Instagram, where the opening is announced. The screen asks again every minute and opens the site by itself when the switch goes back on.
+- **Open,** or when the API cannot be reached: the site works as usual. Only a clear "closed" from the API closes it.
+- The privacy policy and the terms of service stay reachable either way.
+- `/?demo=construction` shows the construction screen without asking the API.
+
+The scene is an SVG in `src/components/throwback/construction/`: the machines are in `machines.tsx`, the picture in `ConstructionScene.tsx` and the motion in `construction.css`. It stands still for people who ask their system for reduced motion.
+
 ## Deployment
 
 `pnpm build` produces a static site in `dist/` that you can host on any static host. Set `VITE_API_URL` to the production API when building, and route every path to `index.html`, because the app uses client-side routing.

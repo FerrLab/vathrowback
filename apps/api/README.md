@@ -99,6 +99,8 @@ When `APP_ENV=local`, any user can open `/admin`. In other environments, only `@
 
 ### Admin panel
 
+**Public site**, right under the dashboard, has the switch that opens and closes the web app. While it is off, visitors get an "under construction" screen that sends them to @f3rrl4b on Instagram, instead of the landing page. It takes effect at once for new visits; a page that shows the construction screen opens by itself within a minute of the switch going back on. Only the web app is switched off: the API and the admin panel keep working. A new installation starts open.
+
 Under **Data** in `/admin`:
 
 | Page | What it is for |
@@ -167,6 +169,7 @@ php artisan throwback:stats 1234567  # one member
 | `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, `stats` and `percentile` (rank by time online), or `404` |
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
+| `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
 

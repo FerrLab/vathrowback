@@ -5,6 +5,18 @@
  * Keys ending in One / Other are the singular and plural of the same sentence.
  */
 const en = {
+  /** Shown instead of the site while the staff have it closed (the switch in the admin panel). */
+  construction: {
+    eyebrow: 'NOTAM · Work in progress',
+    /** `title` then `titleAccent` in the logo gradient. */
+    title: 'Runway closed',
+    titleAccent: 'for works.',
+    lead: "Recap {year} is not cleared for take-off yet. The ground crew is still laying the runway, painting the centreline and counting the last flights.",
+    /** {handle} becomes a link to the Instagram profile. */
+    follow: 'Keep an eye on {handle} on Instagram: the opening will be announced there.',
+    button: 'Follow {handle} on Instagram',
+    reopens: 'This page opens by itself as soon as the runway does.',
+  },
   landing: {
     eyebrow: 'Recap · Year in review',
     /** Phone: under the big year. */
@@ -128,6 +140,15 @@ const en = {
 };
 
 const pt: typeof en = {
+  construction: {
+    eyebrow: 'NOTAM · Em obras',
+    title: 'Pista fechada',
+    titleAccent: 'para obras.',
+    lead: 'O Recap {year} ainda não está autorizado a decolar. A equipe de solo segue assentando a pista, pintando o eixo e contando os últimos voos.',
+    follow: 'Fique de olho em {handle} no Instagram: é lá que a abertura será anunciada.',
+    button: 'Seguir {handle} no Instagram',
+    reopens: 'Esta página abre sozinha assim que a pista abrir.',
+  },
   landing: {
     eyebrow: 'Recap · Retrospectiva do ano',
     tagline: 'Cada voo, cada frequência, cada espera. Seu ano na rede, em replay.',

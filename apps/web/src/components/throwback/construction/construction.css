@@ -1,0 +1,206 @@
+/*
+ * Motion of the "under construction" scene (ConstructionScene.tsx and machines.tsx).
+ *
+ * Every moving part is an SVG group placed with a `transform` attribute on a wrapper, so the
+ * pivot or the starting point is its own origin (0 0). The keyframes below then only rotate
+ * or move around that origin, and no transform-origin is needed.
+ *
+ * index.css switches all animation off for people who ask for reduced motion: the scene then
+ * stands still.
+ */
+
+/* The crane: the trolley travels along the jib while the hoist lifts and lowers the load. */
+@keyframes wip-trolley {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  45%,
+  65% {
+    transform: translateX(var(--wip-travel));
+  }
+  95%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* The cable and the load share these stops, so the hook stays on the end of the cable. */
+@keyframes wip-cable {
+  0%,
+  55%,
+  100% {
+    transform: scaleY(1);
+  }
+  15%,
+  45%,
+  65%,
+  95% {
+    transform: scaleY(var(--wip-cable-up));
+  }
+}
+
+@keyframes wip-load {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  15%,
+  45%,
+  65%,
+  95% {
+    transform: translateY(calc(var(--wip-raise) * -1));
+  }
+}
+
+.wip-trolley,
+.wip-cable,
+.wip-load {
+  animation-duration: var(--wip-period, 12s);
+  animation-delay: var(--wip-delay, 0s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.wip-trolley {
+  animation-name: wip-trolley;
+}
+
+.wip-cable {
+  animation-name: wip-cable;
+}
+
+.wip-load {
+  animation-name: wip-load;
+}
+
+/* The excavator: reach out, bite, curl in, lift, dump. Boom, stick and bucket keep the same beat. */
+@keyframes wip-boom {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  22%,
+  48% {
+    transform: rotate(-13deg);
+  }
+  70%,
+  88% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes wip-stick {
+  0%,
+  22%,
+  100% {
+    transform: rotate(16deg);
+  }
+  48%,
+  70% {
+    transform: rotate(-20deg);
+  }
+  88% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes wip-bucket {
+  0%,
+  22%,
+  100% {
+    transform: rotate(18deg);
+  }
+  48%,
+  74% {
+    transform: rotate(-42deg);
+  }
+  86% {
+    transform: rotate(40deg);
+  }
+}
+
+.wip-boom,
+.wip-stick,
+.wip-bucket {
+  animation-duration: var(--wip-period, 6s);
+  animation-delay: var(--wip-delay, 0s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.wip-boom {
+  animation-name: wip-boom;
+}
+
+.wip-stick {
+  animation-name: wip-stick;
+}
+
+.wip-bucket {
+  animation-name: wip-bucket;
+}
+
+/* The engine is running: the machine's body trembles and puffs. */
+@keyframes wip-idle {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-0.8px);
+  }
+}
+
+.wip-idle {
+  animation: wip-idle 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes wip-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  20% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -20px) scale(1.5);
+  }
+}
+
+.wip-puff {
+  animation: wip-puff 2.4s ease-out infinite;
+  animation-delay: var(--wip-delay, 0s);
+}
+
+/* Warning lights on top of the cranes and on the barrier. */
+@keyframes wip-beacon {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.wip-beacon {
+  animation: wip-beacon 1.4s ease-in-out infinite;
+  animation-delay: var(--wip-delay, 0s);
+}
+
+/* Clouds drift across the sky and come back. */
+@keyframes wip-drift {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(30px);
+  }
+}
+
+.wip-drift {
+  animation: wip-drift var(--wip-period, 26s) ease-in-out infinite alternate;
+}

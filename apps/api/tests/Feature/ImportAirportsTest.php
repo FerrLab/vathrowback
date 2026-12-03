@@ -5,9 +5,12 @@ use App\Jobs\ImportAirports;
 use App\Models\Airport;
 use App\Models\User;
 use App\Services\AirportImporter;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 
 function airportsCsv(): string
@@ -60,32 +63,90 @@ test('a file that is not an OurAirports csv is rejected', function () {
     app(AirportImporter::class)->import($path);
 })->throws(InvalidArgumentException::class);
 
-test('the import job imports the uploaded file and deletes it', function () {
-    Storage::fake('local');
-    Storage::disk('local')->put('airport-imports/airports.csv', airportsCsv());
+/*
+ * The web and the queue containers each have a disk of their own. The job that imports the
+ * airports must not need a file from another container: it downloads the file itself.
+ */
+describe('importing from OurAirports', function () {
+    beforeEach(function () {
+        config(['services.ourairports.airports_url' => 'https://ourairports.test/airports.csv']);
+        Storage::fake('local');
+        Sleep::fake();
+    });
 
-    (new ImportAirports('local', 'airport-imports/airports.csv'))->handle(app(AirportImporter::class));
+    it('downloads the airports file and imports it, in the job itself', function () {
+        Http::fake(['ourairports.test/*' => Http::response(airportsCsv())]);
 
-    expect(Airport::count())->toBe(2);
-    Storage::disk('local')->assertMissing('airport-imports/airports.csv');
+        (new ImportAirports)->handle(app(AirportImporter::class));
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://ourairports.test/airports.csv');
+        expect(Airport::pluck('icao')->sort()->values()->all())->toBe(['K00A', 'LPPT']);
+        // The download is not kept.
+        expect(Storage::disk('local')->allFiles())->toBe([]);
+    });
+
+    it('fails when the download fails, and imports nothing', function () {
+        Http::fake(['ourairports.test/*' => Http::response('Bad gateway', 502)]);
+
+        expect(fn () => app(AirportImporter::class)->importFromOurAirports())->toThrow(RequestException::class);
+
+        expect(Airport::count())->toBe(0)
+            ->and(Storage::disk('local')->allFiles())->toBe([]);
+    });
+
+    it('rejects an answer that is not the airports file', function () {
+        Http::fake(['ourairports.test/*' => Http::response('<html><body>Moved</body></html>')]);
+
+        expect(fn () => app(AirportImporter::class)->importFromOurAirports())->toThrow(InvalidArgumentException::class);
+
+        expect(Storage::disk('local')->allFiles())->toBe([]);
+    });
+
+    it('is started by admins from the airports page, without a file', function () {
+        Queue::fake();
+        $this->actingAs(User::factory()->create(['email' => 'admin@ferrlab.com']));
+
+        Livewire::test(ListAirports::class)
+            ->callAction('import')
+            ->assertHasNoActionErrors()
+            ->assertNotified('Airport import queued');
+
+        Queue::assertPushed(ImportAirports::class, 1);
+    });
 });
 
-test('admins upload the airports file from the airports page', function () {
-    Storage::fake('local');
-    Queue::fake();
-    $this->actingAs(User::factory()->create(['email' => 'admin@ferrlab.com']));
+describe('airports:import', function () {
+    it('downloads the file from OurAirports when no file is given', function () {
+        config(['services.ourairports.airports_url' => 'https://ourairports.test/airports.csv']);
+        Storage::fake('local');
+        Http::fake(['ourairports.test/*' => Http::response(airportsCsv())]);
 
-    Livewire::test(ListAirports::class)
-        ->callAction('import', data: [
-            'file' => UploadedFile::fake()->createWithContent('airports.csv', airportsCsv()),
-        ])
-        ->assertHasNoActionErrors()
-        ->assertNotified('Airport import queued');
+        $this->artisan('airports:import')
+            ->expectsOutputToContain('Imported 2 airports.')
+            ->assertSuccessful();
 
-    Queue::assertPushed(ImportAirports::class, function (ImportAirports $job) {
-        Storage::disk('local')->assertExists($job->path);
+        expect(Airport::count())->toBe(2);
+    });
 
-        return $job->disk === 'local' && str_starts_with($job->path, 'airport-imports/');
+    it('imports a file that is already on the disk', function () {
+        Http::fake();
+
+        $this->artisan('airports:import', ['file' => airportsCsvPath()])
+            ->expectsOutputToContain('Imported 2 airports.')
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+    });
+
+    it('says why when the download fails', function () {
+        config(['services.ourairports.airports_url' => 'https://ourairports.test/airports.csv']);
+        Storage::fake('local');
+        Sleep::fake();
+        Http::fake(['ourairports.test/*' => Http::response('Bad gateway', 502)]);
+
+        $this->artisan('airports:import')
+            ->expectsOutputToContain('502')
+            ->assertFailed();
     });
 });
 

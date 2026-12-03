@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Exceptions\StatsimDownloadAlreadyRunning;
 use App\Services\StatsimDownloadService;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -14,7 +13,7 @@ class DownloadStatsimFlights extends Command
         {--to= : Last day to download (YYYY-MM-DD). Defaults to today}
         {--force : Download days again even if they were already completed}';
 
-    protected $description = 'Queue a sequential batch that downloads every VATSIM flight from StatSim, one day per job';
+    protected $description = 'Queue the download of every VATSIM flight from StatSim, one independent job per day';
 
     public function handle(StatsimDownloadService $downloads): int
     {
@@ -26,29 +25,29 @@ class DownloadStatsimFlights extends Command
                 $this->option('to') ?: $defaultTo,
                 (bool) $this->option('force'),
             );
-        } catch (StatsimDownloadAlreadyRunning $e) {
-            $this->warn($e->getMessage().' Use --force to queue another one.');
-
-            return self::SUCCESS;
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
+        $waiting = $result->waiting > 0 ? " {$result->waiting} day(s) were already on the queue." : '';
+
         if ($result->isEmpty()) {
-            $this->info("Every day from {$result->from} to {$result->to} is already downloaded.");
+            $this->info($result->waiting > 0
+                ? "Nothing new to queue from {$result->from} to {$result->to}.{$waiting}"
+                : "Every day from {$result->from} to {$result->to} is already downloaded.");
 
             return self::SUCCESS;
         }
 
         $this->info(sprintf(
-            'Queued %d day(s) from %s to %s on the "statsim" queue (batch %s). Skipped %d completed day(s).',
+            'Queued %d day(s) from %s to %s on the "statsim" queue. Skipped %d completed day(s).%s',
             $result->count(),
             $result->firstDay(),
             $result->lastDay(),
-            $result->batchId,
             $result->skipped,
+            $waiting,
         ));
 
         return self::SUCCESS;

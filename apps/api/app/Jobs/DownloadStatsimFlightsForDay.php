@@ -7,7 +7,7 @@ use App\Models\StatsimFlight;
 use App\Models\StatsimFlightDownload;
 use App\Services\StatsimService;
 use Carbon\CarbonImmutable;
-use Illuminate\Bus\Batchable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -18,10 +18,18 @@ use Throwable;
  *
  * Flights are stored under their StatSim id, so running a day again updates rows instead of
  * duplicating them. The day is fetched in windows of services.statsim.flight_window_hours.
+ *
+ * Each day is a job of its own on the "statsim" queue. The days do not depend on each other:
+ * the queue's workers download as many at once as there are workers, and a day that fails
+ * does not hold the others back.
+ *
+ * Unique per day: while a day is waiting or being downloaded, queueing it again does nothing.
  */
-class DownloadStatsimFlightsForDay implements ShouldQueue
+class DownloadStatsimFlightsForDay implements ShouldBeUnique, ShouldQueue
 {
-    use Batchable, Queueable;
+    use Queueable;
+
+    public const QUEUE = 'statsim';
 
     public $timeout = 450;
 
@@ -29,7 +37,26 @@ class DownloadStatsimFlightsForDay implements ShouldQueue
 
     private const UPSERT_CHUNK = 500;
 
-    public function __construct(public string $date) {}
+    /**
+     * How long a day stays reserved if its job is lost (a flushed queue, a killed worker).
+     * Longer than the longest wait: two years of days on a single worker take under three hours.
+     */
+    private const UNIQUE_FOR_SECONDS = 6 * 60 * 60;
+
+    public function __construct(public string $date)
+    {
+        $this->onQueue(self::QUEUE);
+    }
+
+    public function uniqueId(): string
+    {
+        return $this->date;
+    }
+
+    public function uniqueFor(): int
+    {
+        return self::UNIQUE_FOR_SECONDS;
+    }
 
     /**
      * @return array<int, int>
@@ -41,10 +68,6 @@ class DownloadStatsimFlightsForDay implements ShouldQueue
 
     public function handle(StatsimService $statsim): void
     {
-        if ($this->batch()?->cancelled()) {
-            return;
-        }
-
         $day = CarbonImmutable::parse($this->date, 'UTC')->startOfDay();
         $download = StatsimFlightDownload::updateOrCreate(
             ['date' => $day->toDateString()],
@@ -108,6 +131,10 @@ class DownloadStatsimFlightsForDay implements ShouldQueue
             ])
             // Upserting the same id twice in one statement fails on some databases.
             ->unique('id')
+            // Neighbouring days share the flights that cross midnight, and their jobs run at the
+            // same time. Writing rows in the same order everywhere keeps two jobs from each
+            // holding a row the other one is waiting for (a deadlock).
+            ->sortBy('id')
             ->values();
 
         $rows->chunk(self::UPSERT_CHUNK)->each(fn ($chunk) => StatsimFlight::upsert(

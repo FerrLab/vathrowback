@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\DownloadStatsimFlightsForDay;
 use App\Services\StatsimDownloadService;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -42,10 +43,11 @@ class DownloadStatsimFlights extends Command
         }
 
         $this->info(sprintf(
-            'Queued %d day(s) from %s to %s on the "statsim" queue. Skipped %d completed day(s).%s',
+            'Queued %d day(s) from %s to %s on the "%s" queue. Skipped %d completed day(s).%s',
             $result->count(),
             $result->firstDay(),
             $result->lastDay(),
+            DownloadStatsimFlightsForDay::QUEUE,
             $result->skipped,
             $waiting,
         ));

@@ -19,7 +19,7 @@ class DownloadStatsimFlightsAction
             ->label('Download flights')
             ->icon('heroicon-o-arrow-down-tray')
             ->modalHeading('Download StatSim flights')
-            ->modalDescription('Queues one job per day on the "statsim" queue. The days download independently, as many at once as the queue has workers. A day takes about 12 seconds.')
+            ->modalDescription('Queues one job per day, on a queue the downloads have to themselves. The days download independently, five at a time. A day takes about 12 seconds.')
             ->modalSubmitActionLabel('Queue download')
             ->fillForm(function (StatsimDownloadService $downloads): array {
                 [$from, $to] = $downloads->defaultRange();

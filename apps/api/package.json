@@ -7,7 +7,7 @@
         "build": "vite build",
         "dev": "vite",
         "serve": "php artisan serve",
-        "queue": "php artisan queue:listen --queue=default,statsim --tries=1 --timeout=0",
+        "queue": "php artisan queue:listen --queue=default,statsim,statsim-downloads --tries=1 --timeout=0",
         "logs": "php artisan pail --timeout=0",
         "lint": "php vendor/bin/pint --test",
         "test": "composer test"

@@ -60,6 +60,6 @@ class StatsimDownloadNotifier
         $skipped = $result->skipped > 0 ? "Skipped {$result->skipped} day(s) already downloaded. " : '';
         $waiting = $result->waiting > 0 ? "{$result->waiting} day(s) were already on the queue. " : '';
 
-        return $range.$skipped.$waiting.'The calendar updates as the "statsim" queue downloads them, several days at a time.';
+        return $range.$skipped.$waiting.'The calendar updates as they download, five days at a time.';
     }
 }

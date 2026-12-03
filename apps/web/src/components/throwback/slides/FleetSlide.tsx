@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FleetStats } from '@/types/throwback';
 import { useTranslation } from '@/lib/i18n';
 import type { Translations } from '@/lib/i18n/translations/en';
@@ -7,7 +7,7 @@ import { soundManager } from '@/lib/sounds';
 import { SlideBody } from '../primitives';
 import type { SlideProps } from './types';
 import { FleetCategories, FleetCruise, FleetRunnersUp } from './FleetBreakdown';
-import { FleetReveal } from './FleetReveal';
+import { FleetHangar, FleetReveal } from './FleetReveal';
 import { RichText } from '../RichText';
 import { HEADLINE, LEDE } from './slideText';
 
@@ -26,25 +26,47 @@ function guessVerdict(guessed: string | null, fleet: FleetStats, text: FleetText
   return fill(text.guessUnflown, { type: guessed });
 }
 
-/** Slide 3, "your fleet": the most flown type behind a tap, then the rest of the hangar. */
-export function FleetSlide({ stats, guess }: SlideProps) {
+/**
+ * The recaps whose most flown type was revealed on this visit. The slide is built again each
+ * time the member comes back to it: without this it would be sealed again, and "next" would
+ * ask for the reveal on every pass.
+ */
+const revealedRecaps = new Set<string>();
+
+/**
+ * Slide 3, "your fleet": the most flown type behind a tap. The tap also brings the rest of the
+ * hangar into focus. Pressing "next" before the tap does the reveal instead of leaving.
+ */
+export function FleetSlide({ data, stats, guess, setNextStep }: SlideProps) {
   const { t, language } = useTranslation();
   const text = t.slides.fleet;
-  const [revealed, setRevealed] = useState(false);
+  const recap = `${data.cid}:${data.year}`;
+  const [revealed, setRevealed] = useState(() => revealedRecaps.has(recap));
   const { fleet } = stats;
   const top = fleet.top[0];
+
+  const reveal = useCallback(() => {
+    // The chime itself does not know about the mute button.
+    if (!soundManager.getMuted()) soundManager.playSuccess();
+    revealedRecaps.add(recap);
+    setRevealed(true);
+  }, [recap]);
+
+  // Whoever presses "next" without tapping the card gets the reveal first, and moves on with
+  // the press after it. Nobody leaves the slide without having seen the answer.
+  const waiting = Boolean(top) && !revealed;
+  useEffect(() => {
+    if (!waiting) return;
+
+    setNextStep(reveal);
+    return () => setNextStep(null);
+  }, [waiting, reveal, setNextStep]);
 
   if (!top) return null;
 
   const guessed = guess?.trim().toUpperCase() || null;
   // `types` counts every type flown; never show fewer than the list proves.
   const types = Math.max(fleet.types, fleet.top.length);
-
-  const reveal = () => {
-    // The chime itself does not know about the mute button.
-    if (!soundManager.getMuted()) soundManager.playSuccess();
-    setRevealed(true);
-  };
 
   return (
     <SlideBody
@@ -59,9 +81,11 @@ export function FleetSlide({ stats, guess }: SlideProps) {
       {/* These sections are not cards, so they get a little more air than SlideBody gives. */}
       <div className="flex flex-col gap-3.5 lg:gap-4">
         <FleetReveal top={top} verdict={guessVerdict(guessed, fleet, text)} revealed={revealed} onReveal={reveal} />
-        <FleetRunnersUp fleet={fleet} />
-        <FleetCategories categories={fleet.categories} />
-        <FleetCruise cruise={fleet.highest_cruise} />
+        <FleetHangar sealed={!revealed} onReveal={reveal}>
+          <FleetRunnersUp fleet={fleet} />
+          <FleetCategories categories={fleet.categories} />
+          <FleetCruise cruise={fleet.highest_cruise} />
+        </FleetHangar>
       </div>
     </SlideBody>
   );

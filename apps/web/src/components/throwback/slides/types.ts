@@ -18,4 +18,11 @@ export interface SlideProps {
   onReplay: () => void;
   /** Leave the replay and ask for another CID. */
   onReset: () => void;
+  /**
+   * Lets a slide take the next "next". While a step is set, the next press (the button, a
+   * swipe, the arrow key or space) runs that step once and stays on the slide; the press
+   * after it moves on. Pass null when nothing is waiting. For a slide that holds something
+   * back until the member acts, so that pressing "next" does not skip it.
+   */
+  setNextStep: (step: (() => void) | null) => void;
 }

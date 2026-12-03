@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ThrowbackData, ThrowbackStats } from '@/types/throwback';
 import { soundManager } from '@/lib/sounds';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
@@ -44,7 +44,23 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
     [index, slides.length],
   );
   const previous = useCallback(() => goTo(index - 1), [goTo, index]);
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
+
+  // A slide can take the next "next" for a step of its own (see SlideProps.setNextStep).
+  const nextStep = useRef<(() => void) | null>(null);
+  const setNextStep = useCallback((step: (() => void) | null) => {
+    nextStep.current = step;
+  }, []);
+  const next = useCallback(() => {
+    const step = nextStep.current;
+
+    if (step) {
+      nextStep.current = null;
+      step();
+      return;
+    }
+
+    goTo(index + 1);
+  }, [goTo, index]);
 
   const toggleMute = () => {
     soundManager.setMuted(!muted);
@@ -128,7 +144,7 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
             <p className="tb-eyebrow mb-4 hidden text-tb-mint lg:block">
               {index + 1} · {t.common.slideTitles[current.id]}
             </p>
-            <Slide data={data} stats={stats} guess={guess} onShare={() => setPhase('share')} onReplay={() => setIndex(0)} onReset={onReset} />
+            <Slide data={data} stats={stats} guess={guess} onShare={() => setPhase('share')} onReplay={() => setIndex(0)} onReset={onReset} setNextStep={setNextStep} />
           </div>
         </main>
 

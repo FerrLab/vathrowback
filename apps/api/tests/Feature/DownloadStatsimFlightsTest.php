@@ -5,10 +5,12 @@ use App\Jobs\DownloadStatsimFlightsForDay;
 use App\Models\StatsimFlight;
 use App\Models\StatsimFlightDownload;
 use App\Services\StatsimService;
-use Illuminate\Bus\PendingBatch;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 function statsimFlight(int $id, string $loggedOn): array
 {
@@ -91,23 +93,82 @@ test('a failed request fails the job and marks the day as failed', function () {
     expect(StatsimFlightDownload::first()->status)->toBe(Status::FAILED);
 });
 
-test('the command queues one sequential job per day and skips completed days', function () {
+test('the command queues one job per day and skips completed days', function () {
     Bus::fake();
     StatsimFlightDownload::create(['date' => '2025-01-02', 'status' => Status::DONE]);
 
     $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-05'])
         ->assertSuccessful();
 
-    Bus::assertBatched(function (PendingBatch $batch) {
-        // A single chain, so the days run one after another.
-        $chain = $batch->jobs->first();
+    $days = Bus::dispatched(DownloadStatsimFlightsForDay::class)->map(fn ($job) => $job->date)->all();
 
-        return $batch->jobs->count() === 1
-            && $batch->queue() === 'statsim'
-            && collect($chain)->map(fn ($job) => $job->date)->all() === ['2025-01-01', '2025-01-03', '2025-01-04', '2025-01-05'];
-    });
+    expect($days)->toBe(['2025-01-01', '2025-01-03', '2025-01-04', '2025-01-05'])
+        ->and(StatsimFlightDownload::where('status', Status::PENDING)->count())->toBe(4);
+});
 
-    expect(StatsimFlightDownload::where('status', Status::PENDING)->count())->toBe(4);
+test('each day is a job of its own on the statsim queue, so one failure does not stop the others', function () {
+    Bus::fake();
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-03'])
+        ->assertSuccessful();
+
+    // Neither a batch nor a chain: no job waits for another one.
+    Bus::assertNothingBatched();
+
+    $jobs = Bus::dispatched(DownloadStatsimFlightsForDay::class);
+
+    expect($jobs)->toHaveCount(3)
+        ->and($jobs->every(fn ($job) => $job->queue === 'statsim' && $job->chained === []))->toBeTrue();
+});
+
+test('a day that is still waiting on the queue is not queued twice', function () {
+    Queue::fake();
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-02'])
+        ->expectsOutputToContain('Queued 2 day(s)')
+        ->assertSuccessful();
+
+    // January 1st and 2nd are already waiting: only the 3rd is new, and the command says so.
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-03'])
+        ->expectsOutputToContain('Queued 1 day(s) from 2025-01-03 to 2025-01-03')
+        ->expectsOutputToContain('2 day(s) were already on the queue')
+        ->assertSuccessful();
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-03'])
+        ->expectsOutputToContain('Nothing new to queue')
+        ->assertSuccessful();
+
+    Queue::assertPushed(DownloadStatsimFlightsForDay::class, 3);
+    Queue::assertPushedOn('statsim', DownloadStatsimFlightsForDay::class);
+});
+
+test('a day that is being downloaded keeps its status when it is queued again', function () {
+    Queue::fake();
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-01'])->assertSuccessful();
+
+    // The worker has picked the job up.
+    StatsimFlightDownload::firstWhere('date', '2025-01-01')->update(['status' => Status::RUNNING]);
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-01'])->assertSuccessful();
+
+    expect(StatsimFlightDownload::firstWhere('date', '2025-01-01')->status)->toBe(Status::RUNNING);
+});
+
+test('a day can be queued again once its job has finished', function () {
+    Queue::fake();
+    Http::fake(['statsim.test/api/Flights/Dates*' => Http::response([])]);
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-01'])->assertSuccessful();
+
+    // What the queue worker does with the job: run it, then free the day.
+    $job = Queue::pushed(DownloadStatsimFlightsForDay::class)->first();
+    $job->handle(app(StatsimService::class));
+    (new UniqueLock(app(Cache::class)))->release($job);
+
+    $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-01', '--force' => true])
+        ->assertSuccessful();
+
+    Queue::assertPushed(DownloadStatsimFlightsForDay::class, 2);
 });
 
 test('by default the command covers last year and this year up to today', function () {
@@ -116,9 +177,9 @@ test('by default the command covers last year and this year up to today', functi
 
     $this->artisan('statsim:download-flights')->assertSuccessful();
 
-    Bus::assertBatched(function (PendingBatch $batch) {
-        $dates = collect($batch->jobs->first())->map(fn ($job) => $job->date);
+    $days = Bus::dispatched(DownloadStatsimFlightsForDay::class)->map(fn ($job) => $job->date);
 
-        return $dates->first() === '2025-01-01' && $dates->last() === '2026-03-10' && $dates->count() === 434;
-    });
+    expect($days->first())->toBe('2025-01-01')
+        ->and($days->last())->toBe('2026-03-10')
+        ->and($days)->toHaveCount(434);
 });

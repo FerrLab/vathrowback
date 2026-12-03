@@ -6,7 +6,6 @@ use App\Enum\StatsimFlightDownload\CoverageState;
 use App\Filament\Actions\DownloadStatsimDayAction;
 use App\Filament\Actions\DownloadStatsimFlightsAction;
 use App\Services\StatsimCoverageService;
-use App\Services\StatsimDownloadService;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -69,7 +68,7 @@ class StatsimCoverage extends Page
     #[Computed]
     public function isDownloading(): bool
     {
-        return $this->coverage['summary']['in_progress'] > 0 || app(StatsimDownloadService::class)->isRunning();
+        return $this->coverage['summary']['in_progress'] > 0;
     }
 
     public function showYear(int $year): void

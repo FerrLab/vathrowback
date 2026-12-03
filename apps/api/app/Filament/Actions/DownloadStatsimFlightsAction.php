@@ -19,7 +19,7 @@ class DownloadStatsimFlightsAction
             ->label('Download flights')
             ->icon('heroicon-o-arrow-down-tray')
             ->modalHeading('Download StatSim flights')
-            ->modalDescription('Queues one job per day on the "statsim" queue, oldest day first. A day takes about 12 seconds.')
+            ->modalDescription('Queues one job per day on the "statsim" queue. The days download independently, as many at once as the queue has workers. A day takes about 12 seconds.')
             ->modalSubmitActionLabel('Queue download')
             ->fillForm(function (StatsimDownloadService $downloads): array {
                 [$from, $to] = $downloads->defaultRange();
@@ -31,7 +31,7 @@ class DownloadStatsimFlightsAction
                 DatePicker::make('to')->label('Last day')->required()->afterOrEqual('from')->maxDate(fn () => now('UTC')->endOfDay()),
                 Toggle::make('force')
                     ->label('Download again')
-                    ->helperText('Includes days that are already downloaded, and queues even while another download is running.'),
+                    ->helperText('Includes days that are already downloaded. A day that is still waiting on the queue is never queued twice.'),
             ])
             ->action(fn (array $data, StatsimDownloadService $downloads) => StatsimDownloadNotifier::report(
                 fn () => $downloads->queue($data['from'], $data['to'], (bool) ($data['force'] ?? false)),

@@ -67,10 +67,14 @@ Throwbacks read flights from the local `statsim_flights` table, so download them
 php artisan statsim:download-flights
 ```
 
-This queues a sequential batch on the `statsim` queue: one job per day, from January 1st of last year to today, oldest first. Each job fetches the day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`. Run the command again to resume after a failure, since days that are already done are skipped. Options:
+This puts one job per day on the `statsim` queue, from January 1st of last year to today. The jobs are independent: the queue's workers download as many days at once as there are workers (one locally, up to ten with Horizon in production), and a day that fails does not stop the others.
+
+Each job fetches its day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`.
+
+Run the command again at any time. It skips the days that are done and queues all the others, including days a previous run left failed or pending. A day whose job is still waiting or running is never queued twice. Options:
 
 - `--from=2025-06-01 --to=2025-06-30` to choose the days
-- `--force` to download days that are already done, or to queue a batch while another one is still running
+- `--force` to download days that are already done
 
 The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
 

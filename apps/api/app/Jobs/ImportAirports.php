@@ -6,10 +6,12 @@ use App\Services\AirportImporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * Imports an airports CSV uploaded in the admin panel, then deletes the upload.
+ * Downloads the current airports.csv from OurAirports and imports it.
+ *
+ * The job fetches the file itself. It must not be handed a file saved by the web container:
+ * a queue container has a disk of its own and would not find it.
  */
 class ImportAirports implements ShouldQueue
 {
@@ -19,16 +21,10 @@ class ImportAirports implements ShouldQueue
 
     public $tries = 1;
 
-    public function __construct(public string $disk, public string $path) {}
-
     public function handle(AirportImporter $importer): void
     {
-        try {
-            $count = $importer->import(Storage::disk($this->disk)->path($this->path));
+        $count = $importer->importFromOurAirports();
 
-            Log::info("Imported {$count} airports from {$this->path}.");
-        } finally {
-            Storage::disk($this->disk)->delete($this->path);
-        }
+        Log::info("Imported {$count} airports from OurAirports.");
     }
 }

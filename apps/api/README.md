@@ -95,12 +95,18 @@ A day with a gap counts as downloaded, so `statsim:download-flights` does not qu
 
 #### Airports
 
-The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet, country and continent) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
+The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet, country and continent) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: the app downloads it.
 
-1. Download `airports.csv` from <https://ourairports.com/data/>.
-2. In the admin panel, open **Data → Airports**, click **Import airports** and upload the file.
+In the admin panel, open **Data → Airports** and click **Import airports**. A queue job downloads the current file from OurAirports (about 13 MB) and imports it: existing airports are updated, new ones added. The download is deleted afterwards.
 
-The import runs on the queue: existing airports are updated, new ones added, and the uploaded file is deleted afterwards. The file is about 13 MB, so PHP's `upload_max_filesize` and `post_max_size` must allow it (the app accepts uploads up to 50 MB). On a server you can also run `php artisan airports:import path/to/airports.csv`.
+The job downloads the file itself, on purpose. A file uploaded in the admin panel would be saved on the web container, and the container that works the queue has a disk of its own.
+
+From the command line:
+
+- `php artisan airports:import` downloads the file and imports it at once, without the queue.
+- `php artisan airports:import path/to/airports.csv` imports a file that is already on the disk.
+
+The file is read from `https://davidmegginson.github.io/ourairports-data/airports.csv`, the address OurAirports publishes. Set `OURAIRPORTS_AIRPORTS_URL` to read it from somewhere else.
 
 ### Create an admin user
 
@@ -322,7 +328,7 @@ Two things follow from step 2:
 ### Things to know
 
 - **Health check:** `GET /up` on the web container. The image has no built-in health check, because the queue and scheduler containers have no web server.
-- **Shared storage for uploads:** the airports file is uploaded to the web container and imported by a queue job. Mount the same volume at `/app/storage/app` in the web and queue containers, or the import will not find the file.
+- **No shared disk:** the containers share nothing but the database and Redis. No job reads a file that another container saved, so no volume has to be mounted.
 - **User:** the processes run as `www-data`, not root. A mounted volume has to be writable by it.
 - **Admin users:** outside the local environment, only accounts with an `@ferrlab.com` e-mail can open the admin panel. Create the first one with the command in [Create an admin user](#create-an-admin-user), run inside the web container (`docker exec -it <container> php artisan tinker --execute="…"`).
 - **Horizon dashboard:** `/horizon` is open to any signed-in user.

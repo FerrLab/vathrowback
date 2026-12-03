@@ -3,6 +3,11 @@
 namespace App\Services;
 
 use App\Models\Airport;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use SplFileObject;
 
 /**
@@ -11,6 +16,11 @@ use SplFileObject;
 class AirportImporter
 {
     private const CHUNK = 1000;
+
+    /** Where a download is kept while it is imported: on the disk of the process that imports it. */
+    private const DOWNLOAD_DISK = 'local';
+
+    private const DOWNLOAD_DIRECTORY = 'airport-imports';
 
     /**
      * When two airports share a code, keep the bigger one.
@@ -25,6 +35,38 @@ class AirportImporter
     ];
 
     private const REQUIRED_COLUMNS = ['ident', 'type', 'name', 'latitude_deg', 'longitude_deg', 'elevation_ft', 'municipality'];
+
+    /**
+     * Downloads the current airports.csv from OurAirports and imports it.
+     *
+     * The process that imports the file is the one that downloads it. Nothing is passed from
+     * one container to another, so the web and queue containers need no shared disk.
+     *
+     * @return int the number of airports imported
+     *
+     * @throws RequestException|ConnectionException when the download fails
+     * @throws \InvalidArgumentException when the answer is not an OurAirports airports.csv
+     */
+    public function importFromOurAirports(): int
+    {
+        $disk = Storage::disk(self::DOWNLOAD_DISK);
+        $file = self::DOWNLOAD_DIRECTORY.'/'.Str::uuid().'.csv';
+
+        $disk->makeDirectory(self::DOWNLOAD_DIRECTORY);
+
+        try {
+            // About 13 MB: written straight to the disk, not held in memory.
+            Http::timeout(120)
+                ->retry(3, 2000)
+                ->sink($disk->path($file))
+                ->get(config('services.ourairports.airports_url'))
+                ->throw();
+
+            return $this->import($disk->path($file));
+        } finally {
+            $disk->delete($file);
+        }
+    }
 
     /**
      * @return int the number of airports imported

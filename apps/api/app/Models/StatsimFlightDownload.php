@@ -12,13 +12,15 @@ use Illuminate\Database\Eloquent\Model;
  */
 class StatsimFlightDownload extends Model
 {
-    protected $fillable = ['date', 'status', 'flights', 'started_at', 'completed_at', 'error'];
+    protected $fillable = ['date', 'status', 'flights', 'empty_hours', 'started_at', 'completed_at', 'error'];
 
     protected function casts(): array
     {
         return [
             'status' => Status::class,
             'flights' => 'integer',
+            // The hours (0 to 23, UTC) StatSim has no flights for: see StatsimGapService.
+            'empty_hours' => 'array',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];

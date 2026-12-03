@@ -13,7 +13,17 @@
         <p class="sc-stat-label">Missing</p>
         <p class="sc-stat-value">{{ number_format($summary['missing']) }}</p>
         <p class="sc-stat-note">
-            {{ $summary['missing'] === 0 ? 'No gaps' : \Illuminate\Support\Str::plural('day', $summary['missing']).' never downloaded' }}
+            {{ $summary['missing'] === 0 ? 'No day left out' : \Illuminate\Support\Str::plural('day', $summary['missing']).' never downloaded' }}
+        </p>
+    </x-filament::section>
+
+    <x-filament::section compact>
+        <p class="sc-stat-label">Gaps at StatSim</p>
+        <p class="sc-stat-value">{{ number_format($summary['empty_hours']) }}</p>
+        <p class="sc-stat-note">
+            {{ $summary['incomplete'] === 0
+                ? 'No hour without flights'
+                : \Illuminate\Support\Str::plural('hour', $summary['empty_hours']).' without flights, on '.number_format($summary['incomplete']).' '.\Illuminate\Support\Str::plural('day', $summary['incomplete']) }}
         </p>
     </x-filament::section>
 

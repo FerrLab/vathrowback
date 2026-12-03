@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use DateTimeInterface;
 use Illuminate\Bus\UniqueLock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use InvalidArgumentException;
@@ -37,10 +38,11 @@ class StatsimDownloadService
     }
 
     /**
-     * Queue every day from $from to $to (inclusive, UTC) on the "statsim" queue, one job per day.
+     * Queue every day from $from to $to (inclusive, UTC), one job per day, on the queue the
+     * downloads have to themselves.
      *
-     * The jobs are independent: the queue's workers download as many days at once as they can,
-     * and a day that fails does not stop the others.
+     * The jobs are independent: Horizon downloads five days at a time, and a day that fails
+     * does not stop the others.
      *
      * Days already downloaded are skipped, unless $force is set. Every other day is queued,
      * whatever its status says: a day left "pending" or "failed" by an earlier run is picked up
@@ -101,6 +103,51 @@ class StatsimDownloadService
         }
 
         return true;
+    }
+
+    /**
+     * How many days are marked as waiting on the queue or being downloaded.
+     */
+    public function waitingDays(): int
+    {
+        return $this->waiting()->count();
+    }
+
+    /**
+     * Forget every day that is marked as waiting or being downloaded: for when the queue was
+     * emptied, or a job was lost, and the day would otherwise say "queued" for ever.
+     *
+     * Each day can be queued again at once. A day that an earlier download had finished goes
+     * back to what that download left (its flights are still stored); the others go back to
+     * "not downloaded".
+     *
+     * @return int the number of days freed
+     */
+    public function clearWaiting(): int
+    {
+        $days = $this->waiting()->get();
+
+        foreach ($days as $day) {
+            $this->locks->release(new DownloadStatsimFlightsForDay($day->date->toDateString()));
+
+            if ($day->completed_at === null) {
+                $day->delete();
+
+                continue;
+            }
+
+            $day->update([
+                // As the job decides it: a day fetched before it had ended is only partly there.
+                'status' => $day->completed_at->gt($day->date->endOfDay()) ? Status::DONE : Status::PARTIAL,
+            ]);
+        }
+
+        return $days->count();
+    }
+
+    private function waiting(): Builder
+    {
+        return StatsimFlightDownload::query()->whereIn('status', [Status::PENDING, Status::RUNNING]);
     }
 
     /**

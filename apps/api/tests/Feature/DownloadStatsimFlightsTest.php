@@ -106,7 +106,7 @@ test('the command queues one job per day and skips completed days', function () 
         ->and(StatsimFlightDownload::where('status', Status::PENDING)->count())->toBe(4);
 });
 
-test('each day is a job of its own on the statsim queue, so one failure does not stop the others', function () {
+test('each day is a job of its own on the download queue, so one failure does not stop the others', function () {
     Bus::fake();
 
     $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-03'])
@@ -118,7 +118,7 @@ test('each day is a job of its own on the statsim queue, so one failure does not
     $jobs = Bus::dispatched(DownloadStatsimFlightsForDay::class);
 
     expect($jobs)->toHaveCount(3)
-        ->and($jobs->every(fn ($job) => $job->queue === 'statsim' && $job->chained === []))->toBeTrue();
+        ->and($jobs->every(fn ($job) => $job->queue === DownloadStatsimFlightsForDay::QUEUE && $job->chained === []))->toBeTrue();
 });
 
 test('a day that is still waiting on the queue is not queued twice', function () {
@@ -139,7 +139,7 @@ test('a day that is still waiting on the queue is not queued twice', function ()
         ->assertSuccessful();
 
     Queue::assertPushed(DownloadStatsimFlightsForDay::class, 3);
-    Queue::assertPushedOn('statsim', DownloadStatsimFlightsForDay::class);
+    Queue::assertPushedOn(DownloadStatsimFlightsForDay::QUEUE, DownloadStatsimFlightsForDay::class);
 });
 
 test('a day that is being downloaded keeps its status when it is queued again', function () {

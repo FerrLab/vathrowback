@@ -17,6 +17,7 @@ use App\Jobs\ReleaseThrowback;
 use App\Jobs\RunFetchTask;
 use App\Models\FetchTask;
 use App\Models\Throwback;
+use App\Support\Queues;
 use Carbon\Carbon;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
@@ -89,7 +90,7 @@ class ThrowbackService
 
     public function dispatchJobsInSequence(Throwback $throwback, array $fetchJobs, array $generateJobs): Batch
     {
-        $batch = Bus::batch($fetchJobs)->onQueue('statsim')
+        $batch = Bus::batch($fetchJobs)->onQueue(Queues::STATSIM)
             //->before()
             //->progress()
             ->then(function (Batch $batch) use ($throwback, $generateJobs) {

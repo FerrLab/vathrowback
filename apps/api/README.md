@@ -67,7 +67,7 @@ Throwbacks read flights from the local `statsim_flights` table, so download them
 php artisan statsim:download-flights
 ```
 
-This puts one job per day on the `statsim` queue, from January 1st of last year to today. The jobs are independent: the queue's workers download as many days at once as there are workers (one locally, up to ten with Horizon in production), and a day that fails does not stop the others.
+This puts one job per day on the `statsim-downloads` queue, from January 1st of last year to today. The downloads have that queue to themselves, so a long download never holds back the recaps members are waiting for. The jobs are independent: Horizon downloads five days at a time (the single local worker, one), and a day that fails does not stop the others.
 
 Each job fetches its day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`.
 
@@ -175,7 +175,15 @@ Errors are returned as JSON. A non-numeric CID gives `422`.
 
 ## Queues
 
-The queues are in Redis (`QUEUE_CONNECTION=redis`). `composer dev` and `pnpm dev` run a single `queue:listen` worker on both queues (`--queue=default,statsim`, so `default` jobs go first), which is enough locally. Use `php artisan queue:monitor redis:default,redis:statsim` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs two supervisors (`default`, and `statsim` for the slow StatSim fetches):
+The queues are in Redis (`QUEUE_CONNECTION=redis`). The app uses three, named in `App\Support\Queues`:
+
+| Queue | What runs on it | Horizon, in production |
+| --- | --- | --- |
+| `default` | Everything quick: rankings, stats, the airports import | Up to 10 at a time |
+| `statsim` | The fetch jobs of a recap, which ask StatSim for one member's flights and ATC sessions | Up to 10 at a time |
+| `statsim-downloads` | The download of whole days of StatSim flights | **5 at a time** |
+
+`composer dev` and `pnpm dev` run a single `queue:listen` worker on all three (`--queue=default,statsim,statsim-downloads`, in that order of priority), which is enough locally. Use `php artisan queue:monitor redis:default,redis:statsim,redis:statsim-downloads` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs one supervisor per queue (`config/horizon.php`):
 
 ```bash
 php artisan horizon
@@ -186,6 +194,22 @@ Also run the scheduler, which takes Horizon metric snapshots every five minutes:
 ```bash
 php artisan schedule:work
 ```
+
+A new queue needs a supervisor in `config/horizon.php` and a place in the two local worker commands (`package.json` and `composer.json`). `QueuesTest` fails when one is forgotten.
+
+### Clearing the queues
+
+```bash
+php artisan recap:clear-queues
+```
+
+This empties the three queues and resets what was waiting on them, which removing the jobs alone does not do:
+
+- **Recaps in progress are deleted**, with what they had fetched. Their jobs are gone, so they would never finish, and their members could not ask for a new one.
+- **StatSim days marked as queued or downloading are freed.** They go back to "not downloaded" on the coverage calendar (or to what an earlier download had finished), and can be queued again at once.
+- **Batches that never finished are removed.**
+
+It first lists what is waiting and asks for confirmation; `--force` skips the question (needed where nobody can answer, such as `docker exec` without `-it`). Finished recaps, downloaded days and failed jobs are not touched. A job that a worker has already started runs to its end.
 
 ## Tests and code style
 

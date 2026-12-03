@@ -6,6 +6,7 @@ use App\Enum\StatsimFlightDownload\Status;
 use App\Models\StatsimFlight;
 use App\Models\StatsimFlightDownload;
 use App\Services\StatsimService;
+use App\Support\Queues;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,9 +20,9 @@ use Throwable;
  * Flights are stored under their StatSim id, so running a day again updates rows instead of
  * duplicating them. The day is fetched in windows of services.statsim.flight_window_hours.
  *
- * Each day is a job of its own on the "statsim" queue. The days do not depend on each other:
- * the queue's workers download as many at once as there are workers, and a day that fails
- * does not hold the others back.
+ * Each day is a job of its own, on a queue of its own (Queues::STATSIM_DOWNLOADS). The days do
+ * not depend on each other: Horizon downloads five at a time, and a day that fails does not
+ * hold the others back.
  *
  * Unique per day: while a day is waiting or being downloaded, queueing it again does nothing.
  */
@@ -29,7 +30,7 @@ class DownloadStatsimFlightsForDay implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public const QUEUE = 'statsim';
+    public const QUEUE = Queues::STATSIM_DOWNLOADS;
 
     public $timeout = 450;
 

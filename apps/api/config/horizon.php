@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Queues;
 use Illuminate\Support\Str;
 
 return [
@@ -98,6 +99,9 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        // A long download keeps days waiting on purpose: two years of days, five at a time,
+        // take about half an hour.
+        'redis:'.Queues::STATSIM_DOWNLOADS => 3600,
     ],
 
     /*
@@ -197,9 +201,10 @@ return [
     */
 
     'defaults' => [
+        // One supervisor per queue of the app (App\Support\Queues).
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default'],
+            'queue' => [Queues::DEFAULT],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 5,
@@ -210,9 +215,10 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+        // The fetch jobs of the recaps members are waiting for.
         'supervisor-2' => [
             'connection' => 'redis',
-            'queue' => ['statsim'],
+            'queue' => [Queues::STATSIM],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 30,
@@ -220,6 +226,22 @@ return [
             'maxJobs' => 0,
             'memory' => 512,
             'tries' => 3,
+            'timeout' => 480,
+            'nice' => 0,
+        ],
+        // The download of whole days of StatSim flights: at most five days at a time, apart
+        // from the recaps so a long download never holds them back.
+        'supervisor-3' => [
+            'connection' => 'redis',
+            'queue' => [Queues::STATSIM_DOWNLOADS],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 5,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 512,
+            'tries' => 3,
+            // Above the 450 seconds a day's job may take.
             'timeout' => 480,
             'nice' => 0,
         ],
@@ -237,6 +259,11 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-3' => [
+                'maxProcesses' => 5,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
         ],
 
         'local' => [
@@ -245,6 +272,9 @@ return [
             ],
             'supervisor-2' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-3' => [
+                'maxProcesses' => 5,
             ],
         ],
     ],

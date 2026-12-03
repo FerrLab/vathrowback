@@ -80,6 +80,19 @@ The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day 
 
 You can do the same from the admin panel: **Data → StatSim coverage** shows a calendar of the days downloaded, queued, failed and missing. **Download flights** queues a range of days, and a click on a day downloads that day again.
 
+#### Gaps at StatSim
+
+StatSim's own records have holes: hours, sometimes weeks, for which it has no flights at all. Nothing can be downloaded for those hours, so **a flight a member flew in a gap is in no recap**. A gap is not a failed download: when StatSim has nothing for a window it answers `404`, and the day is downloaded as far as StatSim has it.
+
+The hours of each day that StatSim has no flights for are kept with the day (`statsim_flight_downloads.empty_hours`, a list of UTC hours from 0 to 23). An hour is empty when no stored flight departed or arrived in it: on VATSIM hundreds of flights do in any hour, and none in an hour StatSim has no flights for. This is read from `statsim_flights`, not asked from StatSim, so it also finds what the 6-hour windows hide: an empty hour inside a window that has flights. Log-on times are no use for this, because StatSim has them inside its gaps too.
+
+- **On the coverage page**, a day with a gap is striped. Its tooltip says which hours are empty, a card says how many hours the year is short of, and **Gaps at StatSim** under the calendar lists every gap with its start, end and length. Hours that follow each other are one gap, also over midnight.
+- **On the command line**, `php artisan statsim:gaps` prints the same list for every downloaded day (`--year=2026` for one year).
+
+Every download checks the hours of its day. Days downloaded before the hours were kept have never been checked: `statsim:gaps` checks them first, then lists. Run it once after updating. `--again` checks every downloaded day again. Neither sends a request to StatSim.
+
+A day with a gap counts as downloaded, so `statsim:download-flights` does not queue it again. If StatSim fills a gap later, download those days with `--force`, or click them on the calendar.
+
 #### Airports
 
 The `airports` table (ICAO, name, city, latitude, longitude, altitude in feet, country and continent) is loaded from the [OurAirports](https://ourairports.com/data/) `airports.csv`, which is public domain. The file isn't kept in the repository: an admin uploads it.
@@ -122,6 +135,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | --- | --- | --- |
 | `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
+| `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.

@@ -117,7 +117,13 @@ class StatsimService
             'completed_at' => now()
         ]);
 
-        if ($response->getStatusCode() !== 200 && $response->getStatusCode() != 404) {
+        // StatSim has no empty list: when it holds nothing for the request (hours without
+        // flights, a member without ATC sessions) it answers 404, with "" as the body.
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        if ($response->status() !== 200) {
             throw new \Exception(
                 "Error while fetching data from VATSIM: status " . $response->status() . " body: " . $response->body(
                 ) . " request: " . json_encode(['url' => $url, 'params' => $params])

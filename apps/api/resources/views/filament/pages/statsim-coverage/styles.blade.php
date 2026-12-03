@@ -33,6 +33,8 @@
 
     /* Dark text on the bright fills, white on the dark red: every pair passes 4.5:1. */
     .sc-day-done { background: var(--success-500); }
+    /* Downloaded, with holes: the green of a downloaded day, striped. */
+    .sc-day-incomplete { background: repeating-linear-gradient(135deg, var(--success-500) 0 5px, var(--success-300) 5px 10px); border-color: var(--success-600); }
     .sc-day-partial { background: var(--info-400); }
     .sc-day-running { background: var(--primary-400); animation: sc-pulse 1.6s ease-in-out infinite; }
     .sc-day-pending { background: var(--gray-200); border: 1px dashed var(--gray-500); }
@@ -44,6 +46,15 @@
     .sc-legend li { display: flex; align-items: center; gap: .5rem; }
     .sc-day-swatch { width: .875rem; flex: none; animation: none; }
     .sc-day-future.sc-day-swatch { border: 1px solid var(--gray-300); }
+
+    .sc-gaps { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--gray-950); }
+    .sc-gaps th, .sc-gaps td { padding: .5rem .75rem; text-align: left; border-bottom: 1px solid var(--gray-200); }
+    .sc-gaps thead th { font-size: .8125rem; font-weight: 500; color: var(--gray-500); }
+    .sc-gaps tfoot th, .sc-gaps tfoot td { font-weight: 600; border-bottom: 0; }
+    .sc-gaps .sc-gaps-number { text-align: right; }
+    .sc-gaps-note, .sc-gaps-empty { font-size: .875rem; color: var(--gray-600); }
+    .sc-gaps-note { margin-bottom: .75rem; }
+    .sc-gaps-note code { font-size: .8125rem; padding: .125rem .375rem; border-radius: .25rem; background: var(--gray-100); color: var(--gray-950); }
 
     @keyframes sc-pulse { 50% { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) {
@@ -59,4 +70,8 @@
     :where(.dark) .sc-day-future { color: var(--gray-600); }
     :where(.dark) .sc-day-future.sc-day-swatch { border-color: var(--gray-600); }
     :where(.dark) .sc-legend { color: var(--gray-400); }
+    :where(.dark) .sc-gaps { color: #fff; }
+    :where(.dark) .sc-gaps th, :where(.dark) .sc-gaps td { border-color: var(--gray-700); }
+    :where(.dark) .sc-gaps thead th, :where(.dark) .sc-gaps-note, :where(.dark) .sc-gaps-empty { color: var(--gray-400); }
+    :where(.dark) .sc-gaps-note code { background: var(--gray-800); color: #fff; }
 </style>

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enum\StatsimFlightDownload\Status;
 use App\Models\StatsimFlight;
 use App\Models\StatsimFlightDownload;
+use App\Services\StatsimGapService;
 use App\Services\StatsimService;
 use App\Support\Queues;
 use Carbon\CarbonImmutable;
@@ -19,6 +20,9 @@ use Throwable;
  *
  * Flights are stored under their StatSim id, so running a day again updates rows instead of
  * duplicating them. The day is fetched in windows of services.statsim.flight_window_hours.
+ *
+ * StatSim has no flights for some hours (holes in its own records). They are not a failure:
+ * the day is downloaded as far as StatSim has it, and the empty hours are kept with the day.
  *
  * Each day is a job of its own, on a queue of its own (Queues::STATSIM_DOWNLOADS). The days do
  * not depend on each other: Horizon downloads five at a time, and a day that fails does not
@@ -67,7 +71,7 @@ class DownloadStatsimFlightsForDay implements ShouldBeUnique, ShouldQueue
         return [30, 120];
     }
 
-    public function handle(StatsimService $statsim): void
+    public function handle(StatsimService $statsim, StatsimGapService $gaps): void
     {
         $day = CarbonImmutable::parse($this->date, 'UTC')->startOfDay();
         $download = StatsimFlightDownload::updateOrCreate(
@@ -93,6 +97,7 @@ class DownloadStatsimFlightsForDay implements ShouldBeUnique, ShouldQueue
             // A day that has not ended yet is downloaded again on the next run.
             'status' => $day->endOfDay()->isPast() ? Status::DONE : Status::PARTIAL,
             'flights' => count($ids),
+            'empty_hours' => $gaps->emptyHours($day),
             'completed_at' => now(),
         ]);
     }

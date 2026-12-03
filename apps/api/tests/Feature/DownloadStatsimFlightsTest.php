@@ -4,6 +4,7 @@ use App\Enum\StatsimFlightDownload\Status;
 use App\Jobs\DownloadStatsimFlightsForDay;
 use App\Models\StatsimFlight;
 use App\Models\StatsimFlightDownload;
+use App\Services\StatsimGapService;
 use App\Services\StatsimService;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository as Cache;
@@ -46,7 +47,7 @@ test('a day is downloaded in windows and stored under the StatSim id', function 
             ->push([statsimFlight(4, '2025-03-01T23:30:00Z')]),
     ]);
 
-    (new DownloadStatsimFlightsForDay('2025-03-01'))->handle(app(StatsimService::class));
+    (new DownloadStatsimFlightsForDay('2025-03-01'))->handle(app(StatsimService::class), app(StatsimGapService::class));
 
     Http::assertSentCount(4);
     Http::assertSent(fn (Request $request) => $request->hasHeader('X-API-Key', 'test-key')
@@ -68,8 +69,8 @@ test('downloading a day again does not duplicate flights', function () {
     Http::fake(['statsim.test/api/Flights/Dates*' => Http::response([statsimFlight(1, '2025-03-01T01:00:00Z')])]);
 
     $job = new DownloadStatsimFlightsForDay('2025-03-01');
-    $job->handle(app(StatsimService::class));
-    $job->handle(app(StatsimService::class));
+    $job->handle(app(StatsimService::class), app(StatsimGapService::class));
+    $job->handle(app(StatsimService::class), app(StatsimGapService::class));
 
     expect(StatsimFlight::count())->toBe(1);
 });
@@ -77,7 +78,7 @@ test('downloading a day again does not duplicate flights', function () {
 test('a day that has not ended yet is marked partial', function () {
     Http::fake(['statsim.test/api/Flights/Dates*' => Http::response([])]);
 
-    (new DownloadStatsimFlightsForDay(now('UTC')->toDateString()))->handle(app(StatsimService::class));
+    (new DownloadStatsimFlightsForDay(now('UTC')->toDateString()))->handle(app(StatsimService::class), app(StatsimGapService::class));
 
     expect(StatsimFlightDownload::first()->status)->toBe(Status::PARTIAL);
 });
@@ -87,10 +88,109 @@ test('a failed request fails the job and marks the day as failed', function () {
 
     $job = new DownloadStatsimFlightsForDay('2025-03-01');
 
-    expect(fn () => $job->handle(app(StatsimService::class)))->toThrow(Exception::class);
+    expect(fn () => $job->handle(app(StatsimService::class), app(StatsimGapService::class)))->toThrow(Exception::class);
 
     $job->failed(new Exception('Invalid API key'));
     expect(StatsimFlightDownload::first()->status)->toBe(Status::FAILED);
+});
+
+/**
+ * One flight for each of the given hours of the day, which departs and arrives inside its hour.
+ *
+ * @param  array<int, int>  $hours
+ */
+function statsimFlightsInHours(string $date, array $hours): array
+{
+    return array_map(fn (int $hour) => [
+        ...statsimFlight(1000 + $hour, sprintf('%sT%02d:05:00Z', $date, $hour)),
+        'departed' => sprintf('%sT%02d:10:00Z', $date, $hour),
+        'arrived' => sprintf('%sT%02d:50:00Z', $date, $hour),
+    ], $hours);
+}
+
+/*
+ * StatSim's own records have holes: hours for which it holds no flight at all. For a window
+ * of such hours it answers 404, with an empty JSON string as the body. Nothing can be
+ * downloaded for those hours, today or later, so they are not a failure of the download.
+ */
+describe('hours StatSim has no flights for', function () {
+    it('are not a failure: the rest of the day is downloaded, and the hours are kept', function () {
+        Http::fake([
+            'statsim.test/api/Flights/Dates*' => Http::sequence()
+                ->push('""', 404)
+                // 06:00 is empty too, inside a window that has flights: what 1 May 2026 looks like.
+                ->push(statsimFlightsInHours('2025-03-01', range(7, 11)))
+                ->push(statsimFlightsInHours('2025-03-01', range(12, 15)))
+                ->push('""', 404),
+        ]);
+
+        (new DownloadStatsimFlightsForDay('2025-03-01'))->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        $download = StatsimFlightDownload::first();
+        expect($download->status)->toBe(Status::DONE)
+            ->and($download->error)->toBeNull()
+            ->and($download->flights)->toBe(9)
+            ->and($download->empty_hours)->toBe([0, 1, 2, 3, 4, 5, 6, 16, 17, 18, 19, 20, 21, 22, 23]);
+    });
+
+    it('can be the whole day, whatever the size of the windows', function (int $windowHours) {
+        config(['services.statsim.flight_window_hours' => $windowHours]);
+        Http::fake(['statsim.test/api/Flights/Dates*' => Http::response('""', 404)]);
+
+        (new DownloadStatsimFlightsForDay('2025-03-01'))->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        $download = StatsimFlightDownload::first();
+        expect($download->status)->toBe(Status::DONE)
+            ->and($download->flights)->toBe(0)
+            ->and($download->empty_hours)->toBe(range(0, 23));
+    })->with([6, 5, 24]);
+
+    it('are none on a day with flights in every hour', function () {
+        Http::fake([
+            'statsim.test/api/Flights/Dates*' => Http::sequence()
+                ->push(statsimFlightsInHours('2025-03-01', range(0, 5)))
+                ->push(statsimFlightsInHours('2025-03-01', range(6, 11)))
+                ->push(statsimFlightsInHours('2025-03-01', range(12, 17)))
+                ->push(statsimFlightsInHours('2025-03-01', range(18, 23))),
+        ]);
+
+        (new DownloadStatsimFlightsForDay('2025-03-01'))->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        expect(StatsimFlightDownload::first()->empty_hours)->toBe([]);
+    });
+
+    it('are read again when the day is downloaded again', function () {
+        Http::fake([
+            'statsim.test/api/Flights/Dates*' => Http::sequence()
+                ->push('""', 404)->push('""', 404)->push('""', 404)->push('""', 404)
+                // StatSim has filled its hole since.
+                ->push(statsimFlightsInHours('2025-03-01', range(0, 5)))
+                ->push(statsimFlightsInHours('2025-03-01', range(6, 11)))
+                ->push(statsimFlightsInHours('2025-03-01', range(12, 17)))
+                ->push(statsimFlightsInHours('2025-03-01', range(18, 23))),
+        ]);
+
+        $job = new DownloadStatsimFlightsForDay('2025-03-01');
+        $job->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        expect(StatsimFlightDownload::first()->empty_hours)->toHaveCount(24);
+
+        $job->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        expect(StatsimFlightDownload::first()->empty_hours)->toBe([]);
+    });
+
+    it('do not include the hours of today that have not ended', function () {
+        $this->travelTo(now('UTC')->setDate(2026, 3, 10)->setTime(7, 30));
+        Http::fake(['statsim.test/api/Flights/Dates*' => Http::response([])]);
+
+        (new DownloadStatsimFlightsForDay('2026-03-10'))->handle(app(StatsimService::class), app(StatsimGapService::class));
+
+        $download = StatsimFlightDownload::first();
+        // 07:00 is still going on, and the rest of the day has not started.
+        expect($download->status)->toBe(Status::PARTIAL)
+            ->and($download->empty_hours)->toBe(range(0, 6));
+    });
 });
 
 test('the command queues one job per day and skips completed days', function () {
@@ -162,7 +262,7 @@ test('a day can be queued again once its job has finished', function () {
 
     // What the queue worker does with the job: run it, then free the day.
     $job = Queue::pushed(DownloadStatsimFlightsForDay::class)->first();
-    $job->handle(app(StatsimService::class));
+    $job->handle(app(StatsimService::class), app(StatsimGapService::class));
     (new UniqueLock(app(Cache::class)))->release($job);
 
     $this->artisan('statsim:download-flights', ['--from' => '2025-01-01', '--to' => '2025-01-01', '--force' => true])

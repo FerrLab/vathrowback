@@ -1,6 +1,7 @@
 import { useTranslation } from '@/lib/i18n';
 import { fill } from '@/lib/format';
 import { PillButton, ShareIcon } from '../primitives';
+import { AirspaceInvitation } from './AirspaceInvitation';
 import { SummaryLogbook } from './SummaryLogbook';
 import type { SlideProps } from './types';
 
@@ -40,6 +41,7 @@ export function SummarySlide({ data, stats, onShare, onReplay, onReset }: SlideP
               {text.reset}
             </PillButton>
           </div>
+          <AirspaceInvitation className="mt-1 lg:mt-3.5" />
         </div>
       </div>
     </div>

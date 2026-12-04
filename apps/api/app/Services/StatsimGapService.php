@@ -9,6 +9,7 @@ use App\Support\StatsimGap;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Finds the hours for which StatSim has no flights.
@@ -27,6 +28,9 @@ use Illuminate\Support\Collection;
  */
 class StatsimGapService
 {
+    /** How long summary() keeps its answer. */
+    private const SUMMARY_SECONDS = 600;
+
     /**
      * The hours of a downloaded day (0 to 23, UTC) for which StatSim has no flights.
      *
@@ -82,6 +86,31 @@ class StatsimGapService
                 ->map(fn (int $hour) => $download->date->addHours($hour)));
 
         return collect(StatsimGap::fromHours($hours));
+    }
+
+    /**
+     * The gaps of one year as plain data, for the public API.
+     *
+     * Kept for ten minutes: the landing page of the web app asks on every visit, and the list
+     * changes only when a day is downloaded or checked again.
+     *
+     * @return array{year: int, hours: int, gaps: array<int, array{from: string, to: string, hours: int}>}
+     */
+    public function summary(int $year): array
+    {
+        return Cache::remember("statsim:gaps:{$year}", self::SUMMARY_SECONDS, function () use ($year) {
+            $gaps = $this->gaps($year);
+
+            return [
+                'year' => $year,
+                'hours' => (int) $gaps->sum(fn (StatsimGap $gap) => $gap->hours()),
+                'gaps' => $gaps->map(fn (StatsimGap $gap) => [
+                    'from' => $gap->from->toIso8601ZuluString(),
+                    'to' => $gap->to->toIso8601ZuluString(),
+                    'hours' => $gap->hours(),
+                ])->all(),
+            ];
+        });
     }
 
     /**

@@ -88,6 +88,7 @@ The hours of each day that StatSim has no flights for are kept with the day (`st
 
 - **On the coverage page**, a day with a gap is striped. Its tooltip says which hours are empty, a card says how many hours the year is short of, and **Gaps at StatSim** under the calendar lists every gap with its start, end and length. Hours that follow each other are one gap, also over midnight.
 - **On the command line**, `php artisan statsim:gaps` prints the same list for every downloaded day (`--year=2026` for one year).
+- **For members**, the landing page of the web app shows a warning across the page while the recap year has gaps, with the exact dates one click away. It reads them from `GET /api/statsim/gaps`.
 
 Every download checks the hours of its day. Days downloaded before the hours were kept have never been checked: `statsim:gaps` checks them first, then lists. Run it once after updating. `--again` checks every downloaded day again. Neither sends a request to StatSim.
 
@@ -190,6 +191,7 @@ php artisan throwback:stats 1234567  # one member
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
+| `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
 

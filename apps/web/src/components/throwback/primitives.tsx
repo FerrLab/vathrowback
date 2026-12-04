@@ -62,6 +62,15 @@ export const CheckIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** A caution triangle, for a warning. */
+export const CautionIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 4l9 15.5h-18z" />
+    <path d="M12 10v4.5" />
+    <path d="M12 17.2v.01" />
+  </Icon>
+);
+
 export const CloseIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M18 6l-12 12" />

@@ -8,6 +8,7 @@ import { DataGapsNotice } from './entry/DataGapsNotice';
 import { HeroPreview } from './entry/HeroPreview';
 import { Formats, WhatsNew } from './entry/LandingSections';
 import { QueueLine } from './entry/QueueLine';
+import { RecapTotals } from './entry/RecapTotals';
 import { SiteFooter } from './SiteFooter';
 
 export interface LandingProps {
@@ -100,6 +101,7 @@ export function Landing({ onSubmit, error, queueCount }: LandingProps) {
               <CidForm variant="pass" className="lg:hidden" {...form} />
               <CidForm variant="inline" className="hidden lg:flex" {...form} />
               <QueueLine count={queueCount} />
+              <RecapTotals />
             </div>
 
             <HeroPreview className="hidden lg:block" />

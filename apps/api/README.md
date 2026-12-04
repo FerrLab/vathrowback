@@ -154,6 +154,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
+| `RecapTotalsService` | Adds up the delivered recaps of a year, with their flights and hours online | `GET /api/totals` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -202,6 +203,7 @@ php artisan throwback:stats 1234567  # one member
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
 | `GET` | `/api/throwback/queue/pace` | How fast the queue moves: `{ "seconds_per_position": 18.4, "measured": true, "sample": 20 }`. See [Estimated wait](#estimated-wait). The answer is kept for 30 seconds |
+| `GET` | `/api/totals` | What this year's delivered recaps add up to: `{ "year": 2026, "recaps": 12044, "flights": 1566021, "hours_online": 1830412 }`. The web app shows it on its landing page. The answer is kept for five minutes |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
 | `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 

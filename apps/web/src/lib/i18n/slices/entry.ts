@@ -61,6 +61,16 @@ const en = {
     /** {time} is the measured pace of the queue: "18 s" or "3 min". */
     queuePace: 'about {time} each',
     queueEmpty: 'No queue right now: you are number one for departure.',
+    /** What this year's recaps add up to, under the CID form. Each name stands under its number. */
+    totals: {
+      label: 'This year so far',
+      recapsOne: 'recap served this year',
+      recapsOther: 'recaps served this year',
+      flightsOne: 'flight replayed',
+      flightsOther: 'flights replayed',
+      hoursOne: 'hour on the network',
+      hoursOther: 'hours on the network',
+    },
     /** The share cards drawn next to the desktop headline. */
     preview: {
       headline: 'My year on the network',
@@ -207,6 +217,15 @@ const pt: typeof en = {
     queueOther: '{count} pilotos na fila agora',
     queuePace: 'cerca de {time} cada',
     queueEmpty: 'Sem fila agora: você é o número um para decolagem.',
+    totals: {
+      label: 'Este ano até agora',
+      recapsOne: 'recap entregue este ano',
+      recapsOther: 'recaps entregues este ano',
+      flightsOne: 'voo revivido',
+      flightsOther: 'voos revividos',
+      hoursOne: 'hora na rede',
+      hoursOther: 'horas na rede',
+    },
     preview: {
       headline: 'Meu ano na rede',
       flights: 'Voos',

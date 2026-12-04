@@ -347,7 +347,7 @@ A starting point for each container. The numbers for the queue container are wor
 
 | Container | CPU request / limit | Memory request / limit | How many |
 | --- | --- | --- | --- |
-| Queues (`php artisan horizon`) | 1 / 4 | 6 Gi / 8 Gi | **Exactly one** |
+| Queues (`php artisan horizon`) | 1 / 4 | 6 Gi / 8 Gi | One, or more for more recaps at a time |
 | Web (API and admin panel) | 500m / 2 | 512 Mi / 1 Gi | Two or more |
 | Scheduler (`php artisan schedule:work`) | 50m / 500m | 128 Mi / 256 Mi | Exactly one |
 | Site (`vatrecap-frontend`, nginx) | 50m / 200m | 32 Mi / 128 Mi | Two |
@@ -356,12 +356,12 @@ A starting point for each container. The numbers for the queue container are wor
 
 - **Memory: 2 Gi, plus 100 Mi for each statsim process.** A worker holds about 50 MB of PHP memory after it starts and does not grow with the flights it reads, and the process around it adds to that. The 2 Gi are for Horizon itself, the ten workers of the `default` queue and the nightly download of flights, whose workers are the heavy ones (up to 512 MB each, five at most).
 - **CPU: little.** A statsim worker waits about a second for each answer from StatSim and spends under a millisecond of CPU on it. The CPU goes to the stats jobs and the download of flights.
-- **One container only.** `maxProcesses` counts for each `php artisan horizon` that runs. A second container doubles the requests to StatSim and the database connections.
+- **More containers, more capacity.** `maxProcesses` counts for each `php artisan horizon` that runs, so a second container is 40 more statsim processes. It also brings its own workers for the other two queues: with two containers, ten days of flights download at a time, not five.
 
 **What more processes cost outside the container:**
 
-- **StatSim.** Each process makes one request at a time, and an answer takes about a second: 40 processes are up to 40 requests a second. When StatSim refuses or slows down, the fetch jobs fail and the recap is lost. Ask StatSim before going higher.
-- **PostgreSQL connections.** One for each worker: 10 + 40 + 5 for the three queues, plus the web containers. PostgreSQL allows 100 by default (`max_connections`).
+- **StatSim: nothing that holds the number back.** Each process makes one request at a time, and an answer takes about a second: 40 processes are up to 40 requests a second. StatSim has essentially no limit on requests. Only when it is down or slow do fetch jobs fail and recaps get lost, whatever the number of processes.
+- **PostgreSQL connections.** One for each worker: 10 + 40 + 5 for each queue container, plus the web containers. `max_connections` has to cover them. PostgreSQL's default is 100; production allows 5000.
 
 **What it buys.** A recap is one request to StatSim for each flight of the member's year, plus twelve for the ATC sessions. A member who flew at least ten times in the year has about 130 flights on average (half of them have fewer than 61), so a recap is about 140 seconds of work, spread over the processes. Forty processes deliver up to about 17 recaps a minute. Ten delivered about 4.
 

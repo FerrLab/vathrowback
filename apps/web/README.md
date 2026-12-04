@@ -110,6 +110,17 @@ Before it shows anything, the app asks the API whether the site is open (`GET /a
 
 The scene is an SVG in `src/components/throwback/construction/`: the machines are in `machines.tsx`, the picture in `ConstructionScene.tsx` and the motion in `construction.css`. It stands still for people who ask their system for reduced motion.
 
+## The numbers on the landing page
+
+Under the CID form, the landing page says what this year's recaps add up to so far: recaps served, flights replayed and hours on the network.
+
+- The app reads them from the API (`GET /api/totals`, see `src/lib/totals.ts`). The row is `entry/RecapTotals.tsx`.
+- Nothing is shown until the first recap of the year is delivered, or when the API cannot be reached.
+
+## The invitation at the end
+
+The last slide ends with one line under its buttons: an invitation to Airspace, FerrLab's platform to run a virtual airline (`slides/AirspaceInvitation.tsx`). It opens `AIRSPACE_URL` (`src/lib/contact.ts`) in a new tab. The texts are in `slidesSecond.ts`, in both languages.
+
 ## The estimated wait
 
 While a recap waits in the queue, the app shows two estimates: the pace next to the size of the queue on the landing page ("about 18 s each"), and the time a member's turn should come on the holding screen ("expect further clearance 1542Z").

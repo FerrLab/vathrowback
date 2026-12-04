@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enum\StatsimFlightDownload\CoverageState;
+use App\Enum\StatsimFlightDownload\Status;
 use App\Models\StatsimFlightDownload;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -75,6 +76,20 @@ class StatsimCoverageService
                 'weeks' => $this->weeks($monthDays),
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * Whether every day of the year is downloaded. Only then does a recap of that year have
+     * all the member's flights.
+     */
+    public function isComplete(int $year): bool
+    {
+        $downloaded = StatsimFlightDownload::query()
+            ->whereBetween('date', ["$year-01-01", "$year-12-31"])
+            ->where('status', Status::DONE)
+            ->count();
+
+        return $downloaded >= CarbonImmutable::create($year, 1, 1, 0, 0, 0, 'UTC')->daysInYear;
     }
 
     /**

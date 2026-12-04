@@ -28,7 +28,7 @@ class GenerateFlightPairRanking implements ShouldQueue
      */
     public function handle(): void
     {
-        $this->throwback->update(['status' => Status::BUILDING]);
+        $this->throwback->enter(Status::BUILDING);
 
         $this->throwback->flightPairRanking()->delete();
 
@@ -45,10 +45,9 @@ class GenerateFlightPairRanking implements ShouldQueue
             ->orderBy('operations', 'desc')
             ->get()
             ->map(function ($item) {
-                return (array)$item;
+                return (array) $item;
             })
             ->toArray();
-
 
         $this->throwback->flightPairRanking()->createMany($data);
     }

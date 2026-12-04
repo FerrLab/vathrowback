@@ -114,6 +114,13 @@ const en = {
     share: 'Share my recap',
     replay: 'Replay',
     reset: 'Try another CID',
+    /** The invitation under the buttons. {airspace} becomes the name of the product, set in bold. */
+    airspace: {
+      lead: 'Like what you see?',
+      body: "Check out {airspace}, FerrLab's platform to run your virtual airline.",
+      name: 'Airspace',
+      opens: 'opens in a new tab',
+    },
   },
 };
 
@@ -210,6 +217,12 @@ const pt: typeof en = {
     share: 'Compartilhar meu recap',
     replay: 'Ver de novo',
     reset: 'Outro CID',
+    airspace: {
+      lead: 'Gostou do que viu?',
+      body: 'Conheça o {airspace}, a plataforma da FerrLab para operar a sua companhia aérea virtual.',
+      name: 'Airspace',
+      opens: 'abre em uma nova aba',
+    },
   },
 };
 

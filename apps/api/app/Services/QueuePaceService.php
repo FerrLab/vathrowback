@@ -61,7 +61,10 @@ class QueuePaceService
         $sample = (int) config('throwback.pace.sample');
 
         // One more than the sample: the oldest only says when the delivery before the sample was.
+        // Only this year's recaps: they are what the queue the members see is counted in.
+        // Last year's recaps, built for the comparison, would make the pace look twice as fast.
         $delivered = Throwback::query()
+            ->forCurrentYear()
             ->whereNotNull('delivered_at')
             ->orderByDesc('delivered_at')
             ->orderByDesc('id')

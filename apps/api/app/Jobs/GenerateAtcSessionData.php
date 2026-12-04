@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Enum\Throwback\Status;
-use App\Models\AtcSession;
 use App\Models\Throwback;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +28,7 @@ class GenerateAtcSessionData implements ShouldQueue
      */
     public function handle(): void
     {
-        $this->throwback->update(['status' => Status::BUILDING]);
+        $this->throwback->enter(Status::BUILDING);
         $this->throwback->atcSessionData()->delete();
 
         $data = DB::table('atc_sessions')
@@ -44,10 +43,9 @@ class GenerateAtcSessionData implements ShouldQueue
             ->orderBy('date', 'asc')
             ->get()
             ->map(function ($item) {
-                return (array)$item;
+                return (array) $item;
             })
             ->toArray();
-
 
         $this->throwback->atcSessionData()->createMany($data);
     }

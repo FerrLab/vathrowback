@@ -33,6 +33,18 @@ test('Horizon downloads five days at a time, in every environment', function () 
     }
 });
 
+test('in production the queue members wait on gets the most processes', function () {
+    $name = collect(config('horizon.defaults'))->search(fn (array $supervisor) => $supervisor['queue'] === [Queues::STATSIM]);
+    $production = config('horizon.environments.production');
+
+    expect($name)->not->toBeFalse()
+        // 40 unless HORIZON_STATSIM_PROCESSES says otherwise.
+        ->and($production[$name]['maxProcesses'])->toBe(max(1, (int) env('HORIZON_STATSIM_PROCESSES', 40)))
+        ->and($production[$name]['maxProcesses'])->toBeGreaterThan(collect($production)->except($name)->max('maxProcesses'))
+        // Horizon cannot keep more processes ready than it may run.
+        ->and($production[$name]['minProcesses'])->toBeLessThanOrEqual($production[$name]['maxProcesses']);
+});
+
 test('the local worker listens to every queue', function () {
     $queues = '--queue='.implode(',', Queues::ALL);
 

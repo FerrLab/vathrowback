@@ -58,7 +58,8 @@ const en = {
     submit: 'Replay my {year}',
     queueOne: '{count} pilot in the queue right now',
     queueOther: '{count} pilots in the queue right now',
-    queuePace: 'about {seconds} seconds each',
+    /** {time} is the measured pace of the queue: "18 s" or "3 min". */
+    queuePace: 'about {time} each',
     queueEmpty: 'No queue right now: you are number one for departure.',
     /** The share cards drawn next to the desktop headline. */
     preview: {
@@ -204,7 +205,7 @@ const pt: typeof en = {
     submit: 'Rever meu {year}',
     queueOne: '{count} piloto na fila agora',
     queueOther: '{count} pilotos na fila agora',
-    queuePace: 'cerca de {seconds} segundos cada',
+    queuePace: 'cerca de {time} cada',
     queueEmpty: 'Sem fila agora: você é o número um para decolagem.',
     preview: {
       headline: 'Meu ano na rede',

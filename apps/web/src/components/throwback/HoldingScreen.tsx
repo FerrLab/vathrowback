@@ -8,6 +8,7 @@ import { HOLD_FIX, HoldingRadar } from './entry/HoldingRadar';
 import { Interpolate } from './RichText';
 import { expectedClearance } from './entry/queue';
 import { useNow } from './entry/useNow';
+import { useQueuePace } from './entry/useQueuePace';
 
 export interface HoldingScreenProps {
   cid: string;
@@ -65,11 +66,20 @@ export function HoldingScreen({ cid, status, batchProgress, queue, guess, onGues
   );
 }
 
-/** "Number 12 in sequence · expect further clearance 1542Z". The time moves with the queue and the clock. */
+/**
+ * "Number 12 in sequence · expect further clearance 1542Z". The time moves with the queue, the
+ * clock and the pace at which the last recaps were delivered.
+ */
 function SequenceLine({ position }: { position: number }) {
   const { t, language } = useTranslation();
   const now = useNow(15_000);
+  const secondsPerPosition = useQueuePace();
   const value = (text: string) => <strong className="font-mono text-white">{text}</strong>;
 
-  return <Interpolate text={t.entry.holding.sequence} values={{ position: value(formatNumber(position, language)), time: value(expectedClearance(position, now)) }} />;
+  return (
+    <Interpolate
+      text={t.entry.holding.sequence}
+      values={{ position: value(formatNumber(position, language)), time: value(expectedClearance(position, now, secondsPerPosition)) }}
+    />
+  );
 }

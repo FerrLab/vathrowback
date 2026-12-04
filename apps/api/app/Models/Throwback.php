@@ -3,10 +3,8 @@
 namespace App\Models;
 
 use App\Enum\Throwback\Status;
-use Illuminate\Bus\Batch;
-use Illuminate\Console\View\Components\Task;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Bus;
@@ -20,6 +18,7 @@ class Throwback extends Model
         'job_batch_id',
         'stats',
         'online_seconds',
+        'delivered_at',
     ];
 
     public $casts = [
@@ -27,6 +26,7 @@ class Throwback extends Model
         'status' => Status::class,
         'stats' => 'array',
         'online_seconds' => 'integer',
+        'delivered_at' => 'datetime',
     ];
 
     /**
@@ -70,24 +70,23 @@ class Throwback extends Model
     public function batch(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->job_batch_id ? Bus::findBatch($this->job_batch_id) : null
+            get: fn () => $this->job_batch_id ? Bus::findBatch($this->job_batch_id) : null
         );
     }
 
     public function batchCancelled(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->batch ? $this->batch->cancelled() : false
+            get: fn () => $this->batch ? $this->batch->cancelled() : false
         );
     }
 
     public function batchProgress(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->batch ? $this->batch->progress() : 0
+            get: fn () => $this->batch ? $this->batch->progress() : 0
         );
     }
-
 
     public function atcSessionRankings(): HasMany
     {
@@ -98,7 +97,6 @@ class Throwback extends Model
     {
         return $this->hasMany(AtcSessionData::class)->orderBy('total_duration', 'desc')->orderBy('date');
     }
-
 
     public function flightDepartureAirportRanking(): HasMany
     {
@@ -119,5 +117,4 @@ class Throwback extends Model
     {
         return $this->hasMany(FlightAircraftRanking::class)->orderBy('operations', 'desc');
     }
-
 }

@@ -143,6 +143,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
 | `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
+| `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -153,7 +154,7 @@ In `app/Filament`, buttons shared between pages are classes in `Actions/`, table
 2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
    - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
    - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
-3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`.
+3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`. The moment is stored in `delivered_at`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
 Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
@@ -190,10 +191,21 @@ php artisan throwback:stats 1234567  # one member
 | `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, `stats` and `percentile` (rank by time online), or `404` |
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
+| `GET` | `/api/throwback/queue/pace` | How fast the queue moves: `{ "seconds_per_position": 18.4, "measured": true, "sample": 20 }`. See [Estimated wait](#estimated-wait). The answer is kept for 30 seconds |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
 | `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
+
+### Estimated wait
+
+The web app tells a waiting member when their turn should come: their position in the queue times the pace of the queue. The pace is measured from the recaps delivered last, not assumed.
+
+- **What is measured.** `ReleaseThrowback` stores the moment each recap is delivered in `throwbacks.delivered_at`. `QueuePaceService` takes the last 20 delivered recaps and averages the time the queue spent on each one: from the delivery before it to its own delivery.
+- **Idle time does not count.** When a recap was asked for after the one before it had been delivered, its time starts at its own request. Hours in which nobody asked for a recap do not slow the estimate down.
+- **It is not the time one recap takes.** Several workers run at once, so a busy queue moves faster than that. The pace is what a member's position has to be multiplied by.
+- **How many recaps count.** `RECAP_PACE_SAMPLE` (default 20). A small sample follows the load of the moment but jumps around. A large one is steadier and slower to notice a change.
+- **While there is nothing to measure.** With fewer than five delivered recaps the answer is the default, 30 seconds, and `measured` is `false`. Recaps delivered before the `delivered_at` column existed do not count, so a fresh deploy starts on the default.
 
 ## Queues
 
@@ -265,6 +277,7 @@ Everything else has a working default in `config/`. These are the optional setti
 | `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
 | `RECAP_WEB_URL` | The public site the home page redirects to (defaults to `https://vatrecap.ferrlab.com`) |
+| `RECAP_PACE_SAMPLE` | How many of the last delivered recaps the [estimated wait](#estimated-wait) is measured from (default 20) |
 | `APP_NAME` | Name in page titles and the admin panel (defaults to `VATSIM Recap`) |
 | `LOG_CHANNEL`, `LOG_LEVEL` | Where logs go and how much (default: `storage/logs/laravel.log`, `debug`) |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |

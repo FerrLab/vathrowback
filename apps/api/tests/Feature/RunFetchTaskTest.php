@@ -71,3 +71,33 @@ it('copies the member\'s flights into the throwback, with the distance between t
         ->and((int) $copied[1]->distance)->toBe(0)
         ->and($fetchTask->fresh()->status)->toBe(FetchTaskStatus::DONE);
 });
+
+it('times a flight without position reports by its stored take-off and landing', function () {
+    config(['services.statsim.url' => 'https://statsim.test/api', 'services.statsim.key' => 'test-key']);
+    // What StatSim answers for an older flight: it no longer has the position reports.
+    Http::fake(['statsim.test/*' => Http::response(['positions' => []])]);
+
+    $flight = fn (int $id, ?string $departed, ?string $arrived) => StatsimFlight::create([
+        'id' => $id, 'vatsimid' => '1234567', 'callsign' => "TAM$id", 'departure' => 'SBGR', 'destination' => 'SBRJ',
+        'aircraft' => 'A20N', 'altitude' => '35000', 'loggedOn' => '2025-01-10 12:00:00', 'departed' => $departed, 'arrived' => $arrived,
+    ]);
+    $flight(1, '2025-01-10 12:20:00', '2025-01-10 13:05:00');
+    // Only one of the two times, or times out of order: nothing to measure from.
+    $flight(2, '2025-01-10 12:20:00', null);
+    $flight(3, '2025-01-10 13:05:00', '2025-01-10 12:20:00');
+
+    $throwback = Throwback::create(['cid' => '1234567', 'year' => 2025, 'status' => Status::CREATED]);
+    $fetchTask = $throwback->fetchTasks()->create([
+        'type' => Type::FLIGHTS,
+        'starts_at' => '2025-01-01 00:00:00',
+        'ends_at' => '2025-01-31 23:59:59',
+        'status' => FetchTaskStatus::CREATED,
+    ]);
+
+    (new RunFetchTask($fetchTask))->handle();
+
+    $minutes = DB::table('flights')->where('throwback_id', $throwback->id)->orderBy('statsim_id')->pluck('flight_time')->map(fn ($seconds) => (int) $seconds / 60);
+
+    // 45 minutes from take-off to landing; the other two count as two hours from the logon.
+    expect($minutes->all())->toBe([45, 120, 120]);
+});

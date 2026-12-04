@@ -126,7 +126,7 @@ The **dashboard** opens with the **Recap pipeline**, which updates every ten sec
 - **A card for each stage** (received, queued, fetching, building): how many recaps are in it now, the average time a recap spends there, and how long the first one has been waiting. A stage whose first recap has been there for more than ten minutes is marked **Stuck**: that is also when the web app gives up waiting.
 - **Delivered:** in the last hour, the last 24 hours and the year.
 
-The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery.
+The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery. The stages also count last year's recaps (see [Last year's recap](#last-years-recap)); the wait of a new request counts this year's only, as the web app does.
 
 **Public site**, right under the dashboard, has the switch that opens and closes the web app. While it is off, visitors get an "under construction" screen that sends them to @f3rrl4b on Instagram, instead of the landing page. It takes effect at once for new visits; a page that shows the construction screen opens by itself within a minute of the switch going back on. Only the web app is switched off: the API and the admin panel keep working. A new installation starts open.
 
@@ -155,6 +155,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
 | `RecapTotalsService` | Adds up the delivered recaps of a year, with their flights and hours online | `GET /api/totals` |
+| `PreviousYearRecapService` | Builds last year's recap for a member who has none, and holds this year's back until the comparison is in | `ThrowbackService`, `ReleaseThrowback` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -201,13 +202,23 @@ php artisan throwback:stats 1234567  # one member
 | --- | --- | --- |
 | `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, `stats` and `percentile` (rank by time online), or `404` |
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
-| `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
+| `GET` | `/api/throwback/queue` | This year's throwbacks waiting in the queue |
 | `GET` | `/api/throwback/queue/pace` | How fast the queue moves: `{ "seconds_per_position": 18.4, "measured": true, "sample": 20 }`. See [Estimated wait](#estimated-wait). The answer is kept for 30 seconds |
 | `GET` | `/api/totals` | What this year's delivered recaps add up to: `{ "year": 2026, "recaps": 12044, "flights": 1566021, "hours_online": 1830412 }`. The web app shows it on its landing page. The answer is kept for five minutes |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
 | `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
+
+### Last year's recap
+
+A recap compares the year with the one before: hours, flights and airports, and the airports visited for the first time. That needs the member's recap of last year, so a member who has none gets it built along with this year's.
+
+- **It is queued first**, so its jobs are ahead of this year's and it is normally ready in time. It goes through the same pipeline as any recap.
+- **This year's recap waits for it.** A finished recap is held back while last year's is still being built, for three minutes at most, so it is delivered with the comparison in it. After three minutes it goes out without. When last year's recap then arrives, the comparison is added for the member's next visit.
+- **Only when last year's flights are all downloaded** (every day of that year on the StatSim coverage page). Otherwise nothing is built: a recap from part of the flights would make the comparison wrong.
+- **It doubles the work** for a member without a recap of last year: two recaps are built for one request.
+- **Last year's flight hours are less exact.** StatSim drops the position reports of older flights, which is what a flight's time is measured from. Such a flight is timed by the take-off and landing StatSim keeps with it (about two flights in three have both), and counts as two hours otherwise. The numbers of flights and airports are exact.
 
 ### Estimated wait
 

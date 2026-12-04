@@ -105,14 +105,12 @@ class RunFetchTask implements ShouldQueue
                     'logged_on' => $flight['loggedOn'],
                 ];
 
-                $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id']);
-
-                if (! $times) {
-                    $times = [
-                        $flight['loggedOn'],
-                        Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String(),
-                    ];
-                }
+                // The first and last position report. StatSim drops the reports of older flights
+                // (all of last year's are gone), but keeps their take-off and landing times.
+                // Without either, the flight counts as two hours from its logon.
+                $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id'])
+                    ?? $this->storedTimes($flight)
+                    ?? [$flight['loggedOn'], Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String()];
 
                 $newFlight['departed'] = $times[0];
                 $newFlight['arrived'] = $times[1];
@@ -133,6 +131,21 @@ class RunFetchTask implements ShouldQueue
             Log::error($flights);
             $this->fail($e);
         }
+    }
+
+    /**
+     * The take-off and landing times stored with the flight, when it has both and they are in
+     * order.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private function storedTimes(array $flight): ?array
+    {
+        if (empty($flight['departed']) || empty($flight['arrived'])) {
+            return null;
+        }
+
+        return Carbon::parse($flight['arrived'])->gt(Carbon::parse($flight['departed'])) ? [$flight['departed'], $flight['arrived']] : null;
     }
 
     public function runAtcFetchTask(): void

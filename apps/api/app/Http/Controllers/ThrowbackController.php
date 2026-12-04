@@ -62,9 +62,15 @@ class ThrowbackController extends Controller
         ];
     }
 
+    /**
+     * The recaps of the current year that wait in the queue, first in line first.
+     *
+     * Last year's recaps, built for members who had none, are left out: the web app counts the
+     * members who wait, and looks for a member's place in line by their CID.
+     */
     public function getQueue()
     {
-        $queue = Throwback::where('status', Status::QUEUED)->orderBy('created_at', 'asc')->get();
+        $queue = Throwback::forCurrentYear()->where('status', Status::QUEUED)->orderBy('created_at', 'asc')->get();
 
         return new JsonResponse($queue);
     }

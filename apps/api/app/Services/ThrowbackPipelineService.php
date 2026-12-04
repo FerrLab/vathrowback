@@ -64,8 +64,9 @@ class ThrowbackPipelineService
 
         $waiting = $stages->filter(fn (array $stage) => $stage['status']->isWaiting());
         $pace = $this->pace->summary();
-        // The members a new request would stand behind: this year's recaps, as in the queue
-        // the web app shows.
+        // The members a new request would stand behind: this year's recaps only, as in the
+        // queue the web app shows. The stages above also count last year's recaps, which are
+        // built for members who had none.
         $ahead = Throwback::query()->forCurrentYear()->whereIn('status', [Status::CREATED, Status::QUEUED])->count();
 
         return [

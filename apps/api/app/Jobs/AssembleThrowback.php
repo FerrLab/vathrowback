@@ -28,7 +28,7 @@ class AssembleThrowback implements ShouldQueue
      */
     public function handle(ThrowbackService $throwbackService): void
     {
-        $this->throwback->update(['status' => Status::QUEUED]);
+        $this->throwback->enter(Status::QUEUED);
 
         $throwbackService->generateAndDispatchThrowbackAssemblyJobs(
             $this->throwback,

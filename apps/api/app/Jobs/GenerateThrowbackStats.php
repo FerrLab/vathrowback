@@ -19,7 +19,7 @@ class GenerateThrowbackStats implements ShouldQueue
 
     public function handle(ThrowbackStatsService $stats): void
     {
-        $this->throwback->update(['status' => Status::BUILDING]);
+        $this->throwback->enter(Status::BUILDING);
 
         $stats->refresh($this->throwback);
     }

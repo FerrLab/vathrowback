@@ -3,22 +3,22 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Throwback;
-use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Forms;
+use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentIcon;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\View\WidgetsIconAlias;
-use Filament\Schemas\Schema;
-use Filament\Forms;
-use Illuminate\Support\Facades\DB;
 
 class ThrowbacksOverTimeWidget extends ChartWidget
 {
-
-    //protected static ?string $heading = 'Throwbacks over time';
+    // protected static ?string $heading = 'Throwbacks over time';
 
     protected int|string|array $columnSpan = 'full';
+
+    /** Last on the dashboard. */
+    protected static ?int $sort = 3;
 
     public ?string $filter = 'day';
 
@@ -74,7 +74,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
                     $from = (clone $start)->addWeeks($i);
                     $to = (clone $from)->endOfWeek();
                     $count = Throwback::where('created_at', '<=', $to)->count();
-                    $labels[] = 'W' . $from->format('W');
+                    $labels[] = 'W'.$from->format('W');
                     $data[] = $count;
                 }
                 break;

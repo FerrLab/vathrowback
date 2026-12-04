@@ -18,6 +18,9 @@ class Throwback extends Model
         'job_batch_id',
         'stats',
         'online_seconds',
+        'queued_at',
+        'fetching_at',
+        'building_at',
         'delivered_at',
     ];
 
@@ -26,6 +29,9 @@ class Throwback extends Model
         'status' => Status::class,
         'stats' => 'array',
         'online_seconds' => 'integer',
+        'queued_at' => 'datetime',
+        'fetching_at' => 'datetime',
+        'building_at' => 'datetime',
         'delivered_at' => 'datetime',
     ];
 
@@ -42,6 +48,27 @@ class Throwback extends Model
         static::creating(function (Throwback $throwback) {
             $throwback->year ??= static::currentYear();
         });
+    }
+
+    /**
+     * Move the recap to a stage of the pipeline, and keep the moment it first got there.
+     *
+     * Every job of a stage calls this, and the fetch jobs of one recap run at the same time.
+     * The time is written only where it is still empty, so the first job to arrive sets it and
+     * the others leave it alone.
+     */
+    public function enter(Status $status): void
+    {
+        $this->update(['status' => $status]);
+
+        $column = $status->enteredAtColumn();
+        $now = now();
+
+        $first = static::query()->whereKey($this->getKey())->whereNull($column)->update([$column => $now]);
+
+        if ($first) {
+            $this->setAttribute($column, $now)->syncOriginalAttribute($column);
+        }
     }
 
     /**

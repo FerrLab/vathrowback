@@ -2,11 +2,10 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Throwback;
-use App\Models\FetchTask;
 use App\Models\DiscardedFlights;
+use App\Models\FetchTask;
 use App\Models\Request as RequestModel;
-
+use App\Models\Throwback;
 // Avoid collision with Illuminate\\Http\\Request
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -14,6 +13,9 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 class DashboardStatsOverview extends StatsOverviewWidget
 {
     protected int|string|array $columnSpan = 'full';
+
+    /** Under the pipeline. */
+    protected static ?int $sort = 2;
 
     protected function getStats(): array
     {

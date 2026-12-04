@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Enum\FetchTask\Status;
 use App\Enum\FetchTask\Type;
 use App\Models\FetchTask;
-use App\Models\Flight;
 use App\Services\AirportDirectory;
 use App\Services\StatsimService;
 use Carbon\Carbon;
@@ -19,9 +18,11 @@ class RunFetchTask implements ShouldQueue
     use Batchable, Queueable;
 
     public FetchTask $fetchTask;
+
     public StatsimService $statsimService;
 
     public $timeout = 120;
+
     public $tries = 5;
 
     /**
@@ -41,7 +42,7 @@ class RunFetchTask implements ShouldQueue
     public function __construct(FetchTask $fetchTask)
     {
         $this->fetchTask = $fetchTask;
-        $this->statsimService = new StatsimService();
+        $this->statsimService = new StatsimService;
     }
 
     /**
@@ -50,7 +51,7 @@ class RunFetchTask implements ShouldQueue
     public function handle(): void
     {
         $this->fetchTask->update(['status' => Status::STARTED]);
-        $this->fetchTask->throwback->update(['status' => \App\Enum\Throwback\Status::FETCHING]);
+        $this->fetchTask->throwback->enter(\App\Enum\Throwback\Status::FETCHING);
 
         switch ($this->fetchTask->type) {
             case Type::FLIGHTS:
@@ -74,7 +75,7 @@ class RunFetchTask implements ShouldQueue
         );
 
         $this->fetchTask->update([
-            'response' => json_encode($flights)
+            'response' => json_encode($flights),
         ]);
 
         $airports = app(AirportDirectory::class);
@@ -82,10 +83,11 @@ class RunFetchTask implements ShouldQueue
 
         try {
             $flights = collect($flights)->filter(function ($flight) {
-                if (!isset($flight['loggedOn'])) {
+                if (! isset($flight['loggedOn'])) {
                     $this->fetchTask->discardedFlights()->create([
                         'flight' => $flight,
                     ]);
+
                     return false;
                 }
 
@@ -95,20 +97,20 @@ class RunFetchTask implements ShouldQueue
                     'fetch_task_id' => $this->fetchTask->id,
                     'statsim_id' => $flight['id'],
                     'callsign' => $flight['callsign'],
-                    'departure' => $flight['departure'] ?? "NULL",
-                    'destination' => $flight['destination'] ?? "NULL",
-                    'aircraft' => isset($flight['aircraft']) ? explode('/', $flight['aircraft'])[0] : "NULL",
-                    'altitude' => $flight['altitude'] ?? "NULL",
-                    'route' => $flight['route'] ?? "NULL",
+                    'departure' => $flight['departure'] ?? 'NULL',
+                    'destination' => $flight['destination'] ?? 'NULL',
+                    'aircraft' => isset($flight['aircraft']) ? explode('/', $flight['aircraft'])[0] : 'NULL',
+                    'altitude' => $flight['altitude'] ?? 'NULL',
+                    'route' => $flight['route'] ?? 'NULL',
                     'logged_on' => $flight['loggedOn'],
                 ];
 
                 $times = $this->statsimService->getFirstAndLastPingsFromFlight($flight['id']);
 
-                if (!$times) {
+                if (! $times) {
                     $times = [
                         $flight['loggedOn'],
-                        Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String()
+                        Carbon::parse($flight['loggedOn'])->addHour(2)->toIso8601String(),
                     ];
                 }
 
@@ -142,7 +144,7 @@ class RunFetchTask implements ShouldQueue
         );
 
         $this->fetchTask->update([
-            'response' => json_encode($atcSessions)
+            'response' => json_encode($atcSessions),
         ]);
 
         try {
@@ -179,5 +181,4 @@ class RunFetchTask implements ShouldQueue
         Log::error($exception);
         Log::error($this->fetchTask);
     }
-
 }

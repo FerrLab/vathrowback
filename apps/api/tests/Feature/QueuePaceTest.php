@@ -126,7 +126,7 @@ describe('delivering a recap', function () {
         $throwback = Throwback::create(['cid' => '1234567', 'status' => Status::BUILDING]);
 
         $this->travelTo(Carbon::parse('2026-12-03 10:02:30', 'UTC'));
-        (new ReleaseThrowback($throwback))->handle();
+        app()->call([new ReleaseThrowback($throwback), 'handle']);
 
         $throwback->refresh();
 

@@ -119,6 +119,15 @@ When `APP_ENV=local`, any user can open `/admin`. In other environments, only `@
 
 ### Admin panel
 
+The **dashboard** opens with the **Recap pipeline**, which updates every ten seconds:
+
+- **Four numbers:** recaps in the pipeline, the average time from request to delivery, the average wait before work starts, and what a new request would wait.
+- **Where the time goes:** one bar, split by stage.
+- **A card for each stage** (received, queued, fetching, building): how many recaps are in it now, the average time a recap spends there, and how long the first one has been waiting. A stage whose first recap has been there for more than ten minutes is marked **Stuck**: that is also when the web app gives up waiting.
+- **Delivered:** in the last hour, the last 24 hours and the year.
+
+The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery.
+
 **Public site**, right under the dashboard, has the switch that opens and closes the web app. While it is off, visitors get an "under construction" screen that sends them to @f3rrl4b on Instagram, instead of the landing page. It takes effect at once for new visits; a page that shows the construction screen opens by itself within a minute of the switch going back on. Only the web app is switched off: the API and the admin panel keep working. A new installation starts open.
 
 Under **Data** in `/admin`:
@@ -144,6 +153,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
 | `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
+| `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.

@@ -28,6 +28,6 @@ class ReleaseThrowback implements ShouldQueue
      */
     public function handle(): void
     {
-        $this->throwback->update(['status' => Status::DONE, 'delivered_at' => now()]);
+        $this->throwback->enter(Status::DONE);
     }
 }

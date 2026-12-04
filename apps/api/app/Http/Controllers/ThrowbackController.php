@@ -3,26 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Enum\Throwback\Status;
-use App\Jobs\AssembleThrowback;
 use App\Models\Throwback;
-use App\Services\StatsimService;
+use App\Services\QueuePaceService;
 use App\Services\ThrowbackService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Livewire\Volt\Volt;
 
 class ThrowbackController extends Controller
 {
-
-
     public function get(string $cid)
     {
-        if (!is_numeric($cid)) {
+        if (! is_numeric($cid)) {
             return response()->json([
-                'message' => 'CID must be numeric.'
+                'message' => 'CID must be numeric.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -32,12 +26,12 @@ class ThrowbackController extends Controller
             'flightAircraftRanking',
             'flightDepartureAirportRanking',
             'flightDestinationAirportRanking',
-            'flightPairRanking'
+            'flightPairRanking',
         ])->forCurrentYear()->where('cid', $cid)->first();
 
-        if (!$throwback) {
+        if (! $throwback) {
             return response()->json([
-                'message' => 'Throwback not found.'
+                'message' => 'Throwback not found.',
             ], 404);
         }
 
@@ -71,25 +65,35 @@ class ThrowbackController extends Controller
     public function getQueue()
     {
         $queue = Throwback::where('status', Status::QUEUED)->orderBy('created_at', 'asc')->get();
+
         return new JsonResponse($queue);
+    }
+
+    /**
+     * How fast the queue moves, measured from the recaps delivered last. The web app turns it
+     * into the estimates it shows to waiting members.
+     */
+    public function getQueuePace(QueuePaceService $pace): JsonResponse
+    {
+        return new JsonResponse($pace->summary());
     }
 
     public function create(string $cid, Request $request): JsonResponse
     {
         try {
-            if (!is_numeric($cid)) {
+            if (! is_numeric($cid)) {
                 return response()->json([
-                    'message' => 'CID must be numeric.'
+                    'message' => 'CID must be numeric.',
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
             if (Throwback::forCurrentYear()->where('cid', $cid)->exists()) {
                 return response()->json([
-                    'message' => 'Throwback already exists.'
+                    'message' => 'Throwback already exists.',
                 ], Response::HTTP_CONFLICT);
             }
 
-            $throwbackService = new ThrowbackService();
+            $throwbackService = new ThrowbackService;
             $throwback = $throwbackService->createThrowback($cid);
 
             return response()->json($throwback, Response::HTTP_CREATED);

@@ -26,6 +26,8 @@
   --color-tb-muted: #b9c0e6;
   --color-tb-subtle: #8e97c9;
   --color-tb-danger: #ff8a96;
+  /* Caution, as on a flight deck. Only for warnings. */
+  --color-tb-amber: #ffc24d;
   /* Light surfaces (boarding pass, daylight share card). */
   --color-tb-ink: #0b1033;
   --color-tb-ink-muted: #4a5488;

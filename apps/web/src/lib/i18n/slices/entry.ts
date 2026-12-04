@@ -17,6 +17,26 @@ const en = {
     button: 'Follow {handle} on Instagram',
     reopens: 'This page opens by itself as soon as the runway does.',
   },
+  /** The warning across the landing page about periods without flight data, and its dialog. */
+  gaps: {
+    label: 'Notice about the flight data',
+    /** The reason, said first and set apart: the gaps are StatSim's, not ours and not the member's. */
+    cause: 'StatSim, our source of flight data, was unavailable at times throughout {year}.',
+    /** What follows from it, kept short: a phone shows the whole warning above the page. {hours} and {days} are numbers. */
+    banner: 'Flights flown in those {hours} h (about {days} days) are not in your recap.',
+    /** The same, when the hours are too few to count in days. */
+    bannerShort: 'Flights flown then ({hours} h in total) are not in your recap.',
+    action: 'See the dates',
+    title: 'Missing flight data in {year}',
+    lead: 'StatSim, where Recap reads its flights, was unavailable during the periods below and has no records of them. A flight flown in one of them is in no recap. Nothing is wrong with your account, and asking for your recap again will not bring those flights back.',
+    from: 'From',
+    to: 'To',
+    duration: 'Duration',
+    total: '{n} periods',
+    totalOne: '1 period',
+    utc: 'All times are UTC.',
+    close: 'Close',
+  },
   landing: {
     eyebrow: 'Recap · Year in review',
     /** Phone: under the big year. */
@@ -38,7 +58,8 @@ const en = {
     submit: 'Replay my {year}',
     queueOne: '{count} pilot in the queue right now',
     queueOther: '{count} pilots in the queue right now',
-    queuePace: 'about {seconds} seconds each',
+    /** {time} is the measured pace of the queue: "18 s" or "3 min". */
+    queuePace: 'about {time} each',
     queueEmpty: 'No queue right now: you are number one for departure.',
     /** The share cards drawn next to the desktop headline. */
     preview: {
@@ -149,6 +170,22 @@ const pt: typeof en = {
     button: 'Seguir {handle} no Instagram',
     reopens: 'Esta página abre sozinha assim que a pista abrir.',
   },
+  gaps: {
+    label: 'Aviso sobre os dados de voo',
+    cause: 'O StatSim, nossa fonte de dados de voo, ficou indisponível várias vezes ao longo de {year}.',
+    banner: 'Voos feitos nessas {hours} h (cerca de {days} dias) não entram no seu recap.',
+    bannerShort: 'Voos feitos nesses períodos ({hours} h no total) não entram no seu recap.',
+    action: 'Ver as datas',
+    title: 'Dados de voo ausentes em {year}',
+    lead: 'O StatSim, de onde o Recap lê os voos, ficou indisponível nos períodos abaixo e não tem registros deles. Um voo feito em um deles não aparece em nenhum recap. Não há nada errado com a sua conta, e pedir o recap de novo não traz esses voos de volta.',
+    from: 'De',
+    to: 'Até',
+    duration: 'Duração',
+    total: '{n} períodos',
+    totalOne: '1 período',
+    utc: 'Todos os horários estão em UTC.',
+    close: 'Fechar',
+  },
   landing: {
     eyebrow: 'Recap · Retrospectiva do ano',
     tagline: 'Cada voo, cada frequência, cada espera. Seu ano na rede, em replay.',
@@ -168,7 +205,7 @@ const pt: typeof en = {
     submit: 'Rever meu {year}',
     queueOne: '{count} piloto na fila agora',
     queueOther: '{count} pilotos na fila agora',
-    queuePace: 'cerca de {seconds} segundos cada',
+    queuePace: 'cerca de {time} cada',
     queueEmpty: 'Sem fila agora: você é o número um para decolagem.',
     preview: {
       headline: 'Meu ano na rede',

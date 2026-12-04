@@ -2,7 +2,8 @@ import { cn } from '@/lib/utils';
 import { fill, formatNumber } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { Interpolate } from '../RichText';
-import { SECONDS_PER_POSITION } from './queue';
+import { formatPace } from './queue';
+import { useQueuePace } from './useQueuePace';
 
 interface QueueLineProps {
   /** Throwbacks waiting right now, or null when unknown (nothing is shown). */
@@ -10,10 +11,12 @@ interface QueueLineProps {
   className?: string;
 }
 
-/** "128 pilots in the queue right now", with the pace added on wide screens. */
+/** "128 pilots in the queue right now", with the measured pace added on wide screens. */
 export function QueueLine({ count, className }: QueueLineProps) {
   const { t, language } = useTranslation();
   const copy = t.entry.landing;
+  // The pace is only shown next to a queue: without one, the API is not asked for it.
+  const secondsPerPosition = useQueuePace(count !== null && count > 0);
 
   if (count === null || !Number.isFinite(count) || count < 0) return null;
 
@@ -25,7 +28,7 @@ export function QueueLine({ count, className }: QueueLineProps) {
       ) : (
         <span>
           <Interpolate text={count === 1 ? copy.queueOne : copy.queueOther} values={{ count: <strong className="font-mono text-white">{formatNumber(count, language)}</strong> }} />
-          <span className="hidden lg:inline"> · {fill(copy.queuePace, { seconds: SECONDS_PER_POSITION })}</span>
+          <span className="hidden lg:inline"> · {fill(copy.queuePace, { time: formatPace(secondsPerPosition) })}</span>
         </span>
       )}
     </p>

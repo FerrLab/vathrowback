@@ -23,10 +23,11 @@ class ReleaseThrowback implements ShouldQueue
     }
 
     /**
-     * Execute the job.
+     * Hand the recap to the member. The moment is kept: the estimates of the queue are
+     * measured from the recaps delivered last (QueuePaceService).
      */
     public function handle(): void
     {
-        $this->throwback->update(['status' => Status::DONE]);
+        $this->throwback->update(['status' => Status::DONE, 'delivered_at' => now()]);
     }
 }

@@ -88,6 +88,7 @@ The hours of each day that StatSim has no flights for are kept with the day (`st
 
 - **On the coverage page**, a day with a gap is striped. Its tooltip says which hours are empty, a card says how many hours the year is short of, and **Gaps at StatSim** under the calendar lists every gap with its start, end and length. Hours that follow each other are one gap, also over midnight.
 - **On the command line**, `php artisan statsim:gaps` prints the same list for every downloaded day (`--year=2026` for one year).
+- **For members**, the landing page of the web app shows a warning across the page while the recap year has gaps, with the exact dates one click away. It reads them from `GET /api/statsim/gaps`.
 
 Every download checks the hours of its day. Days downloaded before the hours were kept have never been checked: `statsim:gaps` checks them first, then lists. Run it once after updating. `--again` checks every downloaded day again. Neither sends a request to StatSim.
 
@@ -142,6 +143,7 @@ Pages and resources only describe what is on screen. What they do is in services
 | `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
 | `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
+| `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -152,7 +154,7 @@ In `app/Filament`, buttons shared between pages are classes in `Actions/`, table
 2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
    - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
    - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
-3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`.
+3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`. The moment is stored in `delivered_at`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
 Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
@@ -189,9 +191,21 @@ php artisan throwback:stats 1234567  # one member
 | `GET` | `/api/throwback/{cid}` | The throwback for the current year with its rankings, `stats` and `percentile` (rank by time online), or `404` |
 | `POST` | `/api/throwback/{cid}` | `201` and starts building, `409` if it already exists for this year |
 | `GET` | `/api/throwback/queue` | Throwbacks waiting in the queue |
+| `GET` | `/api/throwback/queue/pace` | How fast the queue moves: `{ "seconds_per_position": 18.4, "measured": true, "sample": 20 }`. See [Estimated wait](#estimated-wait). The answer is kept for 30 seconds |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
+| `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
+
+### Estimated wait
+
+The web app tells a waiting member when their turn should come: their position in the queue times the pace of the queue. The pace is measured from the recaps delivered last, not assumed.
+
+- **What is measured.** `ReleaseThrowback` stores the moment each recap is delivered in `throwbacks.delivered_at`. `QueuePaceService` takes the last 20 delivered recaps and averages the time the queue spent on each one: from the delivery before it to its own delivery.
+- **Idle time does not count.** When a recap was asked for after the one before it had been delivered, its time starts at its own request. Hours in which nobody asked for a recap do not slow the estimate down.
+- **It is not the time one recap takes.** Several workers run at once, so a busy queue moves faster than that. The pace is what a member's position has to be multiplied by.
+- **How many recaps count.** `RECAP_PACE_SAMPLE` (default 20). A small sample follows the load of the moment but jumps around. A large one is steadier and slower to notice a change.
+- **While there is nothing to measure.** With fewer than five delivered recaps the answer is the default, 30 seconds, and `measured` is `false`. Recaps delivered before the `delivered_at` column existed do not count, so a fresh deploy starts on the default.
 
 ## Queues
 
@@ -200,7 +214,7 @@ The queues are in Redis (`QUEUE_CONNECTION=redis`). The app uses three, named in
 | Queue | What runs on it | Horizon, in production |
 | --- | --- | --- |
 | `default` | Everything quick: rankings, stats, the airports import | Up to 10 at a time |
-| `statsim` | The fetch jobs of a recap, which ask StatSim for one member's flights and ATC sessions | Up to 10 at a time |
+| `statsim` | The fetch jobs of a recap, which ask StatSim for one member's flights and ATC sessions | **Up to 40 at a time** (`HORIZON_STATSIM_PROCESSES`), four of them always ready. See [Sizing](#sizing) |
 | `statsim-downloads` | The download of whole days of StatSim flights | **5 at a time** |
 
 `composer dev` and `pnpm dev` run a single `queue:listen` worker on all three (`--queue=default,statsim,statsim-downloads`, in that order of priority), which is enough locally. Use `php artisan queue:monitor redis:default,redis:statsim,redis:statsim-downloads` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs one supervisor per queue (`config/horizon.php`):
@@ -263,6 +277,8 @@ Everything else has a working default in `config/`. These are the optional setti
 | `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
 | `RECAP_WEB_URL` | The public site the home page redirects to (defaults to `https://vatrecap.ferrlab.com`) |
+| `RECAP_PACE_SAMPLE` | How many of the last delivered recaps the [estimated wait](#estimated-wait) is measured from (default 20) |
+| `HORIZON_STATSIM_PROCESSES` | How many fetch jobs of recaps Horizon runs at once in production (default 40). Read [Sizing](#sizing) before raising it |
 | `APP_NAME` | Name in page titles and the admin panel (defaults to `VATSIM Recap`) |
 | `LOG_CHANNEL`, `LOG_LEVEL` | Where logs go and how much (default: `storage/logs/laravel.log`, `debug`) |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |
@@ -324,6 +340,30 @@ Two things follow from step 2:
 
 - A container that skips the step does not wait for the other one to finish. For a moment it can run against a database that is still being migrated, as in any rolling deploy.
 - If a container is killed in the middle of a migration, the lock stays for up to an hour and the others keep skipping. Run `php artisan migrate --force` by hand in a running container to finish.
+
+### Sizing
+
+A starting point for each container. The numbers for the queue container are worked out from measurements (below). The others are estimates: check them against real use (`kubectl top pod`) after the first busy day.
+
+| Container | CPU request / limit | Memory request / limit | How many |
+| --- | --- | --- | --- |
+| Queues (`php artisan horizon`) | 1 / 4 | 6 Gi / 8 Gi | **Exactly one** |
+| Web (API and admin panel) | 500m / 2 | 512 Mi / 1 Gi | Two or more |
+| Scheduler (`php artisan schedule:work`) | 50m / 500m | 128 Mi / 256 Mi | Exactly one |
+| Site (`vatrecap-frontend`, nginx) | 50m / 200m | 32 Mi / 128 Mi | Two |
+
+**The queue container.** Its size follows `HORIZON_STATSIM_PROCESSES` (default 40):
+
+- **Memory: 2 Gi, plus 100 Mi for each statsim process.** A worker holds about 50 MB of PHP memory after it starts and does not grow with the flights it reads, and the process around it adds to that. The 2 Gi are for Horizon itself, the ten workers of the `default` queue and the nightly download of flights, whose workers are the heavy ones (up to 512 MB each, five at most).
+- **CPU: little.** A statsim worker waits about a second for each answer from StatSim and spends under a millisecond of CPU on it. The CPU goes to the stats jobs and the download of flights.
+- **One container only.** `maxProcesses` counts for each `php artisan horizon` that runs. A second container doubles the requests to StatSim and the database connections.
+
+**What more processes cost outside the container:**
+
+- **StatSim.** Each process makes one request at a time, and an answer takes about a second: 40 processes are up to 40 requests a second. When StatSim refuses or slows down, the fetch jobs fail and the recap is lost. Ask StatSim before going higher.
+- **PostgreSQL connections.** One for each worker: 10 + 40 + 5 for the three queues, plus the web containers. PostgreSQL allows 100 by default (`max_connections`).
+
+**What it buys.** A recap is one request to StatSim for each flight of the member's year, plus twelve for the ATC sessions. A member who flew at least ten times in the year has about 130 flights on average (half of them have fewer than 61), so a recap is about 140 seconds of work, spread over the processes. Forty processes deliver up to about 17 recaps a minute. Ten delivered about 4.
 
 ### Things to know
 

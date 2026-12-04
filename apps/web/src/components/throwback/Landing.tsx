@@ -4,6 +4,7 @@ import { fill } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { BrandLockup, LanguageToggle, OrbitRings } from './primitives';
 import { CidForm } from './entry/CidForm';
+import { DataGapsNotice } from './entry/DataGapsNotice';
 import { HeroPreview } from './entry/HeroPreview';
 import { Formats, WhatsNew } from './entry/LandingSections';
 import { QueueLine } from './entry/QueueLine';
@@ -57,10 +58,12 @@ export function Landing({ onSubmit, error, queueCount }: LandingProps) {
   const form = { cid, onChange: changeCid, onSubmit: submit, error: invalid ? t.common.errors.invalidCid : error };
 
   return (
-    <div className="tb-screen lg:tb-screen-wide relative min-h-dvh overflow-hidden">
+    <div className="tb-screen lg:tb-screen-wide relative flex min-h-dvh flex-col overflow-hidden">
       <OrbitRings className="-left-10 -top-[250px] lg:-right-[380px] lg:-top-[420px] lg:left-auto lg:size-[1100px]" />
+      {/* Across the whole page, above everything. The page below takes the height that is left. */}
+      <DataGapsNotice />
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-5 px-5 pb-6 pt-5 lg:max-w-[1200px] lg:gap-0 lg:px-8 lg:py-0">
+      <div className="relative mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pb-6 pt-5 lg:max-w-[1200px] lg:gap-0 lg:px-8 lg:py-0">
         <header className="flex h-11 shrink-0 items-center justify-between gap-4 lg:h-auto lg:flex-wrap lg:py-6">
           <BrandLockup size="md" />
           <div className="flex flex-wrap items-center gap-7">

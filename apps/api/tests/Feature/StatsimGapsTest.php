@@ -186,3 +186,49 @@ describe('statsim:gaps', function () {
             ->assertSuccessful();
     });
 });
+
+/*
+ * The landing page of the web app warns members about the gaps of the recap year, with the
+ * exact dates. It reads them here.
+ */
+describe('GET /api/statsim/gaps', function () {
+    beforeEach(fn () => config(['throwback.year' => 2026]));
+
+    it('lists the gaps of the recap year, with the hours they add up to', function () {
+        StatsimFlightDownload::create(['date' => '2025-06-01', 'status' => Status::DONE, 'empty_hours' => [4]]);
+        StatsimFlightDownload::create(['date' => '2026-05-01', 'status' => Status::DONE, 'empty_hours' => [...range(0, 6), ...range(16, 23)]]);
+        StatsimFlightDownload::create(['date' => '2026-05-02', 'status' => Status::DONE, 'empty_hours' => range(0, 23)]);
+        StatsimFlightDownload::create(['date' => '2026-05-03', 'status' => Status::DONE, 'empty_hours' => range(0, 19)]);
+
+        $this->getJson('/api/statsim/gaps')
+            ->assertOk()
+            ->assertExactJson([
+                'year' => 2026,
+                'hours' => 59,
+                'gaps' => [
+                    ['from' => '2026-05-01T00:00:00Z', 'to' => '2026-05-01T07:00:00Z', 'hours' => 7],
+                    ['from' => '2026-05-01T16:00:00Z', 'to' => '2026-05-03T20:00:00Z', 'hours' => 52],
+                ],
+            ]);
+    });
+
+    it('answers with an empty list when StatSim has every hour', function () {
+        StatsimFlightDownload::create(['date' => '2026-05-01', 'status' => Status::DONE, 'empty_hours' => []]);
+
+        $this->getJson('/api/statsim/gaps')
+            ->assertOk()
+            ->assertExactJson(['year' => 2026, 'hours' => 0, 'gaps' => []]);
+    });
+
+    it('keeps its answer for ten minutes, because every visit to the landing page asks', function () {
+        $this->getJson('/api/statsim/gaps')->assertJsonPath('hours', 0);
+
+        StatsimFlightDownload::create(['date' => '2026-05-01', 'status' => Status::DONE, 'empty_hours' => [3]]);
+
+        $this->travel(9)->minutes();
+        $this->getJson('/api/statsim/gaps')->assertJsonPath('hours', 0);
+
+        $this->travel(2)->minutes();
+        $this->getJson('/api/statsim/gaps')->assertJsonPath('hours', 1);
+    });
+});

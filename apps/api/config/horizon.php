@@ -3,6 +3,15 @@
 use App\Support\Queues;
 use Illuminate\Support\Str;
 
+/*
+ * How many fetch jobs of recaps run at once in production: the queue members wait on.
+ *
+ * Each process is one request to StatSim at a time, one connection to the database and about
+ * 100 MB of memory in the queue container, so this number, the size of that container and
+ * the database's connection limit go together. See "Sizing" in the README before raising it.
+ */
+$statsimProcesses = max(1, (int) env('HORIZON_STATSIM_PROCESSES', 40));
+
 return [
 
     /*
@@ -70,7 +79,7 @@ return [
 
     'prefix' => env(
         'HORIZON_PREFIX',
-        Str::slug(env('APP_NAME', 'laravel'), '_') . '_horizon:'
+        Str::slug(env('APP_NAME', 'laravel'), '_').'_horizon:'
     ),
 
     /*
@@ -255,8 +264,12 @@ return [
                 'balanceCooldown' => 3,
             ],
             'supervisor-2' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
+                // A recap puts 24 fetch jobs on the queue at once. A few processes are kept
+                // ready for the first of them, and the rest start eight at a time, so the
+                // queue is at full strength in seconds, not minutes.
+                'minProcesses' => min(4, $statsimProcesses),
+                'maxProcesses' => $statsimProcesses,
+                'balanceMaxShift' => 8,
                 'balanceCooldown' => 3,
             ],
             'supervisor-3' => [

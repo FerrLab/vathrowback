@@ -110,6 +110,24 @@ Before it shows anything, the app asks the API whether the site is open (`GET /a
 
 The scene is an SVG in `src/components/throwback/construction/`: the machines are in `machines.tsx`, the picture in `ConstructionScene.tsx` and the motion in `construction.css`. It stands still for people who ask their system for reduced motion.
 
+## The estimated wait
+
+While a recap waits in the queue, the app shows two estimates: the pace next to the size of the queue on the landing page ("about 18 s each"), and the time a member's turn should come on the holding screen ("expect further clearance 1542Z").
+
+- Both come from one number, the seconds the queue takes to move one position. The API measures it from the recaps delivered last (`GET /api/throwback/queue/pace`, see "Estimated wait" in the [API README](../api/README.md)).
+- `entry/useQueuePace.ts` asks for it, and again every 30 seconds while the screen is open. `lib/pace.ts` makes the request, and `entry/queue.ts` turns the number into the two texts.
+- Until the answer arrives, and when the API cannot be reached, the app assumes 30 seconds (`DEFAULT_SECONDS_PER_POSITION`).
+
+## The warning about missing flight data
+
+StatSim, where the flights come from, was unavailable at times and has no records for those periods. A flight flown in one of them is in no recap. While the recap year has such gaps, the landing page shows a warning across the page, with a **See the dates** link that opens the list of periods (start, end and length, in UTC).
+
+The warning opens with the reason, in bold: StatSim was unavailable at times throughout the year. The numbers come after it, and the list of periods starts the same way.
+
+- The app reads the gaps from the API (`GET /api/statsim/gaps`, see `src/lib/gaps.ts`). The API works them out from the downloaded flights: see "Gaps at StatSim" in the [API README](../api/README.md).
+- The warning is `entry/DataGapsNotice.tsx` and the list is `entry/DataGapsDialog.tsx`.
+- Nothing is shown when the year has no gap, or when the API cannot be reached.
+
 ## Deployment
 
 `pnpm build` produces a static site in `dist/` that you can host on any static host. Set `VITE_API_URL` to the production API when building, and route every path to `index.html`, because the app uses client-side routing.

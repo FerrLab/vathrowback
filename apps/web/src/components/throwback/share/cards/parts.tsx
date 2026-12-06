@@ -36,8 +36,8 @@ export function CardFrame({ format, theme, className, children }: { format: Shar
 }
 
 /**
- * The Recap logo, or the division's own logo on a division theme.
- * `height` is the height of the Recap mark in px (cards are px-only, so they export the same
+ * VATSIM's mark and the word "Recap", or the division's own logo on a division theme.
+ * `height` is the height of the mark in px (cards are px-only, so they export the same
  * at any browser font size). `divisionClassName` is the height of the division's logo.
  */
 export function CardLogo({ theme, height, divisionClassName }: { theme: ShareTheme; height: number; divisionClassName: string }) {
@@ -90,7 +90,7 @@ export function RouteCodes({ departure, destination, arrowSize, className }: { d
   );
 }
 
-/** CID on the left (when shown), site on the right. A division theme has its own logo on top, so the Recap mark goes here. */
+/** CID on the left (when shown), site on the right. A division theme has its own logo on top, so VATSIM's mark goes here. */
 export function CardFooter({ model, theme, className }: { model: ShareCardModel; theme: ShareTheme; className?: string }) {
   const { t } = useTranslation();
 
@@ -98,7 +98,7 @@ export function CardFooter({ model, theme, className }: { model: ShareCardModel;
     <div className={cn('relative flex items-center justify-between gap-[16px] font-semibold text-(--sc-muted)', className)}>
       {model.cid && <span className="font-mono">{fill(t.common.cid, { cid: model.cid })}</span>}
       <span className="ml-auto flex items-center gap-[8px]">
-        {theme.brand !== 'recap' && <BrandMark tone={theme.tone} decorative className="h-[22px]" />}
+        {theme.brand !== 'recap' && <BrandMark decorative className="h-[22px]" />}
         {t.common.site}
       </span>
     </div>

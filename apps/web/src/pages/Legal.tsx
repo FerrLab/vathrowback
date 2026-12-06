@@ -31,7 +31,7 @@ const Legal = ({ document: id }: { document: LegalDocumentId }) => {
       <div className="mx-auto flex min-h-dvh w-full max-w-[760px] flex-col gap-6 px-5 py-5 lg:py-8">
         <header className="flex h-11 shrink-0 items-center justify-between gap-4">
           <Link to="/" aria-label={copy.home} className="rounded-lg">
-            <BrandLockup />
+            <BrandLockup logo="wordmark" />
           </Link>
           <LanguageToggle />
         </header>

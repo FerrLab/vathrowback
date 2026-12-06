@@ -29,7 +29,7 @@ export function UnderConstruction() {
 
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[1180px] flex-col gap-6 p-5 lg:px-10 lg:py-8">
         <header className="flex h-11 shrink-0 items-center justify-between">
-          <BrandLockup />
+          <BrandLockup logo="wordmark" />
           <LanguageToggle />
         </header>
 

@@ -54,7 +54,7 @@ export interface ShareTheme {
   id: ShareThemeId;
   /** A division theme swaps the logo and the decoration, not only the colours. */
   brand: 'recap' | 'vatbrz';
-  /** Which version of the Recap logo reads well on this theme's background. */
+  /** The colour of the word "Recap" next to VATSIM's logo: white on a dark card, ink on a light one. */
   tone: BrandTone;
   /** Card background, one per format because each artboard lights the card differently. */
   background: Record<ShareFormatId, string>;

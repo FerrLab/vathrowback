@@ -42,7 +42,5 @@
 
             @include('filament.pages.statsim-coverage.legend')
         </x-filament::section>
-
-        @include('filament.pages.statsim-coverage.gaps', ['gaps' => $this->gaps, 'unchecked' => $this->uncheckedDays])
     </div>
 </x-filament-panels::page>

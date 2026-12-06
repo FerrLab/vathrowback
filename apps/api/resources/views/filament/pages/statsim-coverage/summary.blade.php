@@ -18,16 +18,6 @@
     </x-filament::section>
 
     <x-filament::section compact>
-        <p class="sc-stat-label">Gaps at StatSim</p>
-        <p class="sc-stat-value">{{ number_format($summary['empty_hours']) }}</p>
-        <p class="sc-stat-note">
-            {{ $summary['incomplete'] === 0
-                ? 'No hour without flights'
-                : \Illuminate\Support\Str::plural('hour', $summary['empty_hours']).' without flights, on '.number_format($summary['incomplete']).' '.\Illuminate\Support\Str::plural('day', $summary['incomplete']) }}
-        </p>
-    </x-filament::section>
-
-    <x-filament::section compact>
         <p class="sc-stat-label">Failed</p>
         <p @class(['sc-stat-value', 'sc-stat-value-danger' => $summary['failed'] > 0])>{{ number_format($summary['failed']) }}</p>
         <p class="sc-stat-note">{{ $summary['failed'] === 0 ? 'Nothing to retry' : 'Click a red day to retry it' }}</p>

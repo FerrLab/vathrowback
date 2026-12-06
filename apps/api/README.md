@@ -69,7 +69,7 @@ php artisan statsim:download-flights
 
 This puts one job per day on the `statsim-downloads` queue, from January 1st of last year to today. The downloads have that queue to themselves, so a long download never holds back the recaps members are waiting for. The jobs are independent: Horizon downloads five days at a time (the single local worker, one), and a day that fails does not stop the others.
 
-Each job fetches its day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. Progress for each day is kept in `statsim_flight_downloads`.
+Each job fetches its day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. StatSim answers `404` for a window it has no flights for: that is not a failed download, and the rest of the day is stored. Progress for each day is kept in `statsim_flight_downloads`.
 
 Run the command again at any time. It skips the days that are done and queues all the others, including days a previous run left failed or pending. A day whose job is still waiting or running is never queued twice. Options:
 
@@ -79,20 +79,6 @@ Run the command again at any time. It skips the days that are done and queues al
 The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
 
 You can do the same from the admin panel: **Data → StatSim coverage** shows a calendar of the days downloaded, queued, failed and missing. **Download flights** queues a range of days, and a click on a day downloads that day again.
-
-#### Gaps at StatSim
-
-StatSim's own records have holes: hours, sometimes weeks, for which it has no flights at all. Nothing can be downloaded for those hours, so **a flight a member flew in a gap is in no recap**. A gap is not a failed download: when StatSim has nothing for a window it answers `404`, and the day is downloaded as far as StatSim has it.
-
-The hours of each day that StatSim has no flights for are kept with the day (`statsim_flight_downloads.empty_hours`, a list of UTC hours from 0 to 23). An hour is empty when no stored flight departed or arrived in it: on VATSIM hundreds of flights do in any hour, and none in an hour StatSim has no flights for. This is read from `statsim_flights`, not asked from StatSim, so it also finds what the 6-hour windows hide: an empty hour inside a window that has flights. Log-on times are no use for this, because StatSim has them inside its gaps too.
-
-- **On the coverage page**, a day with a gap is striped. Its tooltip says which hours are empty, a card says how many hours the year is short of, and **Gaps at StatSim** under the calendar lists every gap with its start, end and length. Hours that follow each other are one gap, also over midnight.
-- **On the command line**, `php artisan statsim:gaps` prints the same list for every downloaded day (`--year=2026` for one year).
-- **For members**, the landing page of the web app shows a warning across the page while the recap year has gaps, with the exact dates one click away. It reads them from `GET /api/statsim/gaps`.
-
-Every download checks the hours of its day. Days downloaded before the hours were kept have never been checked: `statsim:gaps` checks them first, then lists. Run it once after updating. `--again` checks every downloaded day again. Neither sends a request to StatSim.
-
-A day with a gap counts as downloaded, so `statsim:download-flights` does not queue it again. If StatSim fills a gap later, download those days with `--force`, or click them on the calendar.
 
 #### Airports
 
@@ -151,7 +137,6 @@ Pages and resources only describe what is on screen. What they do is in services
 | --- | --- | --- |
 | `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
 | `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
-| `StatsimGapService` | Finds the hours StatSim has no flights for, and lists them as gaps | `DownloadStatsimFlightsForDay`, `statsim:gaps`, the coverage page |
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
 | `RecapTotalsService` | Adds up the delivered recaps of a year, with their flights and hours online | `GET /api/totals` |
@@ -206,7 +191,6 @@ php artisan throwback:stats 1234567  # one member
 | `GET` | `/api/throwback/queue/pace` | How fast the queue moves: `{ "seconds_per_position": 18.4, "measured": true, "sample": 20 }`. See [Estimated wait](#estimated-wait). The answer is kept for 30 seconds |
 | `GET` | `/api/totals` | What this year's delivered recaps add up to: `{ "year": 2026, "recaps": 12044, "flights": 1566021, "hours_online": 1830412 }`. The web app shows it on its landing page. The answer is kept for five minutes |
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
-| `GET` | `/api/statsim/gaps` | The [gaps at StatSim](#gaps-at-statsim) of the recap year: `{ "year": 2026, "hours": 59, "gaps": [{ "from": "2026-05-01T16:00:00Z", "to": "2026-05-03T20:00:00Z", "hours": 52 }] }`. Times are UTC, and `to` is where the gap ends. The web app warns about them on its landing page. The answer is kept for ten minutes |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
 

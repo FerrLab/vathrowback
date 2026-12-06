@@ -6,12 +6,9 @@ use App\Enum\StatsimFlightDownload\CoverageState;
 use App\Filament\Actions\DownloadStatsimDayAction;
 use App\Filament\Actions\DownloadStatsimFlightsAction;
 use App\Services\StatsimCoverageService;
-use App\Services\StatsimGapService;
-use App\Support\StatsimGap;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 
@@ -19,8 +16,7 @@ use Livewire\Attributes\Url;
  * A calendar of the days of StatSim flights stored locally, with a button to download more.
  *
  * The page only holds what is on screen (the year). StatsimCoverageService reads the
- * calendar, StatsimGapService the hours StatSim has no flights for, and StatsimDownloadService
- * queues downloads, through the two actions below.
+ * calendar and StatsimDownloadService queues downloads, through the two actions below.
  */
 class StatsimCoverage extends Page
 {
@@ -67,26 +63,6 @@ class StatsimCoverage extends Page
     }
 
     /**
-     * The hours of the year StatSim has no flights for, as gaps: listed under the calendar.
-     *
-     * @return Collection<int, StatsimGap>
-     */
-    #[Computed]
-    public function gaps(): Collection
-    {
-        return app(StatsimGapService::class)->gaps($this->year);
-    }
-
-    /**
-     * Downloaded days of the year whose hours were never checked for gaps.
-     */
-    #[Computed]
-    public function uncheckedDays(): int
-    {
-        return app(StatsimGapService::class)->uncheckedDays($this->year);
-    }
-
-    /**
      * While true, the calendar refreshes itself every few seconds.
      */
     #[Computed]
@@ -99,26 +75,20 @@ class StatsimCoverage extends Page
     {
         $this->year = max($this->years['min'], min($this->years['max'], $year));
 
-        unset($this->coverage, $this->isDownloading, $this->gaps, $this->uncheckedDays);
+        unset($this->coverage, $this->isDownloading);
     }
 
     /**
      * Tooltip and screen-reader text of a day: "Tue 3 Nov 2026 · Downloaded · 12,480 flights".
-     * A day with a gap at StatSim also says which hours: "no flights 00:00–07:00, 16:00–24:00".
      *
-     * @param  array{date: string, state: CoverageState, flights: int, empty_hours: array<int, int>, error: ?string}  $day
+     * @param  array{date: string, state: CoverageState, flights: int, error: ?string}  $day
      */
     public function describeDay(array $day): string
     {
-        $date = CarbonImmutable::parse($day['date'], 'UTC');
-
         return collect([
-            $date->format('D j M Y'),
+            CarbonImmutable::parse($day['date'], 'UTC')->format('D j M Y'),
             $day['state']->label(),
             $day['flights'] > 0 ? number_format($day['flights']).' flights' : null,
-            $day['state'] === CoverageState::INCOMPLETE
-                ? 'no flights '.collect(StatsimGap::onDay($date, $day['empty_hours']))->map->hoursOfDay()->implode(', ')
-                : null,
             $day['error'],
         ])->filter()->implode(' · ');
     }

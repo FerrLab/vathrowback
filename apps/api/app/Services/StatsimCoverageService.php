@@ -36,12 +36,12 @@ class StatsimCoverageService
      * One year of coverage.
      *
      * Each month has `weeks`: rows of seven cells, Monday first, where a cell is null
-     * (padding) or a day: date, day number, CoverageState, flights, empty hours and error.
+     * (padding) or a day: date, day number, CoverageState, flights and error.
      *
      * @return array{
      *     year: int,
-     *     summary: array{expected: int, done: int, partial: int, in_progress: int, failed: int, missing: int, incomplete: int, empty_hours: int, flights: int, percent: int},
-     *     months: array<int, array{number: int, name: string, weeks: array<int, array<int, array{date: string, day: int, state: CoverageState, flights: int, empty_hours: array<int, int>, error: ?string}|null>>}>
+     *     summary: array{expected: int, done: int, partial: int, in_progress: int, failed: int, missing: int, flights: int, percent: int},
+     *     months: array<int, array{number: int, name: string, weeks: array<int, array<int, array{date: string, day: int, state: CoverageState, flights: int, error: ?string}|null>>}>
      * }
      */
     public function forYear(int $year): array
@@ -59,10 +59,8 @@ class StatsimCoverageService
                 'month' => $day->month,
                 // 0 for Monday to 6 for Sunday.
                 'weekday' => $day->dayOfWeekIso - 1,
-                'state' => CoverageState::for($download?->status, $day->gt($today), ! empty($download?->empty_hours)),
+                'state' => CoverageState::for($download?->status, $day->gt($today)),
                 'flights' => $download?->flights ?? 0,
-                // The hours (0 to 23) StatSim has no flights for: see StatsimGapService.
-                'empty_hours' => $download?->empty_hours ?? [],
                 'error' => $download?->error,
             ];
         }
@@ -111,7 +109,7 @@ class StatsimCoverageService
         $cells = array_fill(0, $monthDays->first()['weekday'], null);
 
         foreach ($monthDays as $day) {
-            $cells[] = collect($day)->only(['date', 'day', 'state', 'flights', 'empty_hours', 'error'])->all();
+            $cells[] = collect($day)->only(['date', 'day', 'state', 'flights', 'error'])->all();
         }
 
         return array_map(fn (array $week) => array_pad($week, 7, null), array_chunk($cells, 7));
@@ -123,9 +121,7 @@ class StatsimCoverageService
         $count = fn (CoverageState ...$which) => (int) collect($which)->sum(fn (CoverageState $state) => $states->get($state->value, 0));
 
         $expected = count($days) - $count(CoverageState::FUTURE);
-        // Nothing is left to download on a day with a gap at StatSim: it counts as done.
-        $done = $count(CoverageState::DONE, CoverageState::INCOMPLETE);
-        $incomplete = collect($days)->where('state', CoverageState::INCOMPLETE);
+        $done = $count(CoverageState::DONE);
 
         return [
             // Days of the year that have started, so the ones that could be downloaded.
@@ -135,9 +131,6 @@ class StatsimCoverageService
             'in_progress' => $count(CoverageState::PENDING, CoverageState::RUNNING),
             'failed' => $count(CoverageState::FAILED),
             'missing' => $count(CoverageState::MISSING),
-            // Days with a gap at StatSim, and how many hours those gaps are in all.
-            'incomplete' => $incomplete->count(),
-            'empty_hours' => (int) $incomplete->sum(fn (array $day) => count($day['empty_hours'])),
             // Flights active on each day, added up: a flight over midnight counts on both days.
             'flights' => (int) collect($days)->sum('flights'),
             'percent' => $expected > 0 ? (int) floor($done / $expected * 100) : 0,

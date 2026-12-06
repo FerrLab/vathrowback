@@ -131,9 +131,9 @@ While a recap waits in the queue, the app shows two estimates: the pace next to 
 
 ## The warning about missing flight data
 
-StatSim, where the flights come from, was unavailable at times and has no records for those periods. A flight flown in one of them is in no recap. While the recap year has such gaps, the landing page shows a warning across the page, with a **See the dates** link that opens the list of periods (start, end and length, in UTC).
+The source of the flight data was unavailable at times and has no records for those periods. A flight flown in one of them is in no recap. While the recap year has such gaps, the landing page shows a warning across the page, with a **See the dates** link that opens the list of periods (start, end and length, in UTC).
 
-The warning opens with the reason, in bold: StatSim was unavailable at times throughout the year. The numbers come after it, and the list of periods starts the same way.
+The warning opens with the reason, in bold: the source of flight data was unavailable at times throughout the year. The site does not name the source. The numbers come after it, and the list of periods starts the same way.
 
 - The app reads the gaps from the API (`GET /api/statsim/gaps`, see `src/lib/gaps.ts`). The API works them out from the downloaded flights: see "Gaps at StatSim" in the [API README](../api/README.md).
 - The warning is `entry/DataGapsNotice.tsx` and the list is `entry/DataGapsDialog.tsx`.
@@ -165,8 +165,8 @@ The site and the API are on different hosts, so the browser makes cross-origin r
 
 ## Brand, credits and legal pages
 
-- **Logo:** `components/throwback/Brand.tsx` draws FerrLab's "F" mark in the Recap blue-to-green (`BrandMark`) and the mark with the word "Recap" (`BrandLockup`). VATSIM's logo is never shown: VATSIM is only mentioned in text.
-- **Footer:** `SiteFooter` credits StatSim and OurAirports, says that flights without a flight plan are not counted, states that Recap is independent from VATSIM, and links to the two legal pages.
+- **Logo:** `components/throwback/Brand.tsx` shows VATSIM's own logo, from the two images in `src/assets/brand`: the round "V" mark (`BrandMark`) and a logo with the word "Recap" (`BrandLockup`). The lockup takes the mark by default and the "VATSIM" wordmark with `logo="wordmark"`, which the page headers use; share cards and other tight places keep the mark. The images are shown as they are, never redrawn or recoloured. The favicon (`public/favicon.png`) is the mark at 192 px.
+- **Footer:** `SiteFooter` credits VATSIM for the flight and ATC data and OurAirports for the airports, says "Designed by FerrLab" with a link to <https://ferrlab.com>, and links to the two legal pages.
 - **Privacy policy and terms of service:** `/privacy` and `/terms`, rendered by `pages/Legal.tsx` from `lib/legal/privacy.ts` and `lib/legal/terms.ts` (both languages in each file). The facts they are written around are in `lib/legal/details.ts`: operator, CNPJ, contact e-mail and governing law.
 - **Data deletion date:** `DATA_DELETION_DATE` in `lib/edition.ts` (February 1st after the edition). The privacy policy promises it, so the data has to be deleted on that day.
 

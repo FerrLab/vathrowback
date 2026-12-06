@@ -18,7 +18,7 @@ export const LEGAL_DETAILS = {
   /** Where members write about their data or the terms. */
   contactEmail: CONTACT_EMAIL,
   /** The day these texts take effect (YYYY-MM-DD), shown at the top of both pages. */
-  effectiveDate: '2026-12-02',
+  effectiveDate: '2026-12-06',
 };
 
 const GOVERNING_LAW: Record<Language, string> = {

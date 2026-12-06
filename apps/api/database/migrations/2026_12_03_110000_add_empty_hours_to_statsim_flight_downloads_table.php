@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('statsim_flight_downloads', function (Blueprint $table) {
             // The hours of the day (0 to 23, UTC) for which StatSim has no flights, as a list.
-            // Null: the day was downloaded before the hours were checked (see `statsim:gaps`).
+            // No longer kept: the column is dropped again by 2026_12_06_000000.
             $table->json('empty_hours')->nullable();
         });
     }

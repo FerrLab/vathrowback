@@ -8,8 +8,6 @@ namespace App\Enum\StatsimFlightDownload;
 enum CoverageState: string
 {
     case DONE = 'done';
-    /** Downloaded, but StatSim itself has no flights for some hours of the day, or for all of it. */
-    case INCOMPLETE = 'incomplete';
     case PARTIAL = 'partial';
     case RUNNING = 'running';
     case PENDING = 'pending';
@@ -19,15 +17,11 @@ enum CoverageState: string
     /** A day that has not started yet. */
     case FUTURE = 'future';
 
-    /**
-     * @param  bool  $hasEmptyHours  StatSim has no flights for some hours of the day
-     */
-    public static function for(?Status $status, bool $isFuture, bool $hasEmptyHours = false): self
+    public static function for(?Status $status, bool $isFuture): self
     {
         return match (true) {
             $isFuture => self::FUTURE,
             $status === null => self::MISSING,
-            $status === Status::DONE && $hasEmptyHours => self::INCOMPLETE,
             default => self::from($status->value),
         };
     }
@@ -36,7 +30,6 @@ enum CoverageState: string
     {
         return match ($this) {
             self::DONE => 'Downloaded',
-            self::INCOMPLETE => 'Downloaded, with a gap at StatSim',
             self::PARTIAL => 'Partly downloaded (the day had not ended)',
             self::RUNNING => 'Downloading now',
             self::PENDING => 'Waiting in the queue',
@@ -51,7 +44,6 @@ enum CoverageState: string
     {
         return match ($this) {
             self::DONE => 'Downloaded',
-            self::INCOMPLETE => 'Gap at StatSim',
             self::PARTIAL => 'Partial',
             self::RUNNING => 'Downloading',
             self::PENDING => 'Queued',

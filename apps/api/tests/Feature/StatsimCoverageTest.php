@@ -133,32 +133,9 @@ describe('coverage service', function () {
             'in_progress' => 1,
             'failed' => 1,
             'missing' => 65,
-            'incomplete' => 0,
-            'empty_hours' => 0,
             'flights' => 150,
             'percent' => 2,
         ]);
-    });
-
-    it('marks the downloaded days StatSim has no flights for in some hours', function () {
-        StatsimFlightDownload::create(['date' => '2026-03-01', 'status' => Status::DONE, 'flights' => 6000, 'empty_hours' => [0, 1, 2]]);
-        StatsimFlightDownload::create(['date' => '2026-03-02', 'status' => Status::DONE, 'flights' => 0, 'empty_hours' => range(0, 23)]);
-        StatsimFlightDownload::create(['date' => '2026-03-03', 'status' => Status::DONE, 'flights' => 12000, 'empty_hours' => []]);
-        // Downloaded before the hours were kept: nothing is known about its hours.
-        StatsimFlightDownload::create(['date' => '2026-03-04', 'status' => Status::DONE, 'flights' => 12000]);
-        // A day that failed is a failed day, whatever an earlier download found.
-        StatsimFlightDownload::create(['date' => '2026-03-05', 'status' => Status::FAILED, 'empty_hours' => [5]]);
-
-        $coverage = app(StatsimCoverageService::class)->forYear(2026);
-        $days = collect($coverage['months'][2]['weeks'])->flatten(1)->filter()->keyBy('date');
-
-        expect($days['2026-03-01'])->toMatchArray(['state' => CoverageState::INCOMPLETE, 'empty_hours' => [0, 1, 2]])
-            ->and($days['2026-03-02']['state'])->toBe(CoverageState::INCOMPLETE)
-            ->and($days['2026-03-03']['state'])->toBe(CoverageState::DONE)
-            ->and($days['2026-03-04']['state'])->toBe(CoverageState::DONE)
-            ->and($days['2026-03-05']['state'])->toBe(CoverageState::FAILED)
-            // Nothing is left to download on a day with a gap: it counts as done.
-            ->and($coverage['summary'])->toMatchArray(['done' => 4, 'incomplete' => 2, 'empty_hours' => 27, 'failed' => 1]);
     });
 
     it('offers last year and the years with downloads', function () {
@@ -182,33 +159,6 @@ describe('coverage page', function () {
             ->assertSee('March')
             ->assertSee('Sun 1 Mar 2026 · Downloaded · 15,000 flights')
             ->assertSee('Download flights');
-    });
-
-    it('lists the gaps at StatSim, and says which hours of a day they are', function () {
-        StatsimFlightDownload::create(['date' => '2026-03-01', 'status' => Status::DONE, 'flights' => 6000, 'empty_hours' => [...range(0, 6), ...range(16, 23)]]);
-        StatsimFlightDownload::create(['date' => '2026-03-02', 'status' => Status::DONE, 'flights' => 0, 'empty_hours' => range(0, 23)]);
-        StatsimFlightDownload::create(['date' => '2026-03-03', 'status' => Status::DONE, 'flights' => 9000, 'empty_hours' => range(0, 17)]);
-
-        $this->get('/admin/statsim-coverage')
-            ->assertOk()
-            ->assertSee('Sun 1 Mar 2026 · Downloaded, with a gap at StatSim · 6,000 flights · no flights 00:00–07:00, 16:00–24:00')
-            ->assertSee('Mon 2 Mar 2026 · Downloaded, with a gap at StatSim · no flights 00:00–24:00')
-            ->assertSee('hours without flights, on 3 days')
-            // The list: two gaps, the second one over two midnights.
-            ->assertSeeInOrder(['Sun 1 Mar 2026, 00:00', 'Sun 1 Mar 2026, 07:00', 'Sun 1 Mar 2026, 16:00', 'Tue 3 Mar 2026, 18:00', '2 gaps', '57'])
-            ->assertDontSee('never checked for gaps');
-    });
-
-    it('says when downloaded days were never checked for gaps', function () {
-        StatsimFlightDownload::create(['date' => '2026-03-01', 'status' => Status::DONE, 'flights' => 15000]);
-        StatsimFlightDownload::create(['date' => '2026-03-02', 'status' => Status::DONE, 'flights' => 15000]);
-
-        $this->get('/admin/statsim-coverage')
-            ->assertOk()
-            ->assertSee('2 downloaded days')
-            ->assertSee('never checked for gaps')
-            ->assertSee('php artisan statsim:gaps')
-            ->assertSee('No gap in the days checked.');
     });
 
     it('moves between years, within the years that exist', function () {

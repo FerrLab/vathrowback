@@ -3,7 +3,7 @@ import type { LegalDocument } from './types';
 
 /**
  * Terms of service. The section on where the numbers come from repeats the data
- * disclaimers shown in the site footer (SiteFooter): keep the two in step.
+ * credits of the site footer (SiteFooter): keep the two in step.
  */
 export const terms: Record<Language, LegalDocument> = {
   en: {
@@ -21,18 +21,11 @@ export const terms: Record<Language, LegalDocument> = {
         heading: 'Where the numbers come from',
         body: [
           [
-            'Flight and ATC data is provided by StatSim.',
+            'Flight and ATC data is provided by VATSIM.',
             'Airport names, locations and countries are provided by OurAirports.',
-            'StatSim only records flights that have a flight plan, so flights flown without one are not counted.',
             'Distances are measured in a straight line between the two airports of the flight plan, not along the route flown. Times are in UTC.',
           ],
           'We do our best, but the numbers can be incomplete or wrong. A recap is not an official record of anyone\'s activity: do not rely on it for anything that matters.',
-        ],
-      },
-      {
-        heading: 'Not affiliated with VATSIM',
-        body: [
-          'Recap is an independent project. It is not affiliated with, endorsed by or sponsored by VATSIM. The name "VATSIM" is used only to say which network the data is about, and belongs to its owner.',
         ],
       },
       {
@@ -50,7 +43,7 @@ export const terms: Record<Language, LegalDocument> = {
         heading: 'Sharing your recap',
         body: [
           'You are welcome to share your recap and the images made in the share studio, on social media or anywhere else. Do not alter them to misrepresent what someone did.',
-          'The Recap name and logo, and the design and code of the site, belong to {operator}.',
+          'The Recap name, and the design and code of the site, belong to {operator}. The VATSIM name and logo belong to VATSIM.',
         ],
       },
       {
@@ -93,18 +86,11 @@ export const terms: Record<Language, LegalDocument> = {
         heading: 'De onde vêm os números',
         body: [
           [
-            'Os dados de voos e de ATC são fornecidos pela StatSim.',
+            'Os dados de voos e de ATC são fornecidos pela VATSIM.',
             'Os nomes, as localizações e os países dos aeroportos são fornecidos pela OurAirports.',
-            'A StatSim só registra voos com plano de voo. Voos feitos sem plano não são contados.',
             'As distâncias são medidas em linha reta entre os dois aeroportos do plano de voo, não pela rota voada. Os horários estão em UTC.',
           ],
           'Fazemos o possível, mas os números podem estar incompletos ou errados. O recap não é um registro oficial da atividade de ninguém: não se baseie nele para nada importante.',
-        ],
-      },
-      {
-        heading: 'Sem vínculo com a VATSIM',
-        body: [
-          'O Recap é um projeto independente. Não é afiliado, endossado nem patrocinado pela VATSIM. O nome "VATSIM" é usado apenas para dizer de qual rede são os dados, e pertence ao seu titular.',
         ],
       },
       {
@@ -122,7 +108,7 @@ export const terms: Record<Language, LegalDocument> = {
         heading: 'Compartilhando seu recap',
         body: [
           'Fique à vontade para compartilhar seu recap e as imagens feitas no estúdio de compartilhamento, nas redes sociais ou onde quiser. Não as altere para distorcer o que alguém fez.',
-          'O nome e o logo do Recap, e o design e o código do site, pertencem à {operator}.',
+          'O nome Recap, e o design e o código do site, pertencem à {operator}. O nome e o logo da VATSIM pertencem à VATSIM.',
         ],
       },
       {

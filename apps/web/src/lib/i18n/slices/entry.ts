@@ -20,15 +20,15 @@ const en = {
   /** The warning across the landing page about periods without flight data, and its dialog. */
   gaps: {
     label: 'Notice about the flight data',
-    /** The reason, said first and set apart: the gaps are StatSim's, not ours and not the member's. */
-    cause: 'StatSim, our source of flight data, was unavailable at times throughout {year}.',
+    /** The reason, said first and set apart: the gaps are in the data we read, they are not the member's. */
+    cause: 'Our source of flight data was unavailable at times throughout {year}.',
     /** What follows from it, kept short: a phone shows the whole warning above the page. {hours} and {days} are numbers. */
     banner: 'Flights flown in those {hours} h (about {days} days) are not in your recap.',
     /** The same, when the hours are too few to count in days. */
     bannerShort: 'Flights flown then ({hours} h in total) are not in your recap.',
     action: 'See the dates',
     title: 'Missing flight data in {year}',
-    lead: 'StatSim, where Recap reads its flights, was unavailable during the periods below and has no records of them. A flight flown in one of them is in no recap. Nothing is wrong with your account, and asking for your recap again will not bring those flights back.',
+    lead: 'The source Recap reads its flights from was unavailable during the periods below and has no records of them. A flight flown in one of them is in no recap. Nothing is wrong with your account, and asking for your recap again will not bring those flights back.',
     from: 'From',
     to: 'To',
     duration: 'Duration',
@@ -136,7 +136,7 @@ const en = {
     queueStepDone: 'Sequence cleared',
     queuePosition: 'Position {position} of {total}',
     queueUnknown: 'Waiting for a free slot',
-    fetchStep: 'Pulling your flights from StatSim',
+    fetchStep: 'Pulling your flights from the network',
     fetchStepDone: 'Flights and ATC sessions on board',
     fetchProgress: 'Flights and ATC sessions · {percent}%',
     buildStep: 'Building your recap',
@@ -182,12 +182,12 @@ const pt: typeof en = {
   },
   gaps: {
     label: 'Aviso sobre os dados de voo',
-    cause: 'O StatSim, nossa fonte de dados de voo, ficou indisponível várias vezes ao longo de {year}.',
+    cause: 'Nossa fonte de dados de voo ficou indisponível várias vezes ao longo de {year}.',
     banner: 'Voos feitos nessas {hours} h (cerca de {days} dias) não entram no seu recap.',
     bannerShort: 'Voos feitos nesses períodos ({hours} h no total) não entram no seu recap.',
     action: 'Ver as datas',
     title: 'Dados de voo ausentes em {year}',
-    lead: 'O StatSim, de onde o Recap lê os voos, ficou indisponível nos períodos abaixo e não tem registros deles. Um voo feito em um deles não aparece em nenhum recap. Não há nada errado com a sua conta, e pedir o recap de novo não traz esses voos de volta.',
+    lead: 'A fonte de onde o Recap lê os voos ficou indisponível nos períodos abaixo e não tem registros deles. Um voo feito em um deles não aparece em nenhum recap. Não há nada errado com a sua conta, e pedir o recap de novo não traz esses voos de volta.',
     from: 'De',
     to: 'Até',
     duration: 'Duração',
@@ -288,7 +288,7 @@ const pt: typeof en = {
     queueStepDone: 'Sequência liberada',
     queuePosition: 'Posição {position} de {total}',
     queueUnknown: 'Aguardando uma vaga livre',
-    fetchStep: 'Buscando seus voos na StatSim',
+    fetchStep: 'Buscando seus voos na rede',
     fetchStepDone: 'Voos e sessões de ATC a bordo',
     fetchProgress: 'Voos e sessões de ATC · {percent}%',
     buildStep: 'Montando seu recap',

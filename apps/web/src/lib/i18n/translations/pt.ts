@@ -28,9 +28,8 @@ export const pt: Translations = {
     flights: 'voos',
     nm: 'nm',
     footer: {
-      data: 'Dados de voos e de ATC fornecidos pela {statsim}. Dados de aeroportos fornecidos pela {ourairports}.',
-      flightPlans: 'A StatSim só registra voos com plano de voo. Voos feitos sem plano não são contados.',
-      independent: 'O Recap é um projeto independente da {ferrlab}. Não é afiliado nem endossado pela VATSIM.',
+      data: 'Dados de voos e de ATC fornecidos pela {vatsim}. Dados de aeroportos fornecidos pela {ourairports}.',
+      designedBy: 'Projetado pela {ferrlab}.',
       legal: 'Informações legais',
       privacy: 'Política de Privacidade',
       terms: 'Termos de Uso',

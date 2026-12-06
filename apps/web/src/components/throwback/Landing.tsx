@@ -66,7 +66,7 @@ export function Landing({ onSubmit, error, queueCount }: LandingProps) {
 
       <div className="relative mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pb-6 pt-5 lg:max-w-[1200px] lg:gap-0 lg:px-8 lg:py-0">
         <header className="flex h-11 shrink-0 items-center justify-between gap-4 lg:h-auto lg:flex-wrap lg:py-6">
-          <BrandLockup size="md" />
+          <BrandLockup logo="wordmark" size="md" />
           <div className="flex flex-wrap items-center gap-7">
             <nav aria-label={copy.nav} className="hidden flex-wrap items-center gap-7 text-[15px] font-medium text-tb-muted lg:flex">
               <a href="#new" onClick={scrollToSection} className={LINK}>

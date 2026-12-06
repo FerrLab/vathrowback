@@ -23,8 +23,8 @@ interface SiteFooterProps {
 }
 
 /**
- * The footer of the landing and legal pages: where the data comes from, what is not counted,
- * who makes Recap, and the links to the privacy policy and the terms of service.
+ * The footer of the landing and legal pages: who provides the data, "Designed by FerrLab"
+ * with a link to its site, and the links to the privacy policy and the terms of service.
  */
 export function SiteFooter({ id, className, lead }: SiteFooterProps) {
   const { t } = useTranslation();
@@ -39,14 +39,13 @@ export function SiteFooter({ id, className, lead }: SiteFooterProps) {
           <Interpolate
             text={copy.data}
             values={{
-              statsim: <External href="https://statsim.net">StatSim</External>,
+              vatsim: <External href="https://vatsim.net">{t.common.vatsim}</External>,
               ourairports: <External href="https://ourairports.com">OurAirports</External>,
             }}
           />
         </p>
-        <p>{copy.flightPlans}</p>
         <p>
-          <Interpolate text={copy.independent} values={{ ferrlab: <External href={LEGAL_DETAILS.operatorUrl}>{LEGAL_DETAILS.operator}</External> }} />
+          <Interpolate text={copy.designedBy} values={{ ferrlab: <External href={LEGAL_DETAILS.operatorUrl}>{LEGAL_DETAILS.operator}</External> }} />
         </p>
       </div>
 

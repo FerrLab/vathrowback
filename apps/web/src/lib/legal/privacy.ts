@@ -33,8 +33,8 @@ export const privacy: Record<Language, LegalDocument> = {
             'The ATC sessions linked to that CID during the same two years: position and times.',
             'The recap calculated from them: totals, rankings, the activity calendar and the pilot archetype.',
           ],
-          'This data comes from StatSim, which records public activity on the VATSIM network. We do not receive your name, e-mail address, rating or anything else from your VATSIM account.',
-          'To build recaps quickly, we also keep a copy of StatSim\'s flight records for the whole network. It includes flights by members who never asked for a recap.',
+          'This data is provided by VATSIM, from its records of public activity on the network. We do not receive your name, e-mail address, rating or anything else from your VATSIM account.',
+          'To build recaps quickly, we also keep a copy of the flight records of the whole network. It includes flights by members who never asked for a recap.',
         ],
       },
       {
@@ -79,7 +79,7 @@ export const privacy: Record<Language, LegalDocument> = {
         heading: 'Your rights',
         body: [
           'You can ask for a copy of the data linked to your CID, ask us to correct it, object to its use or ask us to delete your recap. Write to {email}. We may ask you to show that the CID is yours.',
-          'Deleting a recap does not change what StatSim or VATSIM hold. For that, contact them directly.',
+          'Deleting a recap does not change what VATSIM holds. For that, contact VATSIM directly.',
           'You may also complain to a data protection authority: in Brazil, the ANPD; in Europe, the authority of the country where you live.',
         ],
       },
@@ -117,8 +117,8 @@ export const privacy: Record<Language, LegalDocument> = {
             'As sessões de ATC ligadas a esse CID durante os mesmos dois anos: posição e horários.',
             'O recap calculado a partir deles: totais, rankings, o calendário de atividade e o arquétipo de piloto.',
           ],
-          'Esses dados vêm da StatSim, que registra a atividade pública na rede VATSIM. Não recebemos seu nome, e-mail, rating nem qualquer outro dado da sua conta VATSIM.',
-          'Para montar os recaps com rapidez, também mantemos uma cópia dos registros de voos da StatSim de toda a rede. Ela inclui voos de membros que nunca pediram um recap.',
+          'Esses dados são fornecidos pela VATSIM, a partir dos registros de atividade pública na rede. Não recebemos seu nome, e-mail, rating nem qualquer outro dado da sua conta VATSIM.',
+          'Para montar os recaps com rapidez, também mantemos uma cópia dos registros de voos de toda a rede. Ela inclui voos de membros que nunca pediram um recap.',
         ],
       },
       {
@@ -163,7 +163,7 @@ export const privacy: Record<Language, LegalDocument> = {
         heading: 'Seus direitos',
         body: [
           'Você pode pedir uma cópia dos dados ligados ao seu CID, pedir a correção deles, se opor ao uso ou pedir a exclusão do seu recap. Escreva para {email}. Podemos pedir que você comprove que o CID é seu.',
-          'Excluir um recap não altera o que a StatSim ou a VATSIM guardam. Para isso, fale diretamente com elas.',
+          'Excluir um recap não altera o que a VATSIM guarda. Para isso, fale diretamente com a VATSIM.',
           'Você também pode reclamar a uma autoridade de proteção de dados: no Brasil, a ANPD; na Europa, a autoridade do país onde você mora.',
         ],
       },

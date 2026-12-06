@@ -103,7 +103,7 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
         {/* Phone: story-style progress and a compact header. */}
         <ProgressSegments total={slides.length} current={index} className="lg:hidden" />
         <header className="flex h-11 shrink-0 items-center gap-2.5 lg:hidden">
-          <BrandMark className="h-[26px]" />
+          <BrandMark />
           <span className="tb-eyebrow flex-1 tracking-[.12em] text-tb-muted">{t.common.slideTitles[current.id]}</span>
           <IconButton label={soundLabel} onClick={toggleMute}>
             <SoundIcon />
@@ -116,7 +116,7 @@ export function ThrowbackViewer({ data, stats, guess, onReset }: ThrowbackViewer
         {/* Wide screens: one glass bar with the progress inside. */}
         <header className="tb-glass mx-auto hidden w-full max-w-[1280px] shrink-0 flex-wrap items-center gap-5 rounded-full py-2 pl-[18px] pr-2.5 lg:flex">
           <div className="flex items-center gap-2.5">
-            <BrandMark className="h-7" />
+            <BrandMark className="h-8" />
             <span className="text-[13px] font-extrabold uppercase tracking-[.14em]">
               {t.common.brand} {data.year}
             </span>

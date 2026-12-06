@@ -136,7 +136,7 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
             <ChevronLeftIcon />
           </IconButton>
           <h1 className="min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-[-0.02em]">{copy.title}</h1>
-          <BrandLockup className="hidden lg:inline-flex" />
+          <BrandLockup logo="wordmark" className="hidden lg:inline-flex" />
         </header>
 
         <main className="flex flex-1 flex-col gap-3.5 lg:flex-row lg:gap-7">

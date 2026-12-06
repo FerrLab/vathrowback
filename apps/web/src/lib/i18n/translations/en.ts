@@ -35,14 +35,13 @@ export const en = {
     flights: 'flights',
     nm: 'nm',
     /**
-     * The site footer: data credits, disclaimers and the links to the legal pages.
-     * {statsim}, {ourairports} and {ferrlab} become links. The terms of service repeat
-     * the first three lines (lib/legal/terms.ts): keep them in step.
+     * The site footer: credits and the links to the legal pages.
+     * {vatsim}, {ourairports} and {ferrlab} become links. The terms of service repeat the
+     * data credits (lib/legal/terms.ts): keep them in step.
      */
     footer: {
-      data: 'Flight and ATC data provided by {statsim}. Airport data provided by {ourairports}.',
-      flightPlans: 'StatSim only records flights that have a flight plan, so flights flown without one are not counted.',
-      independent: 'Recap is an independent project by {ferrlab}. It is not affiliated with or endorsed by VATSIM.',
+      data: 'Flight and ATC data provided by {vatsim}. Airport data provided by {ourairports}.',
+      designedBy: 'Designed by {ferrlab}.',
       legal: 'Legal',
       privacy: 'Privacy Policy',
       terms: 'Terms of Service',

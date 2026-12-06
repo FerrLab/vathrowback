@@ -9,7 +9,7 @@ import { DataGapsDialog } from './DataGapsDialog';
  * A warning across the landing page while the recap year has gaps in its flight data, with the
  * exact dates one click away.
  *
- * The data comes from StatSim, and StatSim was unavailable for some periods and has no records
+ * The source of the flight data was unavailable for some periods and has no records
  * of them. A flight flown in one of them is in no recap: members should know before they wonder
  * where a month went. The warning opens with that reason, in bold, before any number.
  * Nothing is shown when there is no gap, or when the API cannot say.
@@ -42,7 +42,7 @@ export function DataGapsNotice() {
       <div className="mx-auto flex w-full max-w-[480px] items-start gap-2.5 px-5 py-2.5 lg:max-w-[1200px] lg:items-center lg:px-8">
         <CautionIcon size={20} className="mt-px shrink-0 text-tb-amber lg:mt-0" />
         <p className="text-[13px] font-medium leading-snug text-tb-soft lg:text-sm">
-          {/* The reason first, and louder than the rest: the gaps are StatSim's. */}
+          {/* The reason first, and louder than the rest: the gaps are in the data we read. */}
           <strong className="font-bold text-white">{fill(copy.cause, values)}</strong>{' '}
           {/* "About 25 days" only helps once the hours are more than a day or two. */}
           {fill(days >= 2 ? copy.banner : copy.bannerShort, values)}{' '}

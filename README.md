@@ -103,8 +103,8 @@ Both containers serve plain HTTP on port 8080 and expect a reverse proxy in fron
 
 ## Data and credits
 
-- Flight and ATC data is provided by [StatSim](https://statsim.net). StatSim only records flights that have a flight plan, so flights flown without one are not counted.
+- Flight and ATC data is provided by [VATSIM](https://vatsim.net), as the raw sessions of the year. Until those are imported, the API still builds recaps from the flights it downloaded from StatSim (see the [API README](apps/api/README.md)).
 - Airport data is provided by [OurAirports](https://ourairports.com) (public domain).
-- VATSIM Recap is an independent project by [FerrLab](https://ferrlab.com). It is not affiliated with or endorsed by VATSIM, whose name is used only to say which network the data is about. The app shows FerrLab's mark, never VATSIM's logo.
+- VATSIM Recap carries VATSIM's logo and is designed by [FerrLab](https://ferrlab.com).
 
 The site shows these credits in its footer, and has a privacy policy (`/privacy`) and terms of service (`/terms`).

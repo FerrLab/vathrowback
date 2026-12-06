@@ -52,16 +52,6 @@ export function formatDayMonth(isoDate: string, language: Language = 'en'): stri
   return new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-/** The UTC day of a moment: "2026-05-01T16:00:00Z" → "1 May" (en) or "1 de mai." (pt). */
-export function formatUtcDay(iso: string, language: Language = 'en'): string {
-  return new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
-}
-
-/** The UTC time of a moment, on a 24-hour clock: "2026-05-01T16:00:00Z" → "16:00". */
-export function formatUtcTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }).format(new Date(iso));
-}
-
 /** "2026-12-02" → "2 December 2026" (en) or "2 de dezembro de 2026" (pt). */
 export function formatDate(isoDate: string, language: Language = 'en'): string {
   return new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));

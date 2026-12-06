@@ -129,16 +129,6 @@ While a recap waits in the queue, the app shows two estimates: the pace next to 
 - `entry/useQueuePace.ts` asks for it, and again every 30 seconds while the screen is open. `lib/pace.ts` makes the request, and `entry/queue.ts` turns the number into the two texts.
 - Until the answer arrives, and when the API cannot be reached, the app assumes 30 seconds (`DEFAULT_SECONDS_PER_POSITION`).
 
-## The warning about missing flight data
-
-The source of the flight data was unavailable at times and has no records for those periods. A flight flown in one of them is in no recap. While the recap year has such gaps, the landing page shows a warning across the page, with a **See the dates** link that opens the list of periods (start, end and length, in UTC).
-
-The warning opens with the reason, in bold: the source of flight data was unavailable at times throughout the year. The site does not name the source. The numbers come after it, and the list of periods starts the same way.
-
-- The app reads the gaps from the API (`GET /api/statsim/gaps`, see `src/lib/gaps.ts`). The API works them out from the downloaded flights: see "Gaps at StatSim" in the [API README](../api/README.md).
-- The warning is `entry/DataGapsNotice.tsx` and the list is `entry/DataGapsDialog.tsx`.
-- Nothing is shown when the year has no gap, or when the API cannot be reached.
-
 ## Deployment
 
 `pnpm build` produces a static site in `dist/` that you can host on any static host. Set `VITE_API_URL` to the production API when building, and route every path to `index.html`, because the app uses client-side routing.

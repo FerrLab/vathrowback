@@ -28,6 +28,11 @@ class ImportVatsimData implements ShouldQueue
     public function __construct(public VatsimImport $import)
     {
         $this->onQueue(Queues::IMPORTS);
+
+        // The redis connection gives a job 90 seconds before it hands it to a second worker.
+        if (config('queue.default') === 'redis') {
+            $this->onConnection('redis-long');
+        }
     }
 
     public function handle(VatsimImporter $importer): void

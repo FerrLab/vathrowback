@@ -109,7 +109,7 @@ return [
     'waits' => [
         'redis:default' => 60,
         // An import is asked for by hand, one at a time: it never waits long.
-        'redis:'.Queues::IMPORTS => 3600,
+        'redis-long:'.Queues::IMPORTS => 3600,
     ],
 
     /*
@@ -240,7 +240,7 @@ return [
         // The import of a VATSIM data file: one at a time, apart from the recaps so that it
         // never holds them back.
         'supervisor-3' => [
-            'connection' => 'redis',
+            'connection' => 'redis-long',
             'queue' => [Queues::IMPORTS],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',

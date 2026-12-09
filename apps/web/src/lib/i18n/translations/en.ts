@@ -169,6 +169,11 @@ export const en = {
       short: 'Line Captain',
       blurb: 'By the book, on schedule, block to block. The steady hands every airline wants on the roster.',
     },
+    free_spirit: {
+      name: 'The Free Spirit',
+      short: 'Free Spirit',
+      blurb: 'No flight plan, no problem. You take off first and decide where you are going on the way.',
+    },
     sunday_flyer: {
       name: 'The Sunday Flyer',
       short: 'Sunday Flyer',

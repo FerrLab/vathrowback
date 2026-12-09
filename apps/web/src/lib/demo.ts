@@ -141,7 +141,6 @@ export const demoThrowback: ThrowbackData = {
         { icao: 'OMDB', lat: 25.253, lon: 55.364, movements: 4 },
         { icao: 'OTHH', lat: 25.261, lon: 51.565, movements: 2 },
       ],
-      first_time: { count: 21, latest: { icao: 'LPMA', name: 'Madeira International Airport', city: 'Funchal', date: '2026-11-09' } },
     },
     routes: {
       count: 63,
@@ -200,6 +199,5 @@ export const demoThrowback: ThrowbackData = {
     },
     airline: { code: 'TAM', flights: 61 },
     archetype: { key: 'long_haul_night_owl', night_share: 0.61, avg_leg_nm: 530, hub: 'SBGR' },
-    previous: { year: 2025, online_seconds: 1242000, flights: 141, airports: 26 },
   },
 };

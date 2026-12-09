@@ -151,6 +151,11 @@ export const pt: Translations = {
       short: 'Comandante de Linha',
       blurb: 'Pelo manual, no horário, calço a calço. As mãos firmes que toda companhia quer na escala.',
     },
+    free_spirit: {
+      name: 'O Espírito Livre',
+      short: 'Espírito Livre',
+      blurb: 'Sem plano de voo, sem problema. Você decola primeiro e decide para onde vai no caminho.',
+    },
     sunday_flyer: {
       name: 'O Piloto de Domingo',
       short: 'Piloto de Domingo',

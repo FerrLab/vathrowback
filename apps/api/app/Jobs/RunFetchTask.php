@@ -66,7 +66,7 @@ class RunFetchTask implements ShouldQueue
     }
 
     /**
-     * A flight is a connection as a pilot. Its airports and aircraft come from the flight plan
+     * A flight is a connection as a pilot, with the reconnections that belong to it. Its airports and aircraft come from the flight plan
      * VatsimData finds for it; a connection without one still counts, with nothing to rank.
      */
     public function runFlightFetchTask(): void

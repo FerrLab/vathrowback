@@ -16,6 +16,7 @@ use App\Models\VatsimImport;
 use App\Support\AtcCallsign;
 use App\Support\Duration;
 use App\Support\Queues;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -171,6 +172,31 @@ describe('VATSIM data', function () {
 });
 
 describe('throwbacks and airports', function () {
+    it('deletes every recap with its flights and ATC sessions, once DELETE is typed', function () {
+        $owner = throwbackFor('1111111');
+        flightOf($owner);
+        sessionOf($owner, 'SBGR_TWR');
+        throwbackFor('2222222', 2025);
+        VatsimImport::create(['source' => 'a.tar.gz', 'status' => ImportStatus::DONE]);
+
+        Livewire::test(ListThrowbacks::class)
+            ->callAction('deleteAllRecaps', ['confirmation' => 'delete'])
+            ->assertHasActionErrors(['confirmation']);
+
+        expect(Throwback::count())->toBeGreaterThan(0);
+
+        Livewire::test(ListThrowbacks::class)
+            ->callAction('deleteAllRecaps', ['confirmation' => 'DELETE'])
+            ->assertHasNoActionErrors();
+
+        expect(Throwback::count())->toBe(0)
+            ->and(Flight::count())->toBe(0)
+            ->and(AtcSession::count())->toBe(0)
+            ->and(DB::table('fetch_tasks')->count())->toBe(0)
+            // What the recaps are built from stays.
+            ->and(VatsimImport::count())->toBe(1);
+    });
+
     it('recalculates the stats of a finished throwback', function () {
         Airport::insert([
             ['icao' => 'SBGR', 'name' => 'Guarulhos', 'latitude' => -23.4356, 'longitude' => -46.4731, 'country' => 'BR', 'continent' => 'SA'],
@@ -198,7 +224,6 @@ describe('throwbacks and airports', function () {
             'fleet' => ['top' => [['icao' => 'A20N']]],
             'atc' => ['home' => ['callsign' => 'SBGR_TWR']],
             'archetype' => ['key' => 'sunday_flyer'],
-            'previous' => null,
         ]]);
 
         $this->get("/admin/throwbacks/{$throwback->id}")

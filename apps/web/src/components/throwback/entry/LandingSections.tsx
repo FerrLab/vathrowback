@@ -1,17 +1,14 @@
 import { cn } from '@/lib/utils';
-import { THROWBACK_YEAR } from '@/lib/edition';
-import { fill } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
-import { ArrowUpIcon, PlaneIcon, ShareIcon } from '../primitives';
+import { PlaneIcon, ShareIcon } from '../primitives';
 import { CalendarIcon, GlobeIcon, MoonIcon } from './icons';
 
-/** The six cards of "New this year". Titles and texts are in the entry slice under the same id. */
+/** The five cards of "New this year". Titles and texts are in the entry slice under the same id. */
 const FEATURES = [
   { id: 'distance', icon: GlobeIcon },
   { id: 'rhythm', icon: CalendarIcon },
   { id: 'archetype', icon: MoonIcon },
   { id: 'game', icon: PlaneIcon },
-  { id: 'compare', icon: ArrowUpIcon },
   { id: 'share', icon: ShareIcon },
 ] as const;
 
@@ -43,8 +40,7 @@ export function WhatsNew({ className }: { className?: string }) {
         {FEATURES.map(({ id, icon: FeatureIcon }, index) => (
           <li key={id} className="tb-glass flex flex-col gap-2 rounded-[28px] p-[22px]">
             <FeatureIcon size={28} strokeWidth={2} className={index % 2 === 0 ? 'text-tb-sky' : 'text-tb-mint'} />
-            {/* The comparison card names last year. */}
-            <h3 className="text-xl font-bold">{fill(copy[id].title, { year: THROWBACK_YEAR - 1 })}</h3>
+            <h3 className="text-xl font-bold">{copy[id].title}</h3>
             <p className="text-[15px] leading-normal text-tb-muted">{copy[id].text}</p>
           </li>
         ))}

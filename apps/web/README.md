@@ -16,7 +16,7 @@ The web app behind VATSIM Recap. A member enters their CID, the app asks the [AP
 4. **Your airports:** home base, departures and arrivals, a map, countries and continents
 5. **Your routes:** the #1 route, longest and shortest flights, the route network
 6. **Your rhythm:** a heatmap of the year, flights per month, streak, favourite day and hour
-7. **Your archetype:** the pilot you turned out to be, and this year against the last
+7. **Your archetype:** the pilot you turned out to be
 8. **Your logbook:** the year at a glance
 
 Slides without data are skipped (no ATC slide for a member who never controlled). The share studio exports the recap as an image in five sizes and three themes.

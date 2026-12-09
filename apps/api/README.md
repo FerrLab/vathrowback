@@ -112,7 +112,7 @@ The **dashboard** opens with the **Recap pipeline**, which updates every ten sec
 - **A card for each stage** (received, queued, fetching, building): how many recaps are in it now, the average time a recap spends there, and how long the first one has been waiting. A stage whose first recap has been there for more than ten minutes is marked **Stuck**: that is also when the web app gives up waiting.
 - **Delivered:** in the last hour, the last 24 hours and the year.
 
-The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery. The stages also count last year's recaps (see [Last year's recap](#last-years-recap)); the wait of a new request counts this year's only, as the web app does.
+The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery.
 
 **Public site**, right under the dashboard, has the switch that opens and closes the web app. While it is off, visitors get an "under construction" screen that sends them to @f3rrl4b on Instagram, instead of the landing page. It takes effect at once for new visits; a page that shows the construction screen opens by itself within a minute of the switch going back on. Only the web app is switched off: the API and the admin panel keep working. A new installation starts open.
 
@@ -135,11 +135,10 @@ Pages and resources only describe what is on screen. What they do is in services
 | Service | Does | Used by |
 | --- | --- | --- |
 | `Vatsim\VatsimImporter` | Imports a VATSIM data file; `Vatsim\VatsimDataFiles` reads the archive | `vatsim:import`, the VATSIM data page |
-| `Vatsim\VatsimData` | Reads a member's flights and ATC sessions out of the imported data | `RunFetchTask`, `PreviousYearRecapService` |
+| `Vatsim\VatsimData` | Reads a member's flights and ATC sessions out of the imported data | `RunFetchTask` |
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
 | `RecapTotalsService` | Adds up the delivered recaps of a year, with their flights and hours online | `GET /api/totals` |
-| `PreviousYearRecapService` | Builds last year's recap for a member who has none, and holds this year's back until the comparison is in | `ThrowbackService`, `ReleaseThrowback` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -150,10 +149,15 @@ In `app/Filament`, buttons shared between pages are classes in `Actions/`, table
 2. The year is split into intervals, and a batch of fetch jobs runs on the `fetch` queue. They read the member's connections from the imported VATSIM data (`App\Services\Vatsim\VatsimData`):
    - **A connection as a controller is an ATC session** (a callsign with an underscore, such as `SBGR_TWR`; observers, supervisors and ATIS are left out).
    - **Any other connection is a flight**, as long as the connection. Its airports and aircraft come from a flight plan: the latest one filed on that connection. When VATSIM recorded none for it (most flight plans carry no connection), the latest one the member filed under the same callsign while connected, or up to two hours before connecting. A connection without any flight plan is still a flight: it counts for the hours and the number of flights, with no airports or aircraft.
+   - **A reconnection continues the flight.** When the member comes back within 30 minutes under the same callsign and with the same flight plan (the same departure and destination, or no plan both times), the connections are one flight. Its time is the time connected, without the gap.
 3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`. The moment is stored in `delivered_at`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
 Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
+
+### Delete all recaps
+
+**Data → Throwbacks → Delete all recaps** in the admin panel deletes every recap with its flights and ATC sessions, of every year, after you type `DELETE`. Use it after importing new VATSIM data, or after a change in how flights are read: members get a fresh recap the next time they ask. The imported VATSIM data and the airports are kept. It can't be undone.
 
 ### Stats
 
@@ -164,12 +168,11 @@ Each CID gets one throwback per year. The year comes from `config/throwback.php`
 | `totals` | Time online, airborne and on frequency, flights, distance, airports, countries, continents, active days |
 | `atc` | Home position, hours by facility (DEL, GND, TWR, APP, CTR), longest session, busiest month. `null` without ATC sessions |
 | `fleet` | Most flown types, aircraft groups, highest cruise |
-| `airports` | Home base, top departures and arrivals, continents, coordinates for the map, first-time airports |
+| `airports` | Home base, top departures and arrivals, continents, coordinates for the map |
 | `routes` | Top route, longest and shortest flights, the route network |
 | `rhythm` | Activity for each day of the year, flights per month, longest streak, favourite weekday, peak hour (UTC) |
 | `airline` | Most used callsign prefix |
 | `archetype` | The "pilot archetype" picked by `ArchetypeResolver` |
-| `previous` | Last year's totals, when the member has a throwback for that year |
 
 Durations are in seconds, distances in nautical miles (great circle between the airports), altitudes in feet. Countries, continents and distances need the airports table, so import the airports before members create throwbacks. The fields are documented in `apps/web/src/types/throwback.ts`; bump `ThrowbackStatsCalculator::VERSION` when one changes meaning.
 
@@ -192,15 +195,6 @@ php artisan throwback:stats 1234567  # one member
 | `GET` | `/api/site` | `{ "frontend_enabled": true }`: whether the web app is open (the **Public site** switch). The web app asks this before it shows anything |
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
-
-### Last year's recap
-
-A recap compares the year with the one before: hours, flights and airports, and the airports visited for the first time. That needs the member's recap of last year, so a member who has none gets it built along with this year's.
-
-- **It is queued first**, so its jobs are ahead of this year's and it is normally ready in time. It goes through the same pipeline as any recap.
-- **This year's recap waits for it.** A finished recap is held back while last year's is still being built, for three minutes at most, so it is delivered with the comparison in it. After three minutes it goes out without. When last year's recap then arrives, the comparison is added for the member's next visit.
-- **Only when last year's VATSIM data is imported**: an import on the VATSIM data page that holds that year from January 1st to December 31st. Otherwise nothing is built: a recap from part of the flights would make the comparison wrong.
-- **It doubles the work** for a member without a recap of last year: two recaps are built for one request.
 
 ### Estimated wait
 

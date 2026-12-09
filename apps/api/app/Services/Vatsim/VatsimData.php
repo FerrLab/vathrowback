@@ -2,8 +2,6 @@
 
 namespace App\Services\Vatsim;
 
-use App\Enum\VatsimImport\Status;
-use App\Models\VatsimImport;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
@@ -19,11 +17,21 @@ use Illuminate\Support\Facades\DB;
  *  2. when VATSIM recorded none for it, the latest one the member filed under the same callsign
  *     while connected, or shortly before connecting (a prefile);
  *  3. none at all: the flight still counts, without airports or aircraft.
+ *
+ * A member who drops off the network and comes back (a simulator crash, a lost connection)
+ * is still on the same flight: connections that follow each other under the same callsign and
+ * the same flight plan are one flight.
  */
 class VatsimData
 {
     /** How long before a connection a flight plan may be filed and still belong to it. */
     public const PREFILE_SECONDS = 2 * 60 * 60;
+
+    /**
+     * How long after a connection ends the next one may start and still be the same flight.
+     * Longer than a simulator takes to come back, shorter than a turnaround.
+     */
+    public const RECONNECT_SECONDS = 30 * 60;
 
     /** Connections with an underscore that are not controlling: observers, supervisors, ATIS. */
     private const NOT_CONTROLLING = ['OBS', 'SUP', 'ATIS'];
@@ -33,7 +41,10 @@ class VatsimData
     /**
      * The member's flights that started between two moments, oldest first.
      *
-     * @return Collection<int, array{connection_id: int, callsign: string, connected_at: CarbonImmutable, disconnected_at: CarbonImmutable, seconds: int, departure: ?string, destination: ?string, aircraft: ?string, flight_rules: ?string}>
+     * `connection_id` is the flight's first connection and `connections` how many it took.
+     * `seconds` is the time connected: the gaps between reconnections do not count.
+     *
+     * @return Collection<int, array{connection_id: int, connections: int, callsign: string, connected_at: CarbonImmutable, disconnected_at: CarbonImmutable, seconds: int, departure: ?string, destination: ?string, aircraft: ?string, flight_rules: ?string}>
      */
     public function flightsFor(int|string $cid, DateTimeInterface $from, DateTimeInterface $to): Collection
     {
@@ -48,17 +59,63 @@ class VatsimData
             ? $this->unlinkedPlans($cid, $connections->min('connected_at'), $connections->max('disconnected_at'))
             : collect();
 
-        return $connections->map(function ($connection) use ($filed, $unlinked) {
+        $legs = $connections->map(function ($connection) use ($filed, $unlinked) {
             $plan = $filed->get($connection->id) ?? $this->matchingPlan($connection, $unlinked->get(strtoupper($connection->callsign)));
 
             return [
                 ...$this->connection($connection),
+                'connections' => 1,
                 'departure' => $plan?->departure,
                 'destination' => $plan?->destination,
                 'aircraft' => self::aircraftType($plan?->aircraft),
                 'flight_rules' => $plan?->flight_rules,
             ];
         });
+
+        return $this->joinReconnections($legs);
+    }
+
+    /**
+     * Makes one flight of the connections that follow each other under the same callsign and
+     * the same flight plan (the same two airports, or none on either), no more than
+     * RECONNECT_SECONDS apart.
+     *
+     * @param  Collection<int, array<string, mixed>>  $legs  one per connection, oldest first
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function joinReconnections(Collection $legs): Collection
+    {
+        $flights = [];
+
+        foreach ($legs as $leg) {
+            $flight = end($flights);
+
+            if ($flight !== false && $this->isReconnection($flight, $leg)) {
+                $flights[array_key_last($flights)] = [
+                    ...$flight,
+                    'connections' => $flight['connections'] + 1,
+                    'disconnected_at' => $leg['disconnected_at']->max($flight['disconnected_at']),
+                    'seconds' => $flight['seconds'] + $leg['seconds'],
+                    // The plan may have been amended on the way: the latest one stands.
+                    'aircraft' => $leg['aircraft'] ?? $flight['aircraft'],
+                    'flight_rules' => $leg['flight_rules'] ?? $flight['flight_rules'],
+                ];
+
+                continue;
+            }
+
+            $flights[] = $leg;
+        }
+
+        return collect($flights);
+    }
+
+    private function isReconnection(array $flight, array $leg): bool
+    {
+        return strtoupper($flight['callsign']) === strtoupper($leg['callsign'])
+            && $flight['departure'] === $leg['departure']
+            && $flight['destination'] === $leg['destination']
+            && $leg['connected_at']->getTimestamp() - $flight['disconnected_at']->getTimestamp() <= self::RECONNECT_SECONDS;
     }
 
     /**
@@ -72,19 +129,6 @@ class VatsimData
             ->filter(fn ($connection) => self::isControlling($connection->callsign))
             ->map(fn ($connection) => $this->connection($connection))
             ->values();
-    }
-
-    /**
-     * Whether the whole year has been imported: only then does a recap of that year have all
-     * the member's flights.
-     */
-    public function covers(int $year): bool
-    {
-        return VatsimImport::query()
-            ->where('status', Status::DONE)
-            ->where('data_from', '<', "{$year}-01-02 00:00:00")
-            ->where('data_to', '>=', "{$year}-12-31 00:00:00")
-            ->exists();
     }
 
     /** "SBGR_TWR", "EDGG_E_CTR" and also "XX_OBS": anything that is not an aircraft. */

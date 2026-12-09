@@ -150,6 +150,23 @@ export function LineCaptainArt() {
   );
 }
 
+/** No flight plan: a trail that wanders wherever it likes, and no destination at the end of it. */
+export function FreeSpiritArt() {
+  return (
+    <>
+      <Sky />
+      <Ink width={2.5} className="fill-none stroke-tb-mint">
+        <path d="M30 118C62 70 96 132 124 96S150 40 178 62S186 104 204 92" strokeDasharray="2 9" />
+      </Ink>
+      <Ink width={2.5} className="fill-none stroke-white">
+        <path d="M44 34H80M44 46H70M44 58H76" opacity={0.45} />
+        <path d="M38 28L86 64M86 28L38 64" />
+      </Ink>
+      <Plane x={222} y={74} rotate={-28} scale={1.8} />
+    </>
+  );
+}
+
 /** A fair-weather flight: sun out, one cloud, no hurry. */
 export function SundayFlyerArt() {
   return (

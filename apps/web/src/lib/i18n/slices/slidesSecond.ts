@@ -77,14 +77,6 @@ const en = {
     night: 'Night',
     avgLeg: 'Avg leg',
     hub: 'Hub',
-    versus: 'You vs your {year}',
-    hours: 'Hours',
-    flights: 'Flights',
-    airports: 'Airports',
-    /** Shown instead of a percentage when last year's value was zero. */
-    fresh: 'new',
-    firstYear: 'First year in the logbook',
-    firstYearNote: 'No earlier Recap to compare against, so {year} sets the bar.',
   },
 
   summary: {
@@ -185,13 +177,6 @@ const pt: typeof en = {
     night: 'Noite',
     avgLeg: 'Perna média',
     hub: 'Hub',
-    versus: 'Você vs. seu {year}',
-    hours: 'Horas',
-    flights: 'Voos',
-    airports: 'Aeroportos',
-    fresh: 'novo',
-    firstYear: 'Primeiro ano na caderneta',
-    firstYearNote: 'Sem Recap anterior para comparar: {year} vira a marca a ser batida.',
   },
 
   summary: {

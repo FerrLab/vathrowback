@@ -14,11 +14,14 @@ use App\Jobs\GenerateFlightPairRanking;
 use App\Jobs\GenerateThrowbackStats;
 use App\Jobs\ReleaseThrowback;
 use App\Jobs\RunFetchTask;
+use App\Models\AtcSession;
+use App\Models\Flight;
 use App\Models\Throwback;
 use App\Support\Queues;
 use Carbon\Carbon;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 
 class ThrowbackService
 {
@@ -39,10 +42,6 @@ class ThrowbackService
             'year' => Throwback::currentYear(),
             'status' => Status::CREATED,
         ]);
-
-        // A member without last year's recap gets it built too, to compare the two years.
-        // It is queued first: its jobs are then ahead of this year's, and it is ready in time.
-        app(PreviousYearRecapService::class)->queueFor($cid, $throwback->year);
 
         AssembleThrowback::dispatch($throwback);
 
@@ -150,5 +149,33 @@ class ThrowbackService
         $intervals[] = ['start' => $interval, 'end' => $end];
 
         return $intervals;
+    }
+
+    /**
+     * Delete every recap of every year, with its flights, ATC sessions, rankings and fetch
+     * tasks. The imported VATSIM data stays, so members can ask for their recap again.
+     *
+     * A recap that was being built goes too: what is left of its jobs finds nothing to work on.
+     *
+     * @return array{recaps: int, flights: int, atc_sessions: int} what was deleted
+     */
+    public function deleteAll(): array
+    {
+        $deleted = [
+            'recaps' => Throwback::count(),
+            'flights' => Flight::count(),
+            'atc_sessions' => AtcSession::count(),
+        ];
+
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            // Millions of rows: emptying the tables is instant, deleting row by row is not.
+            // CASCADE takes every table that hangs from a recap.
+            DB::statement('TRUNCATE TABLE throwbacks CASCADE');
+        } else {
+            // The foreign keys take the rest.
+            Throwback::query()->delete();
+        }
+
+        return $deleted;
     }
 }

@@ -29,8 +29,8 @@ export const privacy: Record<Language, LegalDocument> = {
         body: [
           [
             'The VATSIM CID typed into the site, by you or by someone else. A CID is a public identifier on the VATSIM network.',
-            'The flights linked to that CID during the year, and during the year before so the two can be compared: callsign, departure and destination airports, aircraft type, cruise altitude, route and times.',
-            'The ATC sessions linked to that CID during the same two years: position and times.',
+            'The flights linked to that CID during the year: callsign, departure and destination airports, aircraft type and times.',
+            'The ATC sessions linked to that CID during the same year: position and times.',
             'The recap calculated from them: totals, rankings, the activity calendar and the pilot archetype.',
           ],
           'This data is provided by VATSIM, from its records of public activity on the network. We do not receive your name, e-mail address, rating or anything else from your VATSIM account.',
@@ -113,8 +113,8 @@ export const privacy: Record<Language, LegalDocument> = {
         body: [
           [
             'O CID da VATSIM digitado no site, por você ou por outra pessoa. O CID é um identificador público na rede VATSIM.',
-            'Os voos ligados a esse CID durante o ano, e durante o ano anterior para que os dois possam ser comparados: indicativo, aeroportos de partida e de destino, tipo de aeronave, altitude de cruzeiro, rota e horários.',
-            'As sessões de ATC ligadas a esse CID durante os mesmos dois anos: posição e horários.',
+            'Os voos ligados a esse CID durante o ano: indicativo, aeroportos de partida e de destino, tipo de aeronave e horários.',
+            'As sessões de ATC ligadas a esse CID durante o mesmo ano: posição e horários.',
             'O recap calculado a partir deles: totais, rankings, o calendário de atividade e o arquétipo de piloto.',
           ],
           'Esses dados são fornecidos pela VATSIM, a partir dos registros de atividade pública na rede. Não recebemos seu nome, e-mail, rating nem qualquer outro dado da sua conta VATSIM.',

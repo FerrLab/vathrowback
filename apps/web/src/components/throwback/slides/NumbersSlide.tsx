@@ -1,8 +1,7 @@
 import { useTranslation, type Language } from '@/lib/i18n';
 import type { Translations } from '@/lib/i18n/translations/en';
-import { fill, formatDays, formatNumber, percentChange, wholeHours } from '@/lib/format';
-import { cn } from '@/lib/utils';
-import { ArrowUpIcon, SlideBody } from '../primitives';
+import { fill, formatDays, formatNumber, wholeHours } from '@/lib/format';
+import { SlideBody } from '../primitives';
 import type { SlideProps } from './types';
 import { CountUp } from './NumbersCountUp';
 import { RichText } from '../RichText';
@@ -14,13 +13,12 @@ type NumbersText = Translations['slides']['numbers'];
 export function NumbersSlide({ data, stats }: SlideProps) {
   const { t, language } = useTranslation();
   const text = t.slides.numbers;
-  const { totals, previous } = stats;
+  const { totals } = stats;
 
   // Under an hour online, the big number is in minutes.
   const hours = wholeHours(totals.online_seconds);
   const big = hours > 0 ? hours : Math.floor(totals.online_seconds / 60);
   const unit = hours > 0 ? (hours === 1 ? text.hour : text.hours) : big === 1 ? text.minute : text.minutes;
-  const change = previous ? percentChange(totals.online_seconds, previous.online_seconds) : null;
 
   return (
     <SlideBody
@@ -43,7 +41,6 @@ export function NumbersSlide({ data, stats }: SlideProps) {
             <p className="text-base font-medium lg:text-xl">
               {totals.online_seconds >= 86400 ? <RichText text={text.days} values={{ days: formatDays(totals.online_seconds, language) }} /> : text.daysShort}
             </p>
-            {previous && change !== null && <YearOverYear change={change} year={previous.year} text={text} language={language} />}
           </div>
         </div>
       }
@@ -51,23 +48,6 @@ export function NumbersSlide({ data, stats }: SlideProps) {
       <NumbersTiles stats={stats} />
       {totals.distance_nm > 0 && <Distance nauticalMiles={totals.distance_nm} laps={totals.earth_laps} text={text} language={language} />}
     </SlideBody>
-  );
-}
-
-/** "38% vs 2025": green with an up arrow, neutral with a down arrow when the year was quieter. */
-function YearOverYear({ change, year, text, language }: { change: number; year: number; text: NumbersText; language: Language }) {
-  const values = { percent: formatNumber(Math.abs(change), language), year };
-  const chip = 'inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] font-mono text-[13px] font-bold lg:px-3 lg:py-[5px] lg:text-sm lg:shadow-[inset_0_1px_0_rgba(255,255,255,.2)] lg:backdrop-blur-xl';
-
-  if (change === 0) return <span className={cn(chip, 'bg-white/10 text-tb-muted')}>{fill(text.yoyLevel, values)}</span>;
-
-  const up = change > 0;
-  return (
-    <span className={cn(chip, up ? 'bg-tb-green/[.18] text-tb-mint' : 'bg-white/10 text-tb-muted')}>
-      <ArrowUpIcon size={14} className={up ? undefined : 'rotate-180'} />
-      <span aria-hidden="true">{fill(text.yoy, values)}</span>
-      <span className="sr-only">{fill(up ? text.yoyUp : text.yoyDown, values)}</span>
-    </span>
   );
 }
 

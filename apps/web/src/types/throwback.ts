@@ -14,6 +14,7 @@ export type Facility = 'DEL' | 'GND' | 'TWR' | 'APP' | 'CTR';
 export type ArchetypeKey =
   | 'tower_voice'
   | 'double_agent'
+  | 'free_spirit'
   | 'globetrotter'
   | 'long_haul_night_owl'
   | 'heavy_hauler'
@@ -81,11 +82,6 @@ export interface AirportStats {
   continents: { code: ContinentCode; airports: number }[];
   /** Coordinates of the airports visited (up to 250), busiest first. */
   points: AirportPoint[];
-  /** Airports missing from last year's throwback. Null when there is no previous throwback. */
-  first_time: {
-    count: number;
-    latest: { icao: string; name: string | null; city: string | null; date: string } | null;
-  } | null;
 }
 
 export interface RouteLeg {
@@ -162,7 +158,6 @@ export interface ThrowbackStats {
     hub: string | null;
   };
   /** Last year's totals, when the member has a throwback for it. */
-  previous: { year: number; online_seconds: number; flights: number; airports: number } | null;
 }
 
 export interface ThrowbackData {

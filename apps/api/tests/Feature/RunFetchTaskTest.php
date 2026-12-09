@@ -130,6 +130,52 @@ it('matches a flight plan without a connection by callsign and time', function (
         ->and([$flights[3]->departure, $flights[3]->destination])->toBe(['NULL', 'NULL']);
 });
 
+it('makes one flight of the reconnections under the same callsign and flight plan', function () {
+    // The simulator crashed twice on the way.
+    connection(1, 'TAM1', '2026-01-10 12:00:00', '2026-01-10 12:40:00');
+    connection(2, 'TAM1', '2026-01-10 12:45:00', '2026-01-10 13:00:00');
+    connection(3, 'TAM1', '2026-01-10 13:10:00', '2026-01-10 14:00:00');
+    flightPlan(1, 'TAM1', '2026-01-10 12:01:00', 'SBGR', 'SBRJ');
+    // The reconnections carry no flight plan of their own: they find it by callsign and time.
+    flightPlan(null, 'TAM1', '2026-01-10 12:45:00', 'SBGR', 'SBRJ');
+
+    $flights = copiedFlights(januaryTask(Type::FLIGHTS));
+
+    expect($flights->keys()->all())->toEqual([1])
+        ->and($flights[1]->departed)->toStartWith('2026-01-10T12:00:00')
+        ->and($flights[1]->arrived)->toStartWith('2026-01-10T14:00:00')
+        // The time connected: 40, 15 and 50 minutes, without the gaps.
+        ->and((int) $flights[1]->flight_time)->toBe(105 * 60);
+});
+
+it('keeps apart the connections that are not the same flight', function () {
+    // The same flight number again the next day.
+    connection(1, 'TAM1', '2026-01-10 12:00:00', '2026-01-10 13:00:00');
+    connection(2, 'TAM1', '2026-01-11 12:00:00', '2026-01-11 13:00:00');
+    flightPlan(1, 'TAM1', '2026-01-10 12:01:00', 'SBGR', 'SBRJ');
+    flightPlan(2, 'TAM1', '2026-01-11 12:01:00', 'SBGR', 'SBRJ');
+    // The way back, minutes after landing, and then another callsign on the same route.
+    connection(3, 'TAM1', '2026-01-11 13:10:00', '2026-01-11 14:00:00');
+    flightPlan(3, 'TAM1', '2026-01-11 13:11:00', 'SBRJ', 'SBGR');
+    connection(4, 'TAM2', '2026-01-11 14:05:00', '2026-01-11 15:00:00');
+    flightPlan(4, 'TAM2', '2026-01-11 14:06:00', 'SBRJ', 'SBGR');
+
+    expect(copiedFlights(januaryTask(Type::FLIGHTS))->keys()->all())->toEqual([1, 2, 3, 4]);
+});
+
+it('joins reconnections that have no flight plan either', function () {
+    connection(1, 'PTABC', '2026-01-10 12:00:00', '2026-01-10 12:30:00');
+    connection(2, 'PTABC', '2026-01-10 12:31:00', '2026-01-10 13:00:00');
+    // More than half an hour later: another flight.
+    connection(3, 'PTABC', '2026-01-10 13:31:00', '2026-01-10 14:00:00');
+
+    $flights = copiedFlights(januaryTask(Type::FLIGHTS));
+
+    expect($flights->keys()->all())->toEqual([1, 3])
+        ->and((int) $flights[1]->flight_time)->toBe(59 * 60)
+        ->and($flights[1]->departure)->toBe('NULL');
+});
+
 it('keeps a flight that has no flight plan at all', function () {
     connection(1, 'PTABC', '2026-01-10 12:00:00', '2026-01-10 13:30:00');
 

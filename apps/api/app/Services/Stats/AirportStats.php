@@ -18,10 +18,7 @@ class AirportStats
 
     public function __construct(private AirportDirectory $airports) {}
 
-    /**
-     * @param  ThrowbackActivity|null  $previous  last year's activity, to find first-time airports
-     */
-    public function calculate(ThrowbackActivity $activity, ?ThrowbackActivity $previous): array
+    public function calculate(ThrowbackActivity $activity): array
     {
         $movements = $activity->movements();
         $home = $movements->keys()->first();
@@ -39,7 +36,6 @@ class AirportStats
             'continents' => $this->known($activity)->pluck('continent')->filter()->countBy()->sortDesc()
                 ->map(fn ($count, $code) => ['code' => $code, 'airports' => $count])->values()->all(),
             'points' => $this->points($movements),
-            'first_time' => $previous ? $this->firstTime($activity, $previous) : null,
         ];
     }
 
@@ -81,35 +77,5 @@ class AirportStats
                 return $airport ? ['icao' => $icao, 'lat' => round($airport['lat'], 3), 'lon' => round($airport['lon'], 3), 'movements' => $count] : null;
             })
             ->filter()->values()->all();
-    }
-
-    /**
-     * Airports visited this year that last year's throwback doesn't have.
-     */
-    private function firstTime(ThrowbackActivity $activity, ThrowbackActivity $previous): array
-    {
-        $before = $previous->movements();
-        $firstVisits = [];
-
-        foreach ($activity->flights->filter(fn ($flight) => $flight['at'])->sortBy('at') as $flight) {
-            foreach ([$flight['dep'], $flight['dest']] as $icao) {
-                if ($icao && ! $before->has($icao) && ! isset($firstVisits[$icao])) {
-                    $firstVisits[$icao] = $flight['at'];
-                }
-            }
-        }
-
-        $latest = array_key_last($firstVisits);
-        $airport = $this->airports->find($latest);
-
-        return [
-            'count' => count($firstVisits),
-            'latest' => $latest ? [
-                'icao' => $latest,
-                'name' => $airport['name'] ?? null,
-                'city' => $airport['city'] ?? null,
-                'date' => $firstVisits[$latest]->toDateString(),
-            ] : null,
-        ];
     }
 }

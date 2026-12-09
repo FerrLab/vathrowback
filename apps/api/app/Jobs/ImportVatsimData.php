@@ -2,11 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Enum\VatsimImport\Status;
 use App\Models\VatsimImport;
 use App\Services\Vatsim\VatsimImporter;
 use App\Support\Queues;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Imports a VATSIM data file on the queue the imports have to themselves, for the "VATSIM data"
@@ -38,5 +41,26 @@ class ImportVatsimData implements ShouldQueue
     public function handle(VatsimImporter $importer): void
     {
         $importer->import($this->import->source, $this->import);
+    }
+
+    /**
+     * The worker gave up on the job (it timed out, or was killed) before the importer could say so:
+     * the import must not stay "Importing" for ever, nor keep the next one out.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $import = $this->import->fresh();
+
+        if (! $import || in_array($import->status, [Status::DONE, Status::FAILED], true)) {
+            return;
+        }
+
+        $import->update([
+            'status' => Status::FAILED,
+            'error' => mb_substr($exception?->getMessage() ?: 'The import was stopped before it finished.', 0, 2000),
+            'completed_at' => now(),
+        ]);
+
+        Cache::lock(VatsimImporter::LOCK)->forceRelease();
     }
 }

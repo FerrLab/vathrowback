@@ -51,3 +51,15 @@ test('the local worker listens to every queue', function () {
     expect(json_decode(file_get_contents(base_path('package.json')), true)['scripts']['queue'])->toContain($queues)
         ->and(implode(' ', json_decode(file_get_contents(base_path('composer.json')), true)['scripts']['dev']))->toContain($queues);
 });
+
+test('an import is not handed to a second worker while it runs', function () {
+    $name = collect(config('horizon.defaults'))->search(fn (array $supervisor) => $supervisor['queue'] === [Queues::IMPORTS]);
+    $connection = config("horizon.defaults.$name.connection");
+
+    // Redis releases a job that is still running after `retry_after` seconds: with one try, that fails the import.
+    expect(config("queue.connections.$connection.retry_after"))->toBeGreaterThan(config("horizon.defaults.$name.timeout"));
+
+    config(['queue.default' => 'redis']);
+
+    expect((new ImportVatsimData(new VatsimImport))->connection)->toBe($connection);
+});

@@ -73,6 +73,17 @@ return [
             'after_commit' => false,
         ],
 
+        // For jobs that run for hours (the VATSIM data import). A job still running after
+        // `retry_after` seconds is handed to a second worker, so it has to be above the job's timeout.
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => env('REDIS_QUEUE', 'default'),
+            'retry_after' => 7800,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

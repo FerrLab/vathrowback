@@ -1,6 +1,7 @@
 <?php
 
 use App\Enum\VatsimImport\Status;
+use App\Jobs\ImportVatsimData;
 use App\Models\VatsimConnection;
 use App\Models\VatsimFlightPlan;
 use App\Models\VatsimImport;
@@ -161,4 +162,26 @@ test('vatsim:import reports what it imported', function () {
     $this->artisan('vatsim:import', ['source' => "{$this->directory}/missing.tar.gz"])
         ->expectsOutputToContain('There is no file')
         ->assertFailed();
+});
+
+it('marks the import failed when the queue gives up on its job', function () {
+    $import = VatsimImport::create(['source' => 'https://example.com/data.tar.gz', 'status' => Status::RUNNING, 'started_at' => now()]);
+    Cache::lock(VatsimImporter::LOCK, 600)->get();
+
+    (new ImportVatsimData($import))->failed(new RuntimeException('App\Jobs\ImportVatsimData has timed out.'));
+
+    expect($import->fresh())
+        ->status->toBe(Status::FAILED)
+        ->error->toContain('timed out')
+        ->completed_at->not->toBeNull()
+        // The next import is not kept out by the one that died.
+        ->and(Cache::lock(VatsimImporter::LOCK, 600)->get())->toBeTrue();
+});
+
+it('leaves a finished import alone when its job is reported failed', function () {
+    $import = VatsimImport::create(['source' => 'x', 'status' => Status::DONE]);
+
+    (new ImportVatsimData($import))->failed(new RuntimeException('late'));
+
+    expect($import->fresh()->status)->toBe(Status::DONE);
 });

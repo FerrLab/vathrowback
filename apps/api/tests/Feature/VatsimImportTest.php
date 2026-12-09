@@ -185,3 +185,20 @@ it('leaves a finished import alone when its job is reported failed', function ()
 
     expect($import->fresh()->status)->toBe(Status::DONE);
 });
+
+it('stores the rows read so far while it runs, for the admin page to follow', function () {
+    $import = VatsimImport::create(['source' => 'x', 'status' => Status::PENDING]);
+    $seen = [];
+
+    app(VatsimImporter::class)->import(vatsimArchive($this->directory), $import, function () use ($import, &$seen) {
+        $seen[] = $import->fresh()->only(['status', 'connections', 'flight_plans']);
+
+        // The next chunk comes long enough after this one to be stored.
+        $this->travel(10)->seconds();
+    });
+
+    // The flight plans come first in the archive: by the time the connections are read, they are on the page.
+    expect($seen)->toHaveCount(2)
+        ->and($seen[1]['status'])->toBe(Status::RUNNING)
+        ->and($seen[1]['connections'])->toBe(3);
+});

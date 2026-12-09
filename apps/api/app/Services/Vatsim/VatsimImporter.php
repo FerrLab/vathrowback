@@ -33,6 +33,9 @@ class VatsimImporter
     /** Above the longest import, so a worker that dies does not block the next one for ever. */
     private const LOCK_SECONDS = 3 * 60 * 60;
 
+    /** How often a running import stores the rows it has read. */
+    private const PROGRESS_SECONDS = 3;
+
     private const DOWNLOAD_TIMEOUT = 3600;
 
     public function __construct(private VatsimDataFiles $files) {}
@@ -55,17 +58,31 @@ class VatsimImporter
                 : $this->failed($import, new RuntimeException('Another import is running.'));
         }
 
-        $import->update(['status' => Status::RUNNING, 'started_at' => now(), 'completed_at' => null, 'error' => null]);
+        $import->update(['status' => Status::RUNNING, 'started_at' => now(), 'completed_at' => null, 'error' => null, 'connections' => 0, 'flight_plans' => 0]);
         $download = null;
 
         try {
             $path = $this->isUrl($source) ? ($download = $this->download($source)) : $source;
             $totals = [VatsimDataFiles::CONNECTIONS => null, VatsimDataFiles::FLIGHT_PLANS => null];
 
+            // The admin page follows a running import: the rows read so far are stored every few seconds.
+            $stored = now();
+            $track = function (string $kind, int $rows) use ($import, $progress, &$totals, &$stored) {
+                if ($stored->diffInSeconds(now()) >= self::PROGRESS_SECONDS) {
+                    $column = $kind === VatsimDataFiles::CONNECTIONS ? 'connections' : 'flight_plans';
+                    $import->update([$column => ($totals[$kind]['rows'] ?? 0) + $rows]);
+                    $stored = now();
+                }
+
+                if ($progress) {
+                    $progress($kind, $rows);
+                }
+            };
+
             foreach ($this->files->open($path) as $kind => $rows) {
                 $result = $kind === VatsimDataFiles::CONNECTIONS
-                    ? $this->importConnections($rows, $progress)
-                    : $this->importFlightPlans($rows, $progress);
+                    ? $this->importConnections($rows, $track)
+                    : $this->importFlightPlans($rows, $track);
 
                 // A directory may hold several files of one kind.
                 $totals[$kind] = $this->add($totals[$kind], $result);

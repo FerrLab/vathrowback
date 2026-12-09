@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The flights copied into throwbacks: what each member's statistics are calculated from.
- * The raw StatSim download they come from is in StatsimFlightResource.
+ * Each one is a member's connection to VATSIM as a pilot, with the flight plan found for it.
  */
 class FlightResource extends Resource
 {
@@ -55,7 +55,7 @@ class FlightResource extends Resource
                     ->formatStateUsing(fn ($state) => Duration::human($state)),
                 Tables\Columns\TextColumn::make('departed')->dateTime()->sortable(),
                 Tables\Columns\TextColumn::make('arrived')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('statsim_id')->label('StatSim ID')->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('source_id')->label('Connection ID')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('departed', 'desc')
             ->filters([
@@ -87,7 +87,7 @@ class FlightResource extends Resource
             TextEntry::make('departed')->dateTime(),
             TextEntry::make('arrived')->dateTime(),
             TextEntry::make('logged_on')->dateTime(),
-            TextEntry::make('statsim_id')->label('StatSim ID'),
+            TextEntry::make('source_id')->label('Connection ID'),
             TextEntry::make('route')->columnSpanFull(),
         ]);
     }

@@ -6,11 +6,11 @@ use Illuminate\Support\Str;
 /*
  * How many fetch jobs of recaps run at once in production: the queue members wait on.
  *
- * Each process is one request to StatSim at a time, one connection to the database and about
+ * Each process is one connection to the database and about
  * 100 MB of memory in the queue container, so this number, the size of that container and
  * the database's connection limit go together. See "Sizing" in the README before raising it.
  */
-$statsimProcesses = max(1, (int) env('HORIZON_STATSIM_PROCESSES', 40));
+$fetchProcesses = max(1, (int) env('HORIZON_FETCH_PROCESSES', 40));
 
 return [
 
@@ -108,9 +108,8 @@ return [
 
     'waits' => [
         'redis:default' => 60,
-        // A long download keeps days waiting on purpose: two years of days, five at a time,
-        // take about half an hour.
-        'redis:'.Queues::STATSIM_DOWNLOADS => 3600,
+        // An import is asked for by hand, one at a time: it never waits long.
+        'redis:'.Queues::IMPORTS => 3600,
     ],
 
     /*
@@ -227,7 +226,7 @@ return [
         // The fetch jobs of the recaps members are waiting for.
         'supervisor-2' => [
             'connection' => 'redis',
-            'queue' => [Queues::STATSIM],
+            'queue' => [Queues::FETCH],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 30,
@@ -238,20 +237,20 @@ return [
             'timeout' => 480,
             'nice' => 0,
         ],
-        // The download of whole days of StatSim flights: at most five days at a time, apart
-        // from the recaps so a long download never holds them back.
+        // The import of a VATSIM data file: one at a time, apart from the recaps so that it
+        // never holds them back.
         'supervisor-3' => [
             'connection' => 'redis',
-            'queue' => [Queues::STATSIM_DOWNLOADS],
+            'queue' => [Queues::IMPORTS],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
-            'maxProcesses' => 5,
+            'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 512,
-            'tries' => 3,
-            // Above the 450 seconds a day's job may take.
-            'timeout' => 480,
+            'tries' => 1,
+            // Above the two hours an import may take.
+            'timeout' => 7500,
             'nice' => 0,
         ],
     ],
@@ -267,15 +266,13 @@ return [
                 // A recap puts 24 fetch jobs on the queue at once. A few processes are kept
                 // ready for the first of them, and the rest start eight at a time, so the
                 // queue is at full strength in seconds, not minutes.
-                'minProcesses' => min(4, $statsimProcesses),
-                'maxProcesses' => $statsimProcesses,
+                'minProcesses' => min(4, $fetchProcesses),
+                'maxProcesses' => $fetchProcesses,
                 'balanceMaxShift' => 8,
                 'balanceCooldown' => 3,
             ],
             'supervisor-3' => [
-                'maxProcesses' => 5,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
+                'maxProcesses' => 1,
             ],
         ],
 
@@ -287,7 +284,7 @@ return [
                 'maxProcesses' => 3,
             ],
             'supervisor-3' => [
-                'maxProcesses' => 5,
+                'maxProcesses' => 1,
             ],
         ],
     ],

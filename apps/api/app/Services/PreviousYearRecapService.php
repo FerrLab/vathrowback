@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Enum\Throwback\Status;
 use App\Jobs\AssembleThrowback;
 use App\Models\Throwback;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Vatsim\VatsimData;
 
 /**
  * Gives a member last year's recap to compare with.
@@ -23,25 +23,22 @@ class PreviousYearRecapService
      */
     public const MAX_WAIT_SECONDS = 180;
 
-    /** Whether last year's flights are all downloaded is asked at every request: checked at most this often. */
-    private const COVERAGE_SECONDS = 600;
-
     public function __construct(
-        private StatsimCoverageService $coverage,
+        private VatsimData $vatsimData,
         private ThrowbackStatsService $stats,
     ) {}
 
     /**
      * Start building the member's recap of the year before `$year`, unless they have one.
      *
-     * Nothing is built while that year's flights are not all downloaded: the recap would count
+     * Nothing is built while VATSIM's data of that year is not imported: the recap would count
      * only part of the member's flights, and the comparison would be wrong.
      */
     public function queueFor(string $cid, int $year): ?Throwback
     {
         $previousYear = $year - 1;
 
-        if (Throwback::query()->where('cid', $cid)->where('year', $previousYear)->exists() || ! $this->isDownloaded($previousYear)) {
+        if (Throwback::query()->where('cid', $cid)->where('year', $previousYear)->exists() || ! $this->vatsimData->covers($previousYear)) {
             return null;
         }
 
@@ -105,10 +102,5 @@ class PreviousYearRecapService
     private function previousOf(Throwback $throwback): ?Throwback
     {
         return Throwback::query()->where('cid', $throwback->cid)->where('year', $throwback->year - 1)->first();
-    }
-
-    private function isDownloaded(int $year): bool
-    {
-        return Cache::remember("statsim:year-downloaded:{$year}", self::COVERAGE_SECONDS, fn () => $this->coverage->isComplete($year));
     }
 }

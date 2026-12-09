@@ -5,10 +5,13 @@ use App\Enum\FetchTask\Type;
 use App\Enum\Throwback\Status;
 use App\Jobs\RunFetchTask;
 use App\Models\Airport;
-use App\Models\StatsimFlight;
+use App\Models\FetchTask;
 use App\Models\Throwback;
+use App\Models\VatsimConnection;
+use App\Models\VatsimFlightPlan;
+use App\Services\Vatsim\VatsimData;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 // When one fetch job fails for good, the batch's catch callback deletes the throwback,
 // and the delete cascades to its fetch tasks. The batch's other RunFetchTask jobs are
@@ -34,70 +37,136 @@ it('drops a queued fetch job whose throwback was deleted', function () {
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 });
 
-it('copies the member\'s flights into the throwback, with the distance between the airports', function () {
-    config(['services.statsim.url' => 'https://statsim.test/api', 'services.statsim.key' => 'test-key']);
-    // No position reports: the flight's times fall back to its logon time.
-    Http::fake(['statsim.test/*' => Http::response(['positions' => []])]);
+/** A fetch task of January 2026 for the member the tests are about. */
+function januaryTask(Type $type): FetchTask
+{
+    return Throwback::create(['cid' => '1234567', 'year' => 2026, 'status' => Status::CREATED])->fetchTasks()->create([
+        'type' => $type,
+        'starts_at' => '2026-01-01 00:00:00',
+        'ends_at' => '2026-01-31 23:59:59',
+        'status' => FetchTaskStatus::CREATED,
+    ]);
+}
 
+function connection(int $id, string $callsign, string $from, string $to, int $cid = 1234567): void
+{
+    VatsimConnection::create(['id' => $id, 'cid' => $cid, 'callsign' => $callsign, 'connected_at' => $from, 'disconnected_at' => $to]);
+}
+
+function flightPlan(?int $connectionId, string $callsign, string $filedAt, ?string $departure, ?string $destination, string $aircraft = 'A20N/M-SDE2E3FGHIRWXY/LB1', int $cid = 1234567): void
+{
+    VatsimFlightPlan::create([
+        'connection_id' => $connectionId, 'cid' => $cid, 'callsign' => $callsign, 'flight_rules' => 'IFR',
+        'aircraft' => $aircraft, 'departure' => $departure, 'destination' => $destination, 'filed_at' => $filedAt,
+    ]);
+}
+
+function copiedFlights(FetchTask $task): Collection
+{
+    app()->call([new RunFetchTask($task), 'handle']);
+
+    return DB::table('flights')->where('fetch_task_id', $task->id)->orderBy('source_id')->get()->keyBy('source_id');
+}
+
+it('makes a flight of each connection as a pilot, timed by the connection', function () {
     Airport::insert([
         ['icao' => 'SBGR', 'name' => 'Guarulhos', 'latitude' => -23.4356, 'longitude' => -46.4731],
         ['icao' => 'SBRJ', 'name' => 'Santos Dumont', 'latitude' => -22.9105, 'longitude' => -43.1631],
     ]);
 
-    $flight = fn (int $id, ?string $departure, ?string $destination) => StatsimFlight::create([
-        'id' => $id, 'vatsimid' => '1234567', 'callsign' => "TAM$id", 'departure' => $departure, 'destination' => $destination,
-        'aircraft' => 'A20N/M-SDE2E3FGHIRWXY/LB1', 'altitude' => '35000', 'loggedOn' => '2026-01-10 12:00:00',
-    ]);
-    $flight(1, 'SBGR', 'SBRJ');
-    // StatSim has a few flights whose plan names only one of the two airports.
-    $flight(2, 'SBGR', null);
+    connection(1, 'TAM1', '2026-01-10 12:00:00', '2026-01-10 12:45:00');
+    flightPlan(1, 'TAM1', '2026-01-10 12:01:00', 'SBGR', 'SBRJ');
+    // Another member, a connection as a controller and one outside the month: not this task's flights.
+    connection(2, 'GLO9', '2026-01-10 12:00:00', '2026-01-10 13:00:00', cid: 7654321);
+    connection(3, 'SBGR_TWR', '2026-01-11 12:00:00', '2026-01-11 13:00:00');
+    connection(4, 'TAM4', '2026-02-01 00:00:00', '2026-02-01 01:00:00');
 
-    $throwback = Throwback::create(['cid' => '1234567', 'year' => 2026, 'status' => Status::CREATED]);
-    $fetchTask = $throwback->fetchTasks()->create([
-        'type' => Type::FLIGHTS,
-        'starts_at' => '2026-01-01 00:00:00',
-        'ends_at' => '2026-01-31 23:59:59',
-        'status' => FetchTaskStatus::CREATED,
-    ]);
+    $task = januaryTask(Type::FLIGHTS);
+    $flights = copiedFlights($task);
 
-    (new RunFetchTask($fetchTask))->handle();
-
-    $copied = DB::table('flights')->where('throwback_id', $throwback->id)->orderBy('statsim_id')->get();
-
-    expect($copied->pluck('callsign')->all())->toBe(['TAM1', 'TAM2'])
-        ->and($copied[0]->aircraft)->toBe('A20N')
-        // São Paulo to Rio is about 180 nm; a flight with one unknown end has no distance.
-        ->and((int) $copied[0]->distance)->toBeGreaterThan(150)->toBeLessThan(220)
-        ->and((int) $copied[1]->distance)->toBe(0)
-        ->and($fetchTask->fresh()->status)->toBe(FetchTaskStatus::DONE);
+    expect($flights->keys()->all())->toEqual([1])
+        ->and($flights[1]->callsign)->toBe('TAM1')
+        ->and($flights[1]->departure)->toBe('SBGR')
+        ->and($flights[1]->destination)->toBe('SBRJ')
+        ->and($flights[1]->aircraft)->toBe('A20N')
+        ->and((int) $flights[1]->flight_time)->toBe(45 * 60)
+        // São Paulo to Rio is about 180 nm.
+        ->and((int) $flights[1]->distance)->toBeGreaterThan(150)->toBeLessThan(220)
+        ->and($task->fresh()->status)->toBe(FetchTaskStatus::DONE);
 });
 
-it('times a flight without position reports by its stored take-off and landing', function () {
-    config(['services.statsim.url' => 'https://statsim.test/api', 'services.statsim.key' => 'test-key']);
-    // What StatSim answers for an older flight: it no longer has the position reports.
-    Http::fake(['statsim.test/*' => Http::response(['positions' => []])]);
+it('takes the latest flight plan filed on the connection', function () {
+    connection(1, 'TAM1', '2026-01-10 12:00:00', '2026-01-10 14:00:00');
+    flightPlan(1, 'TAM1', '2026-01-10 12:01:00', 'SBGR', 'SBRJ');
+    flightPlan(1, 'TAM1', '2026-01-10 12:20:00', 'SBGR', 'SBSP', 'B738/M-SDE2E3FGHIRWXY/LB1');
+    // Filed later under the same callsign, but VATSIM recorded no connection for it: the
+    // plans it did record for the connection come first.
+    flightPlan(null, 'TAM1', '2026-01-10 12:30:00', 'SBGR', 'SBKP');
 
-    $flight = fn (int $id, ?string $departed, ?string $arrived) => StatsimFlight::create([
-        'id' => $id, 'vatsimid' => '1234567', 'callsign' => "TAM$id", 'departure' => 'SBGR', 'destination' => 'SBRJ',
-        'aircraft' => 'A20N', 'altitude' => '35000', 'loggedOn' => '2025-01-10 12:00:00', 'departed' => $departed, 'arrived' => $arrived,
-    ]);
-    $flight(1, '2025-01-10 12:20:00', '2025-01-10 13:05:00');
-    // Only one of the two times, or times out of order: nothing to measure from.
-    $flight(2, '2025-01-10 12:20:00', null);
-    $flight(3, '2025-01-10 13:05:00', '2025-01-10 12:20:00');
+    $flight = copiedFlights(januaryTask(Type::FLIGHTS))[1];
 
-    $throwback = Throwback::create(['cid' => '1234567', 'year' => 2025, 'status' => Status::CREATED]);
-    $fetchTask = $throwback->fetchTasks()->create([
-        'type' => Type::FLIGHTS,
-        'starts_at' => '2025-01-01 00:00:00',
-        'ends_at' => '2025-01-31 23:59:59',
-        'status' => FetchTaskStatus::CREATED,
-    ]);
+    expect($flight->destination)->toBe('SBSP')->and($flight->aircraft)->toBe('B738');
+});
 
-    (new RunFetchTask($fetchTask))->handle();
+it('matches a flight plan without a connection by callsign and time', function () {
+    // Filed while connected.
+    connection(1, 'TAM1', '2026-01-10 12:00:00', '2026-01-10 14:00:00');
+    flightPlan(null, 'TAM1', '2026-01-10 12:00:00', 'SBGR', 'SBRJ');
+    flightPlan(null, 'TAM1', '2026-01-10 12:10:00', 'SBGR', 'SBSP');
+    // Prefiled twenty minutes before connecting.
+    connection(2, 'TAM2', '2026-01-11 12:00:00', '2026-01-11 14:00:00');
+    flightPlan(null, 'TAM2', '2026-01-11 11:40:00', 'SBBR', 'SBGL');
+    // The plans around this one are another callsign's, another day's and another member's.
+    connection(3, 'TAM3', '2026-01-12 12:00:00', '2026-01-12 14:00:00');
+    flightPlan(null, 'TAM9', '2026-01-12 12:05:00', 'SBPA', 'SBCT');
+    flightPlan(null, 'TAM3', '2026-01-11 12:05:00', 'SBPA', 'SBCT');
+    flightPlan(null, 'TAM3', '2026-01-12 14:05:00', 'SBPA', 'SBCT');
+    flightPlan(null, 'TAM3', '2026-01-12 12:05:00', 'SBPA', 'SBCT', cid: 7654321);
 
-    $minutes = DB::table('flights')->where('throwback_id', $throwback->id)->orderBy('statsim_id')->pluck('flight_time')->map(fn ($seconds) => (int) $seconds / 60);
+    $flights = copiedFlights(januaryTask(Type::FLIGHTS));
 
-    // 45 minutes from take-off to landing; the other two count as two hours from the logon.
-    expect($minutes->all())->toBe([45, 120, 120]);
+    expect([$flights[1]->departure, $flights[1]->destination])->toBe(['SBGR', 'SBSP'])
+        ->and([$flights[2]->departure, $flights[2]->destination])->toBe(['SBBR', 'SBGL'])
+        ->and([$flights[3]->departure, $flights[3]->destination])->toBe(['NULL', 'NULL']);
+});
+
+it('keeps a flight that has no flight plan at all', function () {
+    connection(1, 'PTABC', '2026-01-10 12:00:00', '2026-01-10 13:30:00');
+
+    $flight = copiedFlights(januaryTask(Type::FLIGHTS))[1];
+
+    expect($flight->departure)->toBe('NULL')
+        ->and($flight->destination)->toBe('NULL')
+        ->and($flight->aircraft)->toBe('NULL')
+        ->and((int) $flight->distance)->toBe(0)
+        ->and((int) $flight->flight_time)->toBe(90 * 60);
+});
+
+it('reads the aircraft type out of both equipment formats', function (?string $equipment, ?string $type) {
+    expect(VatsimData::aircraftType($equipment))->toBe($type);
+})->with([
+    ['A320/M-SDE3FGHIRWY/LB1', 'A320'],
+    ['H/B744/L', 'B744'],
+    ['c172', 'C172'],
+    ['', null],
+    [null, null],
+]);
+
+it('makes an ATC session of each connection as a controller', function () {
+    connection(1, 'SBGR_TWR', '2026-01-10 12:00:00', '2026-01-10 14:30:00');
+    connection(2, 'SBBS_E_CTR', '2026-01-12 20:00:00', '2026-01-12 21:00:00');
+    // Not controlling: an observer, a supervisor, and a flight.
+    connection(3, 'SB_OBS', '2026-01-13 20:00:00', '2026-01-13 21:00:00');
+    connection(4, 'XX_SUP', '2026-01-14 20:00:00', '2026-01-14 21:00:00');
+    connection(5, 'TAM1', '2026-01-15 20:00:00', '2026-01-15 21:00:00');
+
+    $task = januaryTask(Type::ATC);
+    app()->call([new RunFetchTask($task), 'handle']);
+
+    $sessions = DB::table('atc_sessions')->where('fetch_task_id', $task->id)->orderBy('source_id')->get();
+
+    expect($sessions->pluck('callsign')->all())->toBe(['SBGR_TWR', 'SBBS_E_CTR'])
+        ->and((int) $sessions[0]->duration)->toBe(150 * 60)
+        ->and(DB::table('flights')->count())->toBe(0)
+        ->and($task->fresh()->status)->toBe(FetchTaskStatus::DONE);
 });

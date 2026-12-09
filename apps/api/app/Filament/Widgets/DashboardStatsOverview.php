@@ -4,11 +4,11 @@ namespace App\Filament\Widgets;
 
 use App\Models\DiscardedFlights;
 use App\Models\FetchTask;
-use App\Models\Request as RequestModel;
 use App\Models\Throwback;
-// Avoid collision with Illuminate\\Http\\Request
+use App\Models\VatsimConnection;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\DB;
 
 class DashboardStatsOverview extends StatsOverviewWidget
 {
@@ -25,8 +25,8 @@ class DashboardStatsOverview extends StatsOverviewWidget
                 ->color('warning')
                 ->icon('heroicon-o-backward'),
 
-            Stat::make('Requests', number_format(RequestModel::count()))
-                ->description('Total Requests to Statsim')
+            Stat::make('Connections', number_format(self::connections()))
+                ->description('VATSIM connections imported')
                 ->color('info')
                 ->icon('heroicon-o-arrow-down-tray'),
 
@@ -40,5 +40,21 @@ class DashboardStatsOverview extends StatsOverviewWidget
                 ->color('danger')
                 ->icon('heroicon-o-x-circle'),
         ];
+    }
+
+    /**
+     * Millions of rows: PostgreSQL's own estimate is instant, and close enough for a tile.
+     */
+    private static function connections(): int
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $estimate = (int) DB::scalar("select reltuples::bigint from pg_class where relname = 'vatsim_connections'");
+
+            if ($estimate > 0) {
+                return $estimate;
+            }
+        }
+
+        return VatsimConnection::count();
     }
 }

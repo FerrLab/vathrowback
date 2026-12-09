@@ -29,7 +29,7 @@ function throwbackWith(array $flights, array $sessions = [], int $year = 2026, s
 
     foreach ($flights as [$dep, $dest, $aircraft, $departed, $seconds, $altitude]) {
         DB::table('flights')->insert([
-            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
             'callsign' => 'TAM3000', 'departure' => $dep, 'destination' => $dest, 'aircraft' => $aircraft,
             'altitude' => $altitude, 'departed' => $departed, 'arrived' => $departed, 'logged_on' => $departed,
             'distance' => 0, 'flight_time' => $seconds,
@@ -38,7 +38,7 @@ function throwbackWith(array $flights, array $sessions = [], int $year = 2026, s
 
     foreach ($sessions as [$callsign, $loggedOn, $seconds]) {
         DB::table('atc_sessions')->insert([
-            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
             'callsign' => $callsign, 'logged_on' => $loggedOn, 'logged_off' => $loggedOn, 'duration' => $seconds,
         ]);
     }

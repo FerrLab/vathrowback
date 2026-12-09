@@ -40,7 +40,7 @@ enum Status: string
     {
         return match ($this) {
             self::CREATED => 'Waits for a worker to split the year into fetch jobs.',
-            self::QUEUED => 'Waits for a StatSim worker to start on its fetch jobs.',
+            self::QUEUED => 'Waits for a worker to start on its fetch jobs.',
             self::FETCHING => 'Its flights and ATC sessions are read.',
             self::BUILDING => 'Its rankings and stats are worked out.',
             self::DONE => 'Ready for the member.',

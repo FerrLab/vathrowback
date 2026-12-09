@@ -73,7 +73,7 @@ The archive holds two files, without header rows:
 
 | File | Columns | Table |
 | --- | --- | --- |
-| `connections_<year>.csv` | connection id, callsign, CID, connected at, disconnected at (UTC) | `vatsim_connections` |
+| `connections_<year>.csv` | connection id, callsign, CID, type (`1` pilot, `2` controller, `4` observer), connected at, disconnected at (UTC) | `vatsim_connections` |
 | `flightplans_<year>.csv` | connection id (`0` when VATSIM recorded none), CID, flight rules, callsign, aircraft, departure, destination, filed at (UTC) | `vatsim_flight_plans` |
 
 Import a newer archive of the same year at any time: nothing is duplicated. Connections are stored under VATSIM's id, and the flight plans of the period a file covers are replaced by the ones in the file. Each import is recorded in `vatsim_imports`, with the period it holds. One import runs at a time.
@@ -147,7 +147,7 @@ In `app/Filament`, buttons shared between pages are classes in `Actions/`, table
 
 1. The frontend calls `POST /api/throwback/{cid}`. A throwback is stored for the current year and `AssembleThrowback` is queued.
 2. The year is split into intervals, and a batch of fetch jobs runs on the `fetch` queue. They read the member's connections from the imported VATSIM data (`App\Services\Vatsim\VatsimData`):
-   - **A connection as a controller is an ATC session** (a callsign with an underscore, such as `SBGR_TWR`; observers, supervisors and ATIS are left out).
+   - **A connection as a controller is an ATC session.** VATSIM's connection type says which ones are (supervisors and ATIS are left out; observers are neither flights nor sessions). The first archive had no type: connections imported from it are told apart by callsign, an underscore (`SBGR_TWR`) meaning a controller.
    - **Any other connection is a flight**, as long as the connection. Its airports and aircraft come from a flight plan: the latest one filed on that connection. When VATSIM recorded none for it (most flight plans carry no connection), the latest one the member filed under the same callsign while connected, or up to two hours before connecting. A connection without any flight plan is still a flight: it counts for the hours and the number of flights, with no airports or aircraft.
    - **A reconnection continues the flight.** When the member comes back within 30 minutes under the same callsign and with the same flight plan (the same departure and destination, or no plan both times), the connections are one flight. Its time is the time connected, without the gap.
 3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`. The moment is stored in `delivered_at`.

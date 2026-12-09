@@ -33,6 +33,9 @@ class VatsimImporter
     /** Above the longest import, so a worker that dies does not block the next one for ever. */
     private const LOCK_SECONDS = 3 * 60 * 60;
 
+    /** How often a running import stores the rows it has read. */
+    private const PROGRESS_SECONDS = 3;
+
     private const DOWNLOAD_TIMEOUT = 3600;
 
     public function __construct(private VatsimDataFiles $files) {}
@@ -55,17 +58,31 @@ class VatsimImporter
                 : $this->failed($import, new RuntimeException('Another import is running.'));
         }
 
-        $import->update(['status' => Status::RUNNING, 'started_at' => now(), 'completed_at' => null, 'error' => null]);
+        $import->update(['status' => Status::RUNNING, 'started_at' => now(), 'completed_at' => null, 'error' => null, 'connections' => 0, 'flight_plans' => 0]);
         $download = null;
 
         try {
             $path = $this->isUrl($source) ? ($download = $this->download($source)) : $source;
             $totals = [VatsimDataFiles::CONNECTIONS => null, VatsimDataFiles::FLIGHT_PLANS => null];
 
+            // The admin page follows a running import: the rows read so far are stored every few seconds.
+            $stored = now();
+            $track = function (string $kind, int $rows) use ($import, $progress, &$totals, &$stored) {
+                if ($stored->diffInSeconds(now()) >= self::PROGRESS_SECONDS) {
+                    $column = $kind === VatsimDataFiles::CONNECTIONS ? 'connections' : 'flight_plans';
+                    $import->update([$column => ($totals[$kind]['rows'] ?? 0) + $rows]);
+                    $stored = now();
+                }
+
+                if ($progress) {
+                    $progress($kind, $rows);
+                }
+            };
+
             foreach ($this->files->open($path) as $kind => $rows) {
                 $result = $kind === VatsimDataFiles::CONNECTIONS
-                    ? $this->importConnections($rows, $progress)
-                    : $this->importFlightPlans($rows, $progress);
+                    ? $this->importConnections($rows, $track)
+                    : $this->importFlightPlans($rows, $track);
 
                 // A directory may hold several files of one kind.
                 $totals[$kind] = $this->add($totals[$kind], $result);
@@ -107,15 +124,25 @@ class VatsimImporter
      */
     private function importConnections(iterable $rows, ?Closure $progress): array
     {
-        return $this->store($rows, 5, VatsimDataFiles::CONNECTIONS, $progress,
-            fn (array $row) => ctype_digit($row[0]) && ctype_digit($row[2]) && $this->isTime($row[3]) && $this->isTime($row[4]) ? [
-                'id' => (int) $row[0],
-                'callsign' => trim($row[1]),
-                'cid' => (int) $row[2],
-                'connected_at' => $row[3],
-                'disconnected_at' => $row[4],
-            ] : null,
-            fn (array $chunk) => DB::table('vatsim_connections')->upsert($chunk, ['id'], ['callsign', 'cid', 'connected_at', 'disconnected_at']),
+        // Six columns with the connection type, or the five of the first files VATSIM sent.
+        return $this->store($rows, [5, 6], VatsimDataFiles::CONNECTIONS, $progress,
+            function (array $row) {
+                $type = count($row) === 6 ? array_splice($row, 3, 1)[0] : null;
+
+                return ctype_digit($row[0]) && ctype_digit($row[2]) && ($type === null || ctype_digit($type)) && $this->isTime($row[3]) && $this->isTime($row[4]) ? [
+                    'id' => (int) $row[0],
+                    'callsign' => trim($row[1]),
+                    'type' => $type === null ? null : (int) $type,
+                    'cid' => (int) $row[2],
+                    'connected_at' => $row[3],
+                    'disconnected_at' => $row[4],
+                ] : null;
+            },
+            // A file without the type does not take away the type an earlier file gave.
+            fn (array $chunk) => DB::table('vatsim_connections')->upsert($chunk, ['id'], [
+                'callsign', 'cid', 'connected_at', 'disconnected_at',
+                'type' => DB::raw('coalesce(excluded.type, vatsim_connections.type)'),
+            ]),
             'connected_at',
         );
     }
@@ -131,7 +158,7 @@ class VatsimImporter
         // import that stops halfway leaves doubles, which the next import clears the same way.
         $last = (int) DB::table('vatsim_flight_plans')->max('id');
 
-        $result = $this->store($rows, 8, VatsimDataFiles::FLIGHT_PLANS, $progress,
+        $result = $this->store($rows, [8], VatsimDataFiles::FLIGHT_PLANS, $progress,
             fn (array $row) => ctype_digit($row[0]) && ctype_digit($row[1]) && $this->isTime($row[7]) ? [
                 'connection_id' => (int) $row[0] ?: null,
                 'cid' => (int) $row[1],
@@ -165,7 +192,7 @@ class VatsimImporter
      * @param  Closure(array<int, array<string, mixed>>): mixed  $write
      * @return array{rows: int, from: ?string, to: ?string}
      */
-    private function store(iterable $rows, int $columns, string $kind, ?Closure $progress, Closure $map, Closure $write, string $timeColumn): array
+    private function store(iterable $rows, array $columns, string $kind, ?Closure $progress, Closure $map, Closure $write, string $timeColumn): array
     {
         $chunk = [];
         $count = 0;
@@ -186,7 +213,7 @@ class VatsimImporter
         };
 
         foreach ($rows as $row) {
-            $mapped = count($row) === $columns ? $map($row) : null;
+            $mapped = in_array(count($row), $columns, true) ? $map($row) : null;
 
             if ($mapped === null) {
                 continue;

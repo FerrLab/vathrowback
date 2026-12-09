@@ -14,7 +14,7 @@ class VatsimConnection extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['id', 'cid', 'callsign', 'connected_at', 'disconnected_at'];
+    protected $fillable = ['id', 'cid', 'callsign', 'type', 'connected_at', 'disconnected_at'];
 
     protected function casts(): array
     {

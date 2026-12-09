@@ -216,3 +216,23 @@ it('makes an ATC session of each connection as a controller', function () {
         ->and(DB::table('flights')->count())->toBe(0)
         ->and($task->fresh()->status)->toBe(FetchTaskStatus::DONE);
 });
+
+it('goes by the connection type VATSIM gives, when the data has it', function () {
+    $connect = fn (int $id, string $callsign, int $type) => VatsimConnection::create([
+        'id' => $id, 'cid' => 1234567, 'callsign' => $callsign, 'type' => $type,
+        'connected_at' => "2026-01-1{$id} 12:00:00", 'disconnected_at' => "2026-01-1{$id} 13:00:00",
+    ]);
+
+    $connect(1, 'TAM3001', VatsimData::PILOT);
+    // A controller who left the underscore out, and an observer who logged in on a position.
+    $connect(2, 'LIPZTWR', VatsimData::CONTROLLER);
+    $connect(3, 'SBGR_TWR', 4);
+    $connect(4, 'SBGR_APP', VatsimData::CONTROLLER);
+    $connect(5, 'SBGR_ATIS', VatsimData::CONTROLLER);
+
+    $data = app(VatsimData::class);
+    [$from, $to] = [now()->setDate(2026, 1, 1)->startOfDay(), now()->setDate(2026, 2, 1)->startOfDay()];
+
+    expect($data->flightsFor(1234567, $from, $to)->pluck('callsign')->all())->toBe(['TAM3001'])
+        ->and($data->atcSessionsFor(1234567, $from, $to)->pluck('callsign')->all())->toBe(['LIPZTWR', 'SBGR_APP']);
+});

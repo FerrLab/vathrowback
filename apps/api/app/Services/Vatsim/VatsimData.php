@@ -33,6 +33,11 @@ class VatsimData
      */
     public const RECONNECT_SECONDS = 30 * 60;
 
+    /** VATSIM's connection types. Observers (4) are neither flights nor ATC sessions. */
+    public const PILOT = 1;
+
+    public const CONTROLLER = 2;
+
     /** Connections with an underscore that are not controlling: observers, supervisors, ATIS. */
     private const NOT_CONTROLLING = ['OBS', 'SUP', 'ATIS'];
 
@@ -48,7 +53,7 @@ class VatsimData
      */
     public function flightsFor(int|string $cid, DateTimeInterface $from, DateTimeInterface $to): Collection
     {
-        $connections = $this->connections($cid, $from, $to)->reject(fn ($connection) => self::isAtc($connection->callsign))->values();
+        $connections = $this->connections($cid, $from, $to)->filter(fn ($connection) => self::isFlight($connection->callsign, isset($connection->type) ? (int) $connection->type : null))->values();
 
         if ($connections->isEmpty()) {
             return collect();
@@ -126,7 +131,7 @@ class VatsimData
     public function atcSessionsFor(int|string $cid, DateTimeInterface $from, DateTimeInterface $to): Collection
     {
         return $this->connections($cid, $from, $to)
-            ->filter(fn ($connection) => self::isControlling($connection->callsign))
+            ->filter(fn ($connection) => self::isControlling($connection->callsign, isset($connection->type) ? (int) $connection->type : null))
             ->map(fn ($connection) => $this->connection($connection))
             ->values();
     }
@@ -137,9 +142,24 @@ class VatsimData
         return str_contains($callsign, '_');
     }
 
-    public static function isControlling(string $callsign): bool
+    /**
+     * Whether a connection was a flight. VATSIM's type decides when the data has it (older
+     * imports do not): a pilot flies, whatever the callsign looks like.
+     */
+    public static function isFlight(string $callsign, ?int $type = null): bool
     {
-        return self::isAtc($callsign)
+        return $type === null ? ! self::isAtc($callsign) : $type === self::PILOT;
+    }
+
+    /** Whether a connection was an ATC session: a controller, and not an observer, a supervisor or an ATIS. */
+    public static function isControlling(string $callsign, ?int $type = null): bool
+    {
+        if ($type !== null && $type !== self::CONTROLLER) {
+            return false;
+        }
+
+        // A controller is one without the underscore too ("LIPZTWR"); a callsign alone needs it.
+        return ($type === self::CONTROLLER || self::isAtc($callsign))
             && ! in_array(strtoupper(substr((string) strrchr($callsign, '_'), 1)), self::NOT_CONTROLLING, true);
     }
 

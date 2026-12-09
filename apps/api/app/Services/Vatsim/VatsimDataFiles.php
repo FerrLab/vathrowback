@@ -11,7 +11,7 @@ use RuntimeException;
  *
  * The files have no header row:
  *
- *   connections   id, callsign, cid, connected at, disconnected at
+ *   connections   id, callsign, cid, type (1 pilot, 2 controller, 4 observer; missing in older files), connected at, disconnected at
  *   flight plans  connection id (0 when unknown), cid, flight rules, callsign, aircraft,
  *                 departure, destination, filed at
  *
@@ -73,7 +73,8 @@ class VatsimDataFiles
 
         return match (true) {
             ! str_ends_with($name, '.csv') => null,
-            str_starts_with($name, 'connections') => self::CONNECTIONS,
+            // "connectios_2026.csv" is how one of VATSIM's archives spells it.
+            str_starts_with($name, 'connectio') => self::CONNECTIONS,
             str_starts_with($name, 'flightplans'), str_starts_with($name, 'flight_plans') => self::FLIGHT_PLANS,
             default => null,
         };

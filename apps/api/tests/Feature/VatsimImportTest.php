@@ -202,3 +202,27 @@ it('stores the rows read so far while it runs, for the admin page to follow', fu
         ->and($seen[1]['status'])->toBe(Status::RUNNING)
         ->and($seen[1]['connections'])->toBe(3);
 });
+
+it('reads the corrected archive: a connection type, and the file name as VATSIM spelled it', function () {
+    $tar = new PharData("{$this->directory}/corrected.tar");
+    $tar->addFromString('vatsim-data-2026/connectios_2026.csv', "115834939,TVF250,1554859,1,2026-01-01 00:00:08,2026-01-01 01:37:05\n115900000,SBGR_TWR,1254738,2,2026-03-01 18:00:00,2026-03-01 20:00:00\n115900001,XX_SUP,1254738,4,2026-03-02 18:00:00,2026-03-02 20:00:00\n");
+    $tar->addFromString('vatsim-data-2026/flightplans_2026.csv', FLIGHT_PLANS."\n");
+    $tar->compress(Phar::GZ);
+
+    $import = app(VatsimImporter::class)->import("{$this->directory}/corrected.tar.gz");
+
+    expect($import->connections)->toBe(3)
+        ->and(VatsimConnection::orderBy('id')->pluck('type', 'callsign')->all())->toBe(['TVF250' => 1, 'SBGR_TWR' => 2, 'XX_SUP' => 4]);
+});
+
+it('keeps the connection type when a file without it is imported afterwards', function () {
+    File::put("{$this->directory}/connections_2026.csv", "115834939,TVF250,1554859,1,2026-01-01 00:00:08,2026-01-01 01:37:05\n");
+    app(VatsimImporter::class)->import("{$this->directory}/connections_2026.csv");
+
+    File::put("{$this->directory}/connections_2026.csv", "115834939,TVF250,1554859,2026-01-01 00:00:08,2026-01-01 02:00:00\n");
+    app(VatsimImporter::class)->import("{$this->directory}/connections_2026.csv");
+
+    expect(VatsimConnection::sole())
+        ->type->toBe(1)
+        ->disconnected_at->toDateTimeString()->toBe('2026-01-01 02:00:00');
+});

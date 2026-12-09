@@ -48,9 +48,6 @@ class ThrowbackInfolist
                     self::stat('Most flown type', fn (array $stats) => $stats['fleet']['top'][0]['icao'] ?? null),
                     self::stat('Home position', fn (array $stats) => $stats['atc']['home']['callsign'] ?? null),
                     self::stat('Archetype', fn (array $stats) => $stats['archetype']['key'] ?? null),
-                    self::stat('Last year', fn (array $stats) => ($previous = $stats['previous'] ?? null)
-                        ? Duration::human($previous['online_seconds']).", {$previous['flights']} flights"
-                        : null),
                 ]),
         ]);
     }

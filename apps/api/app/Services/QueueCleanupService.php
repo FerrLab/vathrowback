@@ -3,11 +3,15 @@
 namespace App\Services;
 
 use App\Enum\Throwback\Status;
+use App\Enum\VatsimImport\Status as ImportStatus;
 use App\Models\Throwback;
+use App\Models\VatsimImport;
+use App\Services\Vatsim\VatsimImporter;
 use App\Support\QueueCleanupResult;
 use App\Support\Queues;
 use Illuminate\Contracts\Queue\ClearableQueue;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Horizon\Contracts\JobRepository;
@@ -17,15 +21,13 @@ use Laravel\Horizon\Contracts\JobRepository;
  *
  * Removing the jobs is not enough. What they were working on stays marked as "in progress"
  * for ever: a recap whose jobs are gone never finishes, and its member cannot ask for a new
- * one; a StatSim day whose job is gone stays "queued" on the coverage calendar and cannot be
- * queued again. So this also deletes those recaps and frees those days.
+ * one; an import of VATSIM data whose job is gone says "queued" for ever. So this also deletes
+ * those recaps and marks those imports as failed.
  *
  * Used by the recap:clear-queues command.
  */
 class QueueCleanupService
 {
-    public function __construct(private StatsimDownloadService $downloads) {}
-
     /**
      * What clear() would remove right now.
      */
@@ -34,7 +36,7 @@ class QueueCleanupService
         return new QueueCleanupResult(
             jobs: collect(Queues::ALL)->sum(fn (string $queue) => Queue::connection()->size($queue)),
             recaps: $this->unfinishedRecaps()->count(),
-            days: $this->downloads->waitingDays(),
+            imports: $this->unfinishedImports()->count(),
             batches: $this->unfinishedBatches()->count(),
         );
     }
@@ -48,7 +50,7 @@ class QueueCleanupService
             jobs: collect(Queues::ALL)->sum(fn (string $queue) => $this->clearQueue($queue)),
             // Their fetch tasks, flights, ATC sessions and rankings go with them (foreign keys).
             recaps: $this->unfinishedRecaps()->delete(),
-            days: $this->downloads->clearWaiting(),
+            imports: $this->clearImports(),
             batches: $this->unfinishedBatches()->delete(),
         );
     }
@@ -68,6 +70,25 @@ class QueueCleanupService
         }
 
         return $connection->clear($queue);
+    }
+
+    /**
+     * An import that a worker is in the middle of runs to its end and marks itself as done.
+     */
+    private function clearImports(): int
+    {
+        Cache::lock(VatsimImporter::LOCK)->forceRelease();
+
+        return $this->unfinishedImports()->update([
+            'status' => ImportStatus::FAILED,
+            'error' => 'The queues were cleared before the import finished.',
+            'completed_at' => now(),
+        ]);
+    }
+
+    private function unfinishedImports()
+    {
+        return VatsimImport::query()->whereIn('status', [ImportStatus::PENDING, ImportStatus::RUNNING]);
     }
 
     private function unfinishedRecaps()

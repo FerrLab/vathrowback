@@ -17,7 +17,7 @@ function recapWithFlights(string $cid, Status $status, int $flights, int $online
 
     foreach (range(1, $flights) as $number) {
         Flight::create([
-            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => "{$cid}-{$number}",
+            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => "{$cid}-{$number}",
             'callsign' => 'TAM3000', 'departure' => 'SBGR', 'destination' => 'SBRJ', 'aircraft' => 'A20N', 'altitude' => '35000',
             'departed' => "{$year}-03-07T22:00:00+00:00", 'arrived' => "{$year}-03-07T23:00:00+00:00", 'logged_on' => "{$year}-03-07 21:50:00",
             'distance' => 183, 'flight_time' => 3600,

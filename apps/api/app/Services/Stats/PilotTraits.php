@@ -18,7 +18,7 @@ class PilotTraits
      * @return array{
      *     flights: int, flight_seconds: int, atc_seconds: int, countries: int, types: int, active_days: int,
      *     avg_leg_nm: float, night_share: float, dawn_share: float, weekend_share: float,
-     *     wide_share: float, ga_share: float, top_route_share: float
+     *     wide_share: float, ga_share: float, top_route_share: float, no_plan_share: float
      * }
      */
     public function calculate(ThrowbackActivity $activity, int $countries, array $fleet, array $routes, array $rhythm): array
@@ -44,6 +44,8 @@ class PilotTraits
             'wide_share' => $categoryShare(AircraftCategory::WIDE),
             'ga_share' => $categoryShare(AircraftCategory::GA),
             'top_route_share' => (float) ($routes['top']['share'] ?? 0),
+            // A flight without a flight plan has neither airport.
+            'no_plan_share' => $share(fn ($flight) => $flight['dep'] === null && $flight['dest'] === null),
         ];
     }
 }

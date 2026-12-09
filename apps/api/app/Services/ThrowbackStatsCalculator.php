@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enum\Throwback\Status;
 use App\Models\Throwback;
 use App\Services\Stats\AirlineStats;
 use App\Services\Stats\AirportStats;
@@ -11,7 +10,6 @@ use App\Services\Stats\FleetStats;
 use App\Services\Stats\PilotTraits;
 use App\Services\Stats\RhythmStats;
 use App\Services\Stats\RouteStats;
-use App\Services\Stats\ThrowbackActivity;
 use App\Services\Stats\ThrowbackActivityLoader;
 use App\Support\Geo;
 
@@ -43,12 +41,11 @@ class ThrowbackStatsCalculator
     public function calculate(Throwback $throwback): array
     {
         $activity = $this->loader->load($throwback);
-        $previous = ($lastYear = $this->previousThrowback($throwback)) ? $this->loader->load($lastYear) : null;
 
         $fleet = $this->fleet->calculate($activity);
         $routes = $this->routes->calculate($activity);
         $rhythm = $this->rhythm->calculate($activity);
-        $airports = $this->airports->calculate($activity, $previous);
+        $airports = $this->airports->calculate($activity);
         $regions = $this->airports->regions($activity);
         $traits = $this->traits->calculate($activity, $regions['countries'], $fleet, $routes, $rhythm);
 
@@ -79,31 +76,6 @@ class ThrowbackStatsCalculator
                 'avg_leg_nm' => (int) round($traits['avg_leg_nm']),
                 'hub' => $airports['home']['icao'] ?? null,
             ],
-            'previous' => $previous ? $this->yearSummary($previous) : null,
         ];
-    }
-
-    /**
-     * The three numbers compared year over year. Counted from the flights and sessions, so it
-     * works for throwbacks made before `stats` existed.
-     *
-     * @return array{year: int, online_seconds: int, flights: int, airports: int}
-     */
-    private function yearSummary(ThrowbackActivity $activity): array
-    {
-        return [
-            'year' => $activity->year,
-            'online_seconds' => $activity->onlineSeconds(),
-            'flights' => $activity->flights->count(),
-            'airports' => $activity->movements()->count(),
-        ];
-    }
-
-    private function previousThrowback(Throwback $throwback): ?Throwback
-    {
-        return Throwback::where('cid', $throwback->cid)
-            ->where('year', $throwback->year - 1)
-            ->where('status', Status::DONE)
-            ->first();
     }
 }

@@ -1,18 +1,23 @@
 <?php
 
 use App\Enum\Throwback\Status;
+use App\Enum\VatsimImport\Status as ImportStatus;
 use App\Filament\Resources\AtcSessionResource\Pages\ListAtcSessions;
 use App\Filament\Resources\FlightResource\Pages\ListFlights;
-use App\Filament\Resources\StatsimFlightResource\Pages\ListStatsimFlights;
 use App\Filament\Resources\ThrowbackResource\Pages\ListThrowbacks;
+use App\Filament\Resources\VatsimImportResource\Pages\ListVatsimImports;
+use App\Jobs\ImportVatsimData;
 use App\Models\Airport;
 use App\Models\AtcSession;
 use App\Models\Flight;
-use App\Models\StatsimFlight;
 use App\Models\Throwback;
 use App\Models\User;
+use App\Models\VatsimImport;
 use App\Support\AtcCallsign;
 use App\Support\Duration;
+use App\Support\Queues;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -38,7 +43,7 @@ function flightOf(array $owner, array $attributes = []): Flight
     [$throwback, $task] = $owner;
 
     return Flight::create([
-        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
         'callsign' => 'TAM3000', 'departure' => 'SBGR', 'destination' => 'SBRJ', 'aircraft' => 'A20N', 'altitude' => '35000',
         'departed' => '2026-03-07T22:00:00+00:00', 'arrived' => '2026-03-07T23:00:00+00:00', 'logged_on' => '2026-03-07 21:50:00',
         'distance' => 183, 'flight_time' => 3600,
@@ -51,7 +56,7 @@ function sessionOf(array $owner, string $callsign): AtcSession
     [$throwback, $task] = $owner;
 
     return AtcSession::create([
-        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(), 'callsign' => $callsign,
+        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(), 'callsign' => $callsign,
         'logged_on' => '2026-10-03T19:00:00+00:00', 'logged_off' => '2026-10-03T21:00:00+00:00', 'duration' => 7200,
     ]);
 }
@@ -130,43 +135,68 @@ describe('ATC sessions', function () {
     ]);
 });
 
-describe('StatSim flights', function () {
-    function statsimRow(int $id, array $attributes = []): StatsimFlight
-    {
-        return StatsimFlight::create([
-            'id' => $id, 'vatsimid' => '1111111', 'callsign' => 'TAP123', 'departure' => 'LPPT', 'destination' => 'EGLL',
-            'aircraft' => 'A320/M-SDE3FGHIRWY/LB1', 'altitude' => '36000', 'loggedOn' => '2026-03-07 10:00:00',
-            ...$attributes,
+describe('VATSIM data', function () {
+    it('lists the imports with what they hold', function () {
+        VatsimImport::create([
+            'source' => 'https://example.test/vatsim-data-2026.tar.gz', 'status' => ImportStatus::DONE,
+            'connections' => 8188112, 'flight_plans' => 12686256,
+            'data_from' => '2026-01-01 00:00:00', 'data_to' => '2026-12-09 00:48:19',
         ]);
-    }
+        VatsimImport::create(['source' => 'https://example.test/broken.tar.gz', 'status' => ImportStatus::FAILED, 'error' => 'The archive is cut short.']);
 
-    it('lists the raw download with the aircraft type only', function () {
-        statsimRow(1);
-
-        $this->get('/admin/statsim-flights')->assertOk()->assertSee('TAP123')->assertSee('A320');
+        $this->get('/admin/vatsim-data')->assertOk()->assertSee('8,188,112')->assertSee('12,686,256')->assertSee('Imported')->assertSee('Failed');
     });
 
-    it('filters by member, callsign prefix, airport and day', function () {
-        $mine = statsimRow(1);
-        $theirs = statsimRow(2, ['vatsimid' => '2222222', 'callsign' => 'BAW5', 'departure' => 'EGLL', 'destination' => 'RJTT', 'loggedOn' => '2026-04-01 08:00:00']);
+    it('queues an import of the archive at an address', function () {
+        Queue::fake();
 
-        Livewire::test(ListStatsimFlights::class)
-            ->assertCanSeeTableRecords([$mine, $theirs])
-            ->filterTable('cid', ['value' => '2222222'])
-            ->assertCanSeeTableRecords([$theirs])->assertCanNotSeeTableRecords([$mine])
-            ->resetTableFilters()
-            ->filterTable('callsign', ['value' => 'tap'])
-            ->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs])
-            ->resetTableFilters()
-            ->filterTable('airport', ['value' => 'RJTT'])
-            ->assertCanSeeTableRecords([$theirs])->assertCanNotSeeTableRecords([$mine])
-            ->resetTableFilters()
-            ->filterTable('logged_on', ['from' => '2026-04-01', 'until' => '2026-04-01'])
-            ->assertCanSeeTableRecords([$theirs])->assertCanNotSeeTableRecords([$mine]);
+        Livewire::test(ListVatsimImports::class)
+            ->callAction('import', ['source' => 'https://example.test/vatsim-data-2026.tar.gz'])
+            ->assertHasNoActionErrors();
+
+        $import = VatsimImport::sole();
+
+        expect($import->status)->toBe(ImportStatus::PENDING)->and($import->source)->toBe('https://example.test/vatsim-data-2026.tar.gz');
+        Queue::assertPushedOn(Queues::IMPORTS, ImportVatsimData::class, fn (ImportVatsimData $job) => $job->import->is($import));
+    });
+
+    it('takes only an https address', function () {
+        Queue::fake();
+
+        Livewire::test(ListVatsimImports::class)
+            ->callAction('import', ['source' => '/etc/passwd'])
+            ->assertHasActionErrors(['source']);
+
+        Queue::assertNothingPushed();
     });
 });
 
 describe('throwbacks and airports', function () {
+    it('deletes every recap with its flights and ATC sessions, once DELETE is typed', function () {
+        $owner = throwbackFor('1111111');
+        flightOf($owner);
+        sessionOf($owner, 'SBGR_TWR');
+        throwbackFor('2222222', 2025);
+        VatsimImport::create(['source' => 'a.tar.gz', 'status' => ImportStatus::DONE]);
+
+        Livewire::test(ListThrowbacks::class)
+            ->callAction('deleteAllRecaps', ['confirmation' => 'delete'])
+            ->assertHasActionErrors(['confirmation']);
+
+        expect(Throwback::count())->toBeGreaterThan(0);
+
+        Livewire::test(ListThrowbacks::class)
+            ->callAction('deleteAllRecaps', ['confirmation' => 'DELETE'])
+            ->assertHasNoActionErrors();
+
+        expect(Throwback::count())->toBe(0)
+            ->and(Flight::count())->toBe(0)
+            ->and(AtcSession::count())->toBe(0)
+            ->and(DB::table('fetch_tasks')->count())->toBe(0)
+            // What the recaps are built from stays.
+            ->and(VatsimImport::count())->toBe(1);
+    });
+
     it('recalculates the stats of a finished throwback', function () {
         Airport::insert([
             ['icao' => 'SBGR', 'name' => 'Guarulhos', 'latitude' => -23.4356, 'longitude' => -46.4731, 'country' => 'BR', 'continent' => 'SA'],
@@ -194,7 +224,6 @@ describe('throwbacks and airports', function () {
             'fleet' => ['top' => [['icao' => 'A20N']]],
             'atc' => ['home' => ['callsign' => 'SBGR_TWR']],
             'archetype' => ['key' => 'sunday_flyer'],
-            'previous' => null,
         ]]);
 
         $this->get("/admin/throwbacks/{$throwback->id}")

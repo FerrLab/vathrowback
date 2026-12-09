@@ -7,7 +7,7 @@
 # One image, three jobs. The default command serves HTTP on port 8080; run the same image
 # with another command for the queues and the scheduler:
 #   php artisan horizon          the queues
-#   php artisan schedule:work    the daily StatSim download and Horizon's metrics
+#   php artisan schedule:work    Horizon's metrics
 #
 # The containers need a database and Redis. Redis holds the cache, the queues and the lock
 # that keeps two containers from migrating at once (see docker/entrypoint.sh).

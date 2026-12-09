@@ -1,12 +1,13 @@
 <?php
 
-use App\Enum\StatsimFlightDownload\Status as DownloadStatus;
 use App\Enum\Throwback\Status;
+use App\Enum\VatsimImport\Status as ImportStatus;
 use App\Models\Flight;
-use App\Models\StatsimFlightDownload;
 use App\Models\Throwback;
-use App\Services\StatsimDownloadService;
+use App\Models\VatsimImport;
+use App\Services\Vatsim\VatsimImporter;
 use App\Support\Queues;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -29,7 +30,7 @@ function recapWithAFlight(string $cid, Status $status): Throwback
     $task = $throwback->fetchTasks()->create(['type' => 'flights', 'starts_at' => '2026-01-01', 'ends_at' => '2026-01-31', 'status' => 'done']);
 
     Flight::create([
-        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+        'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
         'callsign' => 'TAM3000', 'departure' => 'SBGR', 'destination' => 'SBRJ', 'aircraft' => 'A20N', 'altitude' => '35000',
         'departed' => '2026-03-07T22:00:00+00:00', 'arrived' => '2026-03-07T23:00:00+00:00', 'logged_on' => '2026-03-07 21:50:00',
         'distance' => 183, 'flight_time' => 3600,
@@ -81,42 +82,27 @@ test('it removes the batches that never finished', function () {
     expect(DB::table('job_batches')->pluck('id')->all())->toBe(['finished']);
 });
 
-describe('StatSim days that were waiting', function () {
-    it('go back to "not downloaded", so the calendar stops calling them queued', function () {
-        StatsimFlightDownload::create(['date' => '2026-03-01', 'status' => DownloadStatus::DONE, 'flights' => 100, 'completed_at' => '2026-03-02 00:40:00']);
-        StatsimFlightDownload::create(['date' => '2026-03-02', 'status' => DownloadStatus::FAILED, 'error' => 'Timed out']);
-        StatsimFlightDownload::create(['date' => '2026-03-03', 'status' => DownloadStatus::PENDING]);
-        StatsimFlightDownload::create(['date' => '2026-03-04', 'status' => DownloadStatus::RUNNING, 'started_at' => '2026-03-10 11:00:00']);
+describe('imports of VATSIM data that were waiting', function () {
+    it('are marked as failed, so the admin page stops calling them queued', function () {
+        VatsimImport::create(['source' => 'a.tar.gz', 'status' => ImportStatus::DONE, 'connections' => 100]);
+        VatsimImport::create(['source' => 'b.tar.gz', 'status' => ImportStatus::PENDING]);
+        VatsimImport::create(['source' => 'c.tar.gz', 'status' => ImportStatus::RUNNING, 'started_at' => '2026-03-10 11:00:00']);
 
         $this->artisan('recap:clear-queues', ['--force' => true])->assertSuccessful();
 
-        expect(StatsimFlightDownload::orderBy('date')->get()->map(fn ($day) => $day->date->toDateString().' '.$day->status->value)->all())
-            ->toBe(['2026-03-01 done', '2026-03-02 failed']);
+        expect(VatsimImport::orderBy('id')->get()->map(fn ($import) => $import->status->value)->all())
+            ->toBe(['done', 'failed', 'failed'])
+            ->and(VatsimImport::find(2)->error)->toContain('queues were cleared');
     });
 
-    it('keep what an earlier download had already fetched', function () {
-        // Both were downloaded before, then queued to be downloaded again.
-        StatsimFlightDownload::create(['date' => '2026-03-01', 'status' => DownloadStatus::PENDING, 'flights' => 100, 'completed_at' => '2026-03-02 00:40:00']);
-        // This one was fetched while the day was still going on.
-        StatsimFlightDownload::create(['date' => '2026-03-05', 'status' => DownloadStatus::PENDING, 'flights' => 40, 'completed_at' => '2026-03-05 09:00:00']);
+    it('lets the next import start at once', function () {
+        // What an import leaves behind when its worker is killed.
+        VatsimImport::create(['source' => 'c.tar.gz', 'status' => ImportStatus::RUNNING]);
+        Cache::lock(VatsimImporter::LOCK, 3600)->get();
 
         $this->artisan('recap:clear-queues', ['--force' => true])->assertSuccessful();
 
-        expect(StatsimFlightDownload::orderBy('date')->get()->map(fn ($day) => $day->status->value.' '.$day->flights)->all())
-            ->toBe(['done 100', 'partial 40']);
-    });
-
-    it('can be queued again at once', function () {
-        $downloads = app(StatsimDownloadService::class);
-        $downloads->queue('2026-03-01', '2026-03-02');
-
-        expect($downloads->queue('2026-03-01', '2026-03-02')->waiting)->toBe(2);
-
-        $this->artisan('recap:clear-queues', ['--force' => true])->assertSuccessful();
-
-        $again = $downloads->queue('2026-03-01', '2026-03-02');
-
-        expect($again->days)->toBe(['2026-03-01', '2026-03-02'])->and($again->waiting)->toBe(0);
+        expect(Cache::lock(VatsimImporter::LOCK, 10)->get())->toBeTrue();
     });
 });
 
@@ -124,7 +110,7 @@ describe('confirmation', function () {
     it('says what is waiting and changes nothing when the answer is no', function () {
         waitingJob(Queues::DEFAULT);
         recapWithAFlight('2222222', Status::QUEUED);
-        StatsimFlightDownload::create(['date' => '2026-03-03', 'status' => DownloadStatus::PENDING]);
+        VatsimImport::create(['source' => 'b.tar.gz', 'status' => ImportStatus::PENDING]);
 
         $this->artisan('recap:clear-queues')
             ->expectsOutputToContain('Waiting jobs')
@@ -134,7 +120,7 @@ describe('confirmation', function () {
 
         expect(DB::table('jobs')->count())->toBe(1)
             ->and(Throwback::count())->toBe(1)
-            ->and(StatsimFlightDownload::first()->status)->toBe(DownloadStatus::PENDING);
+            ->and(VatsimImport::first()->status)->toBe(ImportStatus::PENDING);
     });
 
     it('goes ahead when the answer is yes', function () {

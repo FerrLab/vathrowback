@@ -10,7 +10,7 @@ class Flight extends Model
     public $fillable = [
         'fetch_task_id',
         'throwback_id',
-        'statsim_id',
+        'source_id',
         'callsign',
         'departure',
         'destination',

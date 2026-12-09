@@ -15,7 +15,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The ATC sessions fetched from StatSim for each throwback.
+ * The ATC sessions read from the VATSIM data for each throwback.
  */
 class AtcSessionResource extends Resource
 {
@@ -61,7 +61,7 @@ class AtcSessionResource extends Resource
                 Tables\Columns\TextColumn::make('logged_off')->dateTime()->sortable(),
                 Tables\Columns\TextColumn::make('duration')->sortable()
                     ->formatStateUsing(fn ($state) => Duration::human($state)),
-                Tables\Columns\TextColumn::make('statsim_id')->label('StatSim ID')->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('source_id')->label('Connection ID')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('logged_on', 'desc')
             ->filters([

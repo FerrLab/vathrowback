@@ -57,17 +57,9 @@ export function NumbersTiles({ stats }: { stats: ThrowbackStats }) {
   const { t, language } = useTranslation();
   const text = t.slides.numbers;
   const { totals, atc } = stats;
-  const firstTime = stats.airports.first_time;
   const count = (value: number) => formatNumber(value, language);
 
   const airportsNote = () => {
-    if (firstTime) {
-      if (totals.airports === 1) return firstTime.count > 0 ? text.airportNewOnly : text.airportOldOnly;
-      if (firstTime.count <= 0) return text.airportsNewNone;
-      if (firstTime.count >= totals.airports) return text.airportsNewAll;
-      if (firstTime.count === 1) return text.airportsNewOne;
-      return fill(text.airportsNew, { n: count(firstTime.count) });
-    }
     // Countries have their own tile when there is no ATC tile.
     return atc && totals.countries > 1 ? fill(text.airportsCountries, { n: count(totals.countries) }) : undefined;
   };

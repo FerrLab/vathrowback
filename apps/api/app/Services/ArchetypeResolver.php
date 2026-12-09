@@ -12,7 +12,7 @@ namespace App\Services;
 class ArchetypeResolver
 {
     public const KEYS = [
-        'tower_voice', 'double_agent', 'globetrotter', 'long_haul_night_owl', 'heavy_hauler',
+        'tower_voice', 'double_agent', 'free_spirit', 'globetrotter', 'long_haul_night_owl', 'heavy_hauler',
         'air_bridge_regular', 'pattern_rat', 'night_owl', 'dawn_patrol', 'weekend_warrior',
         'type_collector', 'daily_driver', 'puddle_jumper', 'line_captain', 'sunday_flyer',
     ];
@@ -21,7 +21,7 @@ class ArchetypeResolver
      * @param  array{
      *     flights: int, flight_seconds: int, atc_seconds: int, countries: int, types: int, active_days: int,
      *     avg_leg_nm: float, night_share: float, dawn_share: float, weekend_share: float,
-     *     wide_share: float, ga_share: float, top_route_share: float
+     *     wide_share: float, ga_share: float, top_route_share: float, no_plan_share: float
      * }  $t
      */
     public function resolve(array $t): string
@@ -36,6 +36,8 @@ class ArchetypeResolver
             $atcShare >= 0.3 && $t['flights'] >= 20 => 'double_agent',
             // Barely flew: don't pretend otherwise.
             $t['flights'] < 12 => 'sunday_flyer',
+            // Half the flights or more without a flight plan: nothing else is known about those.
+            $t['no_plan_share'] >= 0.5 => 'free_spirit',
             $t['countries'] >= 12 => 'globetrotter',
             $t['avg_leg_nm'] >= 1200 && $t['night_share'] >= 0.45 => 'long_haul_night_owl',
             $t['wide_share'] >= 0.5 || $t['avg_leg_nm'] >= 1800 => 'heavy_hauler',

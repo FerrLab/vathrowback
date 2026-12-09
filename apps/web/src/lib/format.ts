@@ -70,12 +70,6 @@ export function weekdayName(weekday: number, language: Language = 'en', width: '
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** Year-over-year change as a whole percentage: (476, 345) → 38. Null when there is no baseline. */
-export function percentChange(current: number, previous: number): number | null {
-  if (!previous) return null;
-  return Math.round(((current - previous) / previous) * 100);
-}
-
 /** Fill the {placeholders} of a translated sentence: fill("{n} flights", { n: 12 }). */
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));

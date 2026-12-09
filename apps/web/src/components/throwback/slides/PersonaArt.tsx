@@ -2,12 +2,13 @@ import type { ComponentType } from 'react';
 import type { ArchetypeKey } from '@/types/throwback';
 import { cn } from '@/lib/utils';
 import { AirBridgeRegularArt, GlobetrotterArt, HeavyHaulerArt, LongHaulNightOwlArt, PatternRatArt, PuddleJumperArt, TypeCollectorArt } from './PersonaArtFlying';
-import { DailyDriverArt, DawnPatrolArt, DoubleAgentArt, LineCaptainArt, NightOwlArt, SundayFlyerArt, TowerVoiceArt, WeekendWarriorArt } from './PersonaArtHabits';
+import { DailyDriverArt, DawnPatrolArt, DoubleAgentArt, FreeSpiritArt, LineCaptainArt, NightOwlArt, SundayFlyerArt, TowerVoiceArt, WeekendWarriorArt } from './PersonaArtHabits';
 
 /** One illustration per archetype of ArchetypeResolver (apps/api). */
 const SCENES: Record<ArchetypeKey, ComponentType> = {
   tower_voice: TowerVoiceArt,
   double_agent: DoubleAgentArt,
+  free_spirit: FreeSpiritArt,
   globetrotter: GlobetrotterArt,
   long_haul_night_owl: LongHaulNightOwlArt,
   heavy_hauler: HeavyHaulerArt,

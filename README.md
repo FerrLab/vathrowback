@@ -103,7 +103,7 @@ Both containers serve plain HTTP on port 8080 and expect a reverse proxy in fron
 
 ## Data and credits
 
-- Flight and ATC data is provided by [VATSIM](https://vatsim.net), as the raw sessions of the year. Until those are imported, the API still builds recaps from the flights it downloaded from StatSim (see the [API README](apps/api/README.md)).
+- Flight and ATC data is provided by [VATSIM](https://vatsim.net): the connections and flight plans of the year, imported into the API (see the [API README](apps/api/README.md#load-vatsim-data-and-airports)).
 - Airport data is provided by [OurAirports](https://ourairports.com) (public domain).
 - VATSIM Recap carries VATSIM's logo and is designed by [FerrLab](https://ferrlab.com).
 

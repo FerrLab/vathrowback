@@ -29,7 +29,7 @@ function throwbackWith(array $flights, array $sessions = [], int $year = 2026, s
 
     foreach ($flights as [$dep, $dest, $aircraft, $departed, $seconds, $altitude]) {
         DB::table('flights')->insert([
-            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
             'callsign' => 'TAM3000', 'departure' => $dep, 'destination' => $dest, 'aircraft' => $aircraft,
             'altitude' => $altitude, 'departed' => $departed, 'arrived' => $departed, 'logged_on' => $departed,
             'distance' => 0, 'flight_time' => $seconds,
@@ -38,7 +38,7 @@ function throwbackWith(array $flights, array $sessions = [], int $year = 2026, s
 
     foreach ($sessions as [$callsign, $loggedOn, $seconds]) {
         DB::table('atc_sessions')->insert([
-            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'statsim_id' => uniqid(),
+            'fetch_task_id' => $task->id, 'throwback_id' => $throwback->id, 'source_id' => uniqid(),
             'callsign' => $callsign, 'logged_on' => $loggedOn, 'logged_off' => $loggedOn, 'duration' => $seconds,
         ]);
     }
@@ -98,7 +98,6 @@ it('builds the stats document from flights and ATC sessions', function () {
         ->toMatchArray(['narrow' => 3, 'wide' => 1, 'ga' => 1]);
 
     expect($stats['airports']['home'])->toMatchArray(['icao' => 'SBGR', 'city' => 'São Paulo', 'movements' => 5]);
-    expect($stats['airports']['first_time'])->toBeNull();
     expect($stats['airports']['points'])->toHaveCount(3);
 
     expect($stats['routes'])->count->toBe(3);
@@ -114,24 +113,38 @@ it('builds the stats document from flights and ATC sessions', function () {
 
     expect($stats['airline'])->toBe(['code' => 'TAM', 'flights' => 5]);
     expect($stats['archetype']['key'])->toBeIn(ArchetypeResolver::KEYS);
-    expect($stats['previous'])->toBeNull();
 });
 
-it('compares with the previous year and counts first-time airports', function () {
+it('leaves another year\'s recap out of the stats', function () {
     throwbackWith(year: 2025, flights: [
         ['SBGR', 'SBRJ', 'A320', '2025-05-01T12:00:00+00:00', 3000, '35000'],
     ]);
     $throwback = throwbackWith(year: 2026, flights: [
-        ['SBGR', 'SBRJ', 'A20N', '2026-05-01T12:00:00+00:00', 3000, '35000'],
         ['SBGR', 'LPPT', 'B77W', '2026-11-09T12:00:00+00:00', 36000, '39000'],
     ]);
 
     $stats = app(ThrowbackStatsCalculator::class)->calculate($throwback);
 
-    expect($stats['previous'])->toBe(['year' => 2025, 'online_seconds' => 3000, 'flights' => 1, 'airports' => 2]);
-    expect($stats['airports']['first_time'])
-        ->count->toBe(1)
-        ->latest->toMatchArray(['icao' => 'LPPT', 'city' => 'Lisbon', 'date' => '2026-11-09']);
+    expect($stats)->not->toHaveKey('previous')
+        ->and($stats['airports'])->not->toHaveKey('first_time')
+        ->and($stats['totals']['flights'])->toBe(1);
+});
+
+it('calls a member who mostly flies without a flight plan a free spirit', function () {
+    $flights = [];
+
+    foreach (range(1, 14) as $day) {
+        // Eight flights without a flight plan, six with one.
+        $flights[] = $day <= 8
+            ? ['NULL', 'NULL', 'NULL', sprintf('2026-03-%02dT12:00:00+00:00', $day), 3000, 'NULL']
+            : ['SBGR', 'SBRJ', 'A20N', sprintf('2026-03-%02dT12:00:00+00:00', $day), 3000, 'NULL'];
+    }
+
+    $stats = app(ThrowbackStatsCalculator::class)->calculate(throwbackWith(flights: $flights));
+
+    expect($stats['archetype']['key'])->toBe('free_spirit')
+        ->and($stats['totals']['flights'])->toBe(14)
+        ->and($stats['totals']['airports'])->toBe(2);
 });
 
 it('handles a member with no activity', function () {
@@ -148,7 +161,7 @@ it('picks an archetype from the traits', function (array $traits, string $expect
     $base = [
         'flights' => 100, 'flight_seconds' => 360000, 'atc_seconds' => 0, 'countries' => 3, 'types' => 4, 'active_days' => 60,
         'avg_leg_nm' => 500.0, 'night_share' => 0.2, 'dawn_share' => 0.1, 'weekend_share' => 0.3,
-        'wide_share' => 0.1, 'ga_share' => 0.1, 'top_route_share' => 0.1,
+        'wide_share' => 0.1, 'ga_share' => 0.1, 'top_route_share' => 0.1, 'no_plan_share' => 0.1,
     ];
 
     expect((new ArchetypeResolver)->resolve([...$base, ...$traits]))->toBe($expected);
@@ -156,6 +169,8 @@ it('picks an archetype from the traits', function (array $traits, string $expect
     'mostly controlling' => [['atc_seconds' => 900000], 'tower_voice'],
     'both sides' => [['atc_seconds' => 200000], 'double_agent'],
     'few flights' => [['flights' => 5], 'sunday_flyer'],
+    'mostly without a flight plan' => [['no_plan_share' => 0.5], 'free_spirit'],
+    'few flights, none with a flight plan' => [['flights' => 5, 'no_plan_share' => 1.0], 'sunday_flyer'],
     'many countries' => [['countries' => 14], 'globetrotter'],
     'long legs at night' => [['avg_leg_nm' => 2500.0, 'night_share' => 0.6], 'long_haul_night_owl'],
     'wide-bodies' => [['wide_share' => 0.7], 'heavy_hauler'],

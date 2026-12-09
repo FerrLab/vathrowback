@@ -59,26 +59,26 @@ The app runs at <http://localhost:8000>:
 | `/api/throwback/{cid}` | Throwback API (see below) |
 | `/horizon` | Queue dashboard (needs Redis) |
 
-### Load flights and airports
+### Load VATSIM data and airports
 
-Throwbacks read flights from the local `statsim_flights` table, so download them before members ask:
+Throwbacks are built from VATSIM's own data: every connection to the network and every flight plan filed in the year. VATSIM sends it as one archive (`vatsim-data-2026.tar.gz`), which has to be imported before members ask:
 
 ```bash
-php artisan statsim:download-flights
+php artisan vatsim:import /path/to/vatsim-data-2026.tar.gz
 ```
 
-This puts one job per day on the `statsim-downloads` queue, from January 1st of last year to today. The downloads have that queue to themselves, so a long download never holds back the recaps members are waiting for. The jobs are independent: Horizon downloads five days at a time (the single local worker, one), and a day that fails does not stop the others.
+The source can be the archive, a directory with its CSV files, one CSV file, or an `https` address of the archive (a Google Drive link shared with "anyone with the link" works). The archive is read as a stream and never unpacked on disk. A year is about 8 million connections and 13 million flight plans (1.5 GB of CSV), and takes about nine minutes to import.
 
-Each job fetches its day from StatSim's `Flights/Dates` endpoint in 6-hour windows and stores flights under their StatSim id, so running a day again never duplicates flights. StatSim answers `404` for a window it has no flights for: that is not a failed download, and the rest of the day is stored. Progress for each day is kept in `statsim_flight_downloads`.
+The archive holds two files, without header rows:
 
-Run the command again at any time. It skips the days that are done and queues all the others, including days a previous run left failed or pending. A day whose job is still waiting or running is never queued twice. Options:
+| File | Columns | Table |
+| --- | --- | --- |
+| `connections_<year>.csv` | connection id, callsign, CID, connected at, disconnected at (UTC) | `vatsim_connections` |
+| `flightplans_<year>.csv` | connection id (`0` when VATSIM recorded none), CID, flight rules, callsign, aircraft, departure, destination, filed at (UTC) | `vatsim_flight_plans` |
 
-- `--from=2025-06-01 --to=2025-06-30` to choose the days
-- `--force` to download days that are already done
+Import a newer archive of the same year at any time: nothing is duplicated. Connections are stored under VATSIM's id, and the flight plans of the period a file covers are replaced by the ones in the file. Each import is recorded in `vatsim_imports`, with the period it holds. One import runs at a time.
 
-The scheduler runs it every day at 00:30 UTC to pick up the previous day. A day takes about 12 seconds (roughly 15,000 flights).
-
-You can do the same from the admin panel: **Data → StatSim coverage** shows a calendar of the days downloaded, queued, failed and missing. **Download flights** queues a range of days, and a click on a day downloads that day again.
+You can do the same from the admin panel: **Data → VATSIM data** lists the imports, and **Import data** queues one from an address, on the `imports` queue.
 
 #### Airports
 
@@ -112,7 +112,7 @@ The **dashboard** opens with the **Recap pipeline**, which updates every ten sec
 - **A card for each stage** (received, queued, fetching, building): how many recaps are in it now, the average time a recap spends there, and how long the first one has been waiting. A stage whose first recap has been there for more than ten minutes is marked **Stuck**: that is also when the web app gives up waiting.
 - **Delivered:** in the last hour, the last 24 hours and the year.
 
-The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery. The stages also count last year's recaps (see [Last year's recap](#last-years-recap)); the wait of a new request counts this year's only, as the web app does.
+The averages come from the last 50 delivered recaps. They need the time a recap entered each stage (`queued_at`, `fetching_at`, `building_at`, `delivered_at`), which is recorded from this version on, so they are empty until the first delivery.
 
 **Public site**, right under the dashboard, has the switch that opens and closes the web app. While it is off, visitors get an "under construction" screen that sends them to @f3rrl4b on Instagram, instead of the landing page. It takes effect at once for new visits; a page that shows the construction screen opens by itself within a minute of the switch going back on. Only the web app is switched off: the API and the admin panel keep working. A new installation starts open.
 
@@ -122,12 +122,11 @@ Under **Data** in `/admin`:
 | --- | --- |
 | Throwbacks | Each member's throwback. The view page shows its stats, flights, ATC sessions and fetch tasks; **Recalculate stats** runs the calculation again |
 | Flights | The flights copied into throwbacks, across all members. Filter by CID, year, airport or aircraft, or list the ones without a distance |
-| ATC Sessions | The ATC sessions fetched for throwbacks. Filter by CID, year or facility |
-| StatSim flights | The raw download, for every member. It has millions of rows, so it has no search box: use the filters (CID, callsign, airport, dates) and **Apply** |
-| StatSim coverage | The calendar of downloaded days and the download button |
+| ATC Sessions | The ATC sessions read for throwbacks. Filter by CID, year or facility |
+| VATSIM data | The imports of VATSIM's data files, with the period each one holds, and the import button |
 | Airports | The airports table and its import |
 
-Flights, ATC sessions and StatSim flights are read-only.
+Flights, ATC sessions and VATSIM data are read-only.
 
 #### Where the code lives
 
@@ -135,12 +134,11 @@ Pages and resources only describe what is on screen. What they do is in services
 
 | Service | Does | Used by |
 | --- | --- | --- |
-| `StatsimDownloadService` | Queues days to download | `statsim:download-flights`, the coverage page |
-| `StatsimCoverageService` | Reads the downloaded days as a calendar | The coverage page |
+| `Vatsim\VatsimImporter` | Imports a VATSIM data file; `Vatsim\VatsimDataFiles` reads the archive | `vatsim:import`, the VATSIM data page |
+| `Vatsim\VatsimData` | Reads a member's flights and ATC sessions out of the imported data | `RunFetchTask` |
 | `QueuePaceService` | Measures how fast the queue moves, from the recaps delivered last | `GET /api/throwback/queue/pace` |
 | `ThrowbackPipelineService` | Reads the pipeline: recaps and times of each stage, deliveries, the wait of a new request | The dashboard |
 | `RecapTotalsService` | Adds up the delivered recaps of a year, with their flights and hours online | `GET /api/totals` |
-| `PreviousYearRecapService` | Builds last year's recap for a member who has none, and holds this year's back until the comparison is in | `ThrowbackService`, `ReleaseThrowback` |
 | `ThrowbackStatsService` | Stores a throwback's stats. `ThrowbackStatsCalculator` assembles them from one class per section in `app/Services/Stats` | `GenerateThrowbackStats`, `throwback:stats`, **Recalculate stats** |
 
 In `app/Filament`, buttons shared between pages are classes in `Actions/`, table filters in `Filters/`, and `Concerns/ReadOnlyResource` marks a resource as list-only.
@@ -148,13 +146,18 @@ In `app/Filament`, buttons shared between pages are classes in `Actions/`, table
 ## How a throwback is built
 
 1. The frontend calls `POST /api/throwback/{cid}`. A throwback is stored for the current year and `AssembleThrowback` is queued.
-2. The year is split into intervals, and a batch of fetch jobs runs on the `statsim` queue:
-   - **ATC sessions** come from the StatSim API (`https://api.statsim.net`).
-   - **Flights** are read from the `statsim_flights` table, which `statsim:download-flights` fills ahead of time.
+2. The year is split into intervals, and a batch of fetch jobs runs on the `fetch` queue. They read the member's connections from the imported VATSIM data (`App\Services\Vatsim\VatsimData`):
+   - **A connection as a controller is an ATC session** (a callsign with an underscore, such as `SBGR_TWR`; observers, supervisors and ATIS are left out).
+   - **Any other connection is a flight**, as long as the connection. Its airports and aircraft come from a flight plan: the latest one filed on that connection. When VATSIM recorded none for it (most flight plans carry no connection), the latest one the member filed under the same callsign while connected, or up to two hours before connecting. A connection without any flight plan is still a flight: it counts for the hours and the number of flights, with no airports or aircraft.
+   - **A reconnection continues the flight.** When the member comes back within 30 minutes under the same callsign and with the same flight plan (the same departure and destination, or no plan both times), the connections are one flight. Its time is the time connected, without the gap.
 3. When the batch finishes, the ranking jobs and `GenerateThrowbackStats` run, and the throwback moves to `done`. The moment is stored in `delivered_at`.
 4. The frontend polls `GET /api/throwback/{cid}` until `status` is `done`.
 
 Each CID gets one throwback per year. The year comes from `config/throwback.php`: it's the current year unless `THROWBACK_YEAR` is set in `.env`.
+
+### Delete all recaps
+
+**Data → Throwbacks → Delete all recaps** in the admin panel deletes every recap with its flights and ATC sessions, of every year, after you type `DELETE`. Use it after importing new VATSIM data, or after a change in how flights are read: members get a fresh recap the next time they ask. The imported VATSIM data and the airports are kept. It can't be undone.
 
 ### Stats
 
@@ -165,12 +168,11 @@ Each CID gets one throwback per year. The year comes from `config/throwback.php`
 | `totals` | Time online, airborne and on frequency, flights, distance, airports, countries, continents, active days |
 | `atc` | Home position, hours by facility (DEL, GND, TWR, APP, CTR), longest session, busiest month. `null` without ATC sessions |
 | `fleet` | Most flown types, aircraft groups, highest cruise |
-| `airports` | Home base, top departures and arrivals, continents, coordinates for the map, first-time airports |
+| `airports` | Home base, top departures and arrivals, continents, coordinates for the map |
 | `routes` | Top route, longest and shortest flights, the route network |
 | `rhythm` | Activity for each day of the year, flights per month, longest streak, favourite weekday, peak hour (UTC) |
 | `airline` | Most used callsign prefix |
 | `archetype` | The "pilot archetype" picked by `ArchetypeResolver` |
-| `previous` | Last year's totals, when the member has a throwback for that year |
 
 Durations are in seconds, distances in nautical miles (great circle between the airports), altitudes in feet. Countries, continents and distances need the airports table, so import the airports before members create throwbacks. The fields are documented in `apps/web/src/types/throwback.ts`; bump `ThrowbackStatsCalculator::VERSION` when one changes meaning.
 
@@ -194,16 +196,6 @@ php artisan throwback:stats 1234567  # one member
 
 Errors are returned as JSON. A non-numeric CID gives `422`.
 
-### Last year's recap
-
-A recap compares the year with the one before: hours, flights and airports, and the airports visited for the first time. That needs the member's recap of last year, so a member who has none gets it built along with this year's.
-
-- **It is queued first**, so its jobs are ahead of this year's and it is normally ready in time. It goes through the same pipeline as any recap.
-- **This year's recap waits for it.** A finished recap is held back while last year's is still being built, for three minutes at most, so it is delivered with the comparison in it. After three minutes it goes out without. When last year's recap then arrives, the comparison is added for the member's next visit.
-- **Only when last year's flights are all downloaded** (every day of that year on the StatSim coverage page). Otherwise nothing is built: a recap from part of the flights would make the comparison wrong.
-- **It doubles the work** for a member without a recap of last year: two recaps are built for one request.
-- **Last year's flight hours are less exact.** StatSim drops the position reports of older flights, which is what a flight's time is measured from. Such a flight is timed by the take-off and landing StatSim keeps with it (about two flights in three have both), and counts as two hours otherwise. The numbers of flights and airports are exact.
-
 ### Estimated wait
 
 The web app tells a waiting member when their turn should come: their position in the queue times the pace of the queue. The pace is measured from the recaps delivered last, not assumed.
@@ -221,10 +213,10 @@ The queues are in Redis (`QUEUE_CONNECTION=redis`). The app uses three, named in
 | Queue | What runs on it | Horizon, in production |
 | --- | --- | --- |
 | `default` | Everything quick: rankings, stats, the airports import | Up to 10 at a time |
-| `statsim` | The fetch jobs of a recap, which ask StatSim for one member's flights and ATC sessions | **Up to 40 at a time** (`HORIZON_STATSIM_PROCESSES`), four of them always ready. See [Sizing](#sizing) |
-| `statsim-downloads` | The download of whole days of StatSim flights | **5 at a time** |
+| `fetch` | The fetch jobs of a recap, which read one member's flights and ATC sessions out of the VATSIM data | **Up to 40 at a time** (`HORIZON_FETCH_PROCESSES`), four of them always ready. See [Sizing](#sizing) |
+| `imports` | The import of a VATSIM data file | **One at a time** |
 
-`composer dev` and `pnpm dev` run a single `queue:listen` worker on all three (`--queue=default,statsim,statsim-downloads`, in that order of priority), which is enough locally. Use `php artisan queue:monitor redis:default,redis:statsim,redis:statsim-downloads` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs one supervisor per queue (`config/horizon.php`):
+`composer dev` and `pnpm dev` run a single `queue:listen` worker on all three (`--queue=default,fetch,imports`, in that order of priority), which is enough locally. Use `php artisan queue:monitor redis:default,redis:fetch,redis:imports` to see what's waiting. Horizon doesn't run on Windows (it needs `pcntl`). In production, use Horizon, which runs one supervisor per queue (`config/horizon.php`):
 
 ```bash
 php artisan horizon
@@ -247,10 +239,10 @@ php artisan recap:clear-queues
 This empties the three queues and resets what was waiting on them, which removing the jobs alone does not do:
 
 - **Recaps in progress are deleted**, with what they had fetched. Their jobs are gone, so they would never finish, and their members could not ask for a new one.
-- **StatSim days marked as queued or downloading are freed.** They go back to "not downloaded" on the coverage calendar (or to what an earlier download had finished), and can be queued again at once.
+- **Imports of VATSIM data that were queued or running are marked as failed**, and can be started again at once. What they had already stored stays, and the next import of the same file completes it.
 - **Batches that never finished are removed.**
 
-It first lists what is waiting and asks for confirmation; `--force` skips the question (needed where nobody can answer, such as `docker exec` without `-it`). Finished recaps, downloaded days and failed jobs are not touched. A job that a worker has already started runs to its end.
+It first lists what is waiting and asks for confirmation; `--force` skips the question (needed where nobody can answer, such as `docker exec` without `-it`). Finished recaps, imported data and failed jobs are not touched. A job that a worker has already started runs to its end.
 
 ## Tests and code style
 
@@ -275,17 +267,15 @@ vendor/bin/pint
 | `DB_CONNECTION` and `DB_*` | The PostgreSQL database |
 | `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | Redis |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | All `redis` |
-| `STATSIM_API_KEY` | StatSim API key, sent as `X-API-Key` (required by the StatSim API) |
 
 Everything else has a working default in `config/`. These are the optional settings you are most likely to want; add them to `.env` when you need them:
 
 | Variable | Purpose |
 | --- | --- |
-| `STATSIM_FLIGHT_WINDOW_HOURS` | Hours per `Flights/Dates` request when downloading a day (default 6) |
 | `THROWBACK_YEAR` | Year new throwbacks cover (defaults to the current year) |
 | `RECAP_WEB_URL` | The public site the home page redirects to (defaults to `https://vatrecap.ferrlab.com`) |
 | `RECAP_PACE_SAMPLE` | How many of the last delivered recaps the [estimated wait](#estimated-wait) is measured from (default 20) |
-| `HORIZON_STATSIM_PROCESSES` | How many fetch jobs of recaps Horizon runs at once in production (default 40). Read [Sizing](#sizing) before raising it |
+| `HORIZON_FETCH_PROCESSES` | How many fetch jobs of recaps Horizon runs at once in production (default 40). Read [Sizing](#sizing) before raising it |
 | `APP_NAME` | Name in page titles and the admin panel (defaults to `VATSIM Recap`) |
 | `LOG_CHANNEL`, `LOG_LEVEL` | Where logs go and how much (default: `storage/logs/laravel.log`, `debug`) |
 | `SENTRY_LARAVEL_DSN` | Error reporting with Sentry (optional) |
@@ -335,7 +325,6 @@ You have to provide the rest:
 | `APP_URL` | The public address of the API: `https://api.vatrecap.ferrlab.com` |
 | `DB_CONNECTION` and `DB_*` | `pgsql`, as in `.env.example`. The image has the MySQL driver too |
 | `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | The sessions, the cache, the queues and Horizon |
-| `STATSIM_API_KEY` | See [Configuration](#configuration) |
 
 ### What happens when a container starts
 
@@ -359,18 +348,18 @@ A starting point for each container. The numbers for the queue container are wor
 | Scheduler (`php artisan schedule:work`) | 50m / 500m | 128 Mi / 256 Mi | Exactly one |
 | Site (`vatrecap-frontend`, nginx) | 50m / 200m | 32 Mi / 128 Mi | Two |
 
-**The queue container.** Its size follows `HORIZON_STATSIM_PROCESSES` (default 40):
+**The queue container.** Its size follows `HORIZON_FETCH_PROCESSES` (default 40):
 
-- **Memory: 2 Gi, plus 100 Mi for each statsim process.** A worker holds about 50 MB of PHP memory after it starts and does not grow with the flights it reads, and the process around it adds to that. The 2 Gi are for Horizon itself, the ten workers of the `default` queue and the nightly download of flights, whose workers are the heavy ones (up to 512 MB each, five at most).
-- **CPU: little.** A statsim worker waits about a second for each answer from StatSim and spends under a millisecond of CPU on it. The CPU goes to the stats jobs and the download of flights.
-- **More containers, more capacity.** `maxProcesses` counts for each `php artisan horizon` that runs, so a second container is 40 more statsim processes. It also brings its own workers for the other two queues: with two containers, ten days of flights download at a time, not five.
+- **Memory: 2 Gi, plus 100 Mi for each fetch process.** A worker holds about 50 MB of PHP memory after it starts and does not grow with the flights it reads, and the process around it adds to that. The 2 Gi are for Horizon itself, the ten workers of the `default` queue and the import of VATSIM data (one worker, up to 512 MB).
+- **CPU.** A fetch job is a few queries on the imported data and the rows it writes. The CPU goes to those, to the stats jobs and, while one runs, to an import.
+- **More containers, more capacity.** `maxProcesses` counts for each `php artisan horizon` that runs, so a second container is 40 more fetch processes. It also brings its own workers for the other two queues.
 
 **What more processes cost outside the container:**
 
-- **StatSim: nothing that holds the number back.** Each process makes one request at a time, and an answer takes about a second: 40 processes are up to 40 requests a second. StatSim has essentially no limit on requests. Only when it is down or slow do fetch jobs fail and recaps get lost, whatever the number of processes.
-- **PostgreSQL connections.** One for each worker: 10 + 40 + 5 for each queue container, plus the web containers. `max_connections` has to cover them. PostgreSQL's default is 100; production allows 5000.
+- **PostgreSQL connections.** One for each worker: 10 + 40 + 1 for each queue container, plus the web containers. `max_connections` has to cover them. PostgreSQL's default is 100; production allows 5000.
+- **PostgreSQL disk.** A year of VATSIM data is about 3.4 GB of tables and indexes (1.1 GB of connections, 2.3 GB of flight plans).
 
-**What it buys.** A recap is one request to StatSim for each flight of the member's year, plus twelve for the ATC sessions. A member who flew at least ten times in the year has about 130 flights on average (half of them have fewer than 61), so a recap is about 140 seconds of work, spread over the processes. Forty processes deliver up to about 17 recaps a minute. Ten delivered about 4.
+These numbers were measured when a fetch job asked StatSim for every flight, and waited about a second for each answer. Reading the imported data is much quicker, so the default of 40 processes is likely more than the queue needs: measure on the first busy day and lower it if so.
 
 ### Things to know
 

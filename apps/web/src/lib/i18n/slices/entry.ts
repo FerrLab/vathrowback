@@ -80,10 +80,6 @@ const en = {
         title: 'Guess while you hold',
         text: 'The queue is now a holding pattern with a mini-game. Your answer is revealed mid-replay.',
       },
-      compare: {
-        title: 'You vs your {year}',
-        text: 'Flew last year too? See how your hours, flights and airports moved.',
-      },
       share: {
         title: 'Share studio',
         text: 'Five sizes and three themes, ready for stories, feeds and Discord.',
@@ -217,10 +213,6 @@ const pt: typeof en = {
       game: {
         title: 'Um palpite na espera',
         text: 'A fila virou um circuito de espera com minigame. A resposta aparece no meio do replay.',
-      },
-      compare: {
-        title: 'Você contra o seu {year}',
-        text: 'Voou no ano passado também? Veja como suas horas, voos e aeroportos mudaram.',
       },
       share: {
         title: 'Estúdio de compartilhamento',

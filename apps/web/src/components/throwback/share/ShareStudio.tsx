@@ -12,7 +12,7 @@ import { ShareActions, type ImageAction } from './ShareActions';
 import { ShareCard } from './ShareCard';
 import { CaptionField, IncludeOptions, SECTION_LABEL, ThemePills } from './StudioControls';
 import { buildCardModel, defaultCaption, type ShareOptions } from './cardModel';
-import { canCopyImages, canShareImages, copyImage, copyText, downloadImage, imageFileName, prepareExport, renderCardImage, shareImage } from './exportImage';
+import { canCopyImages, canShare, canShareImages, copyImage, copyText, downloadImage, imageFileName, inAppBrowser, openInBrowser, prepareExport, renderCardImage, shareImage, shareLink } from './exportImage';
 import { exportSize, formatById, type ShareFormatId } from './formats';
 import { themeById, type ShareThemeId } from './themes';
 
@@ -40,13 +40,14 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
   // Null until the member types in the caption field: until then the caption follows the data and the language.
   const [editedCaption, setEditedCaption] = useState<string | null>(null);
   const [busy, setBusy] = useState<ImageAction | null>(null);
-  const [support] = useState(() => ({ share: canShareImages(), copyImage: canCopyImages() }));
+  const [support] = useState(() => ({ share: canShare(), shareImage: canShareImages(), copyImage: canCopyImages(), inApp: inAppBrowser() }));
 
   const format = formatById(formatId);
   const theme = themeById(themeId);
   const model = buildCardModel(data, stats, options, t, language);
   const caption = editedCaption ?? defaultCaption(data, stats, t, language);
   const fileName = imageFileName(data.year, model.cid, formatId);
+  const link = `${window.location.origin}/?cid=${data.cid}`;
 
   // The card that gets exported: same component as the preview, unscaled and off screen.
   const exportRef = useRef<HTMLDivElement>(null);
@@ -90,15 +91,16 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
 
   const share = () =>
     run('share', async () => {
+      const title = fill(copy.shareTitle, { year: data.year });
       const wasBuilt = built.current?.key === cardKey;
-      const image = await buildImage();
-      const outcome = await shareImage(image, fileName, caption, fill(copy.shareTitle, { year: data.year })).catch((error) => {
+      // Sheets that take no files (Firefox, in-app browsers) get the caption and the link, without waiting for the image.
+      const outcome = await (support.shareImage ? shareImage(await buildImage(), fileName, caption, title) : shareLink(link, caption, title)).catch((error) => {
         console.error('Share studio:', error);
         return 'failed' as const;
       });
 
       // A browser refuses the sheet when building the image outlived the tap. The image is ready now, so the next tap opens it at once.
-      if (outcome === 'blocked' && !wasBuilt) toast(copy.toasts.shareReady);
+      if (outcome === 'blocked' && support.shareImage && !wasBuilt) toast(copy.toasts.shareReady);
       else if (outcome === 'blocked' || outcome === 'failed') toast.error(copy.toasts.shareFailed);
     });
 
@@ -177,8 +179,10 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
               busy={busy}
               onSave={save}
               onShare={support.share ? share : undefined}
+              // Instagram and the like have no share sheet: their members get a way out to the phone's browser instead.
+              onOpenInBrowser={!support.share && support.inApp ? () => openInBrowser(link, support.inApp!) : undefined}
               onCopyImage={support.copyImage ? copyCard : undefined}
-              onCopyLink={() => copyToClipboard(`${window.location.origin}/?cid=${data.cid}`, copy.toasts.linkCopied)}
+              onCopyLink={() => copyToClipboard(link, copy.toasts.linkCopied)}
               className="order-5 mt-auto lg:order-none"
             />
           </div>

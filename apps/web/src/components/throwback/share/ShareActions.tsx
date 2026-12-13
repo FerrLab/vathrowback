@@ -12,6 +12,8 @@ interface ShareActionsProps {
   onSave: () => void;
   /** Left out when the device has no share sheet for files. */
   onShare?: () => void;
+  /** Given in the browsers built into social apps, which have no share sheet: takes "Share to…"'s place. */
+  onOpenInBrowser?: () => void;
   /** Left out when the browser cannot put images on the clipboard. */
   onCopyImage?: () => void;
   onCopyLink: () => void;
@@ -21,8 +23,9 @@ interface ShareActionsProps {
 /**
  * Save, share, copy. Phones show "Share to…" beside "Copy link" as in the phone design;
  * wide screens show "Copy image" and "Copy link", with "Share to…" underneath when it exists.
+ * In-app browsers (Instagram…) show "Open in browser" in its place, with a line on why.
  */
-export function ShareActions({ busy, onSave, onShare, onCopyImage, onCopyLink, className }: ShareActionsProps) {
+export function ShareActions({ busy, onSave, onShare, onOpenInBrowser, onCopyImage, onCopyLink, className }: ShareActionsProps) {
   const { t } = useTranslation();
   const copy = t.share.actions;
   const waiting = busy !== null;
@@ -40,6 +43,15 @@ export function ShareActions({ busy, onSave, onShare, onCopyImage, onCopyLink, c
           </>
         )}
       </PillButton>
+
+      {onOpenInBrowser && (
+        <>
+          <PillButton variant="secondary" fullWidth disabled={waiting} onClick={onOpenInBrowser}>
+            {copy.openInBrowser}
+          </PillButton>
+          <p className="text-center text-[13px] font-medium text-tb-muted">{copy.inAppHint}</p>
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         {onShare && (

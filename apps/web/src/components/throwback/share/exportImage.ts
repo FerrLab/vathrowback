@@ -63,14 +63,50 @@ export function downloadImage(image: Blob, fileName: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** True when the share sheet of this device accepts image files. */
-export function canShareImages(): boolean {
-  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
+/** True when the device has a share sheet. Some take only text and links: then the caption and link go instead of the image. */
+export function canShare(): boolean {
+  return typeof navigator.share === 'function';
+}
+
+/** The PNG signature: some share sheets refuse an empty file, so the probe carries a few bytes. */
+const PROBE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function acceptsFiles(files: File[]): boolean {
+  if (typeof navigator.canShare !== 'function') return false;
   try {
-    return navigator.canShare({ files: [new File([], 'card.png', { type: 'image/png' })] });
+    return navigator.canShare({ files });
   } catch {
     return false;
   }
+}
+
+/** True when the share sheet of this device accepts image files. */
+export function canShareImages(): boolean {
+  return canShare() && acceptsFiles([new File([PROBE], 'card.png', { type: 'image/png' })]);
+}
+
+/**
+ * The browser built into a social app (Instagram, Facebook, Threads, TikTok…), and the phone it runs on.
+ * Those browsers have no share sheet, and their downloads often go nowhere: the member is better off in Chrome or Safari.
+ */
+export function inAppBrowser(): 'android' | 'ios' | null {
+  const agent = navigator.userAgent;
+  if (!/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Barcelona|musical_ly|BytedanceWebview|LinkedInApp|Snapchat|Twitter/i.test(agent)) return null;
+  if (/Android/i.test(agent)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(agent)) return 'ios';
+  return null;
+}
+
+/**
+ * Leave the in-app browser for the phone's own. Android: an intent for Chrome, back to the same page when it is missing.
+ * iOS 17 and later: the Safari scheme, which the app hands to Safari.
+ */
+export function openInBrowser(url: string, platform: 'android' | 'ios'): void {
+  const target = new URL(url);
+  window.location.href =
+    platform === 'android'
+      ? `intent://${target.host}${target.pathname}${target.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
+      : `x-safari-${url}`;
 }
 
 /** True when images can be written to the clipboard. */
@@ -80,23 +116,33 @@ export function canCopyImages(): boolean {
 
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : '');
 
+export type ShareOutcome = 'shared' | 'dismissed' | 'blocked';
+
 /**
- * Open the share sheet with the image and the caption.
  * "dismissed": the member closed the sheet. "blocked": the browser refused, which happens when
  * the tap that asked for it is no longer fresh (the image took too long to build).
  */
-export async function shareImage(image: Blob, fileName: string, text: string, title: string): Promise<'shared' | 'dismissed' | 'blocked'> {
-  const files = [new File([image], fileName, { type: 'image/png' })];
-  const withCaption: ShareData = { files, text, title };
-
+async function openShareSheet(data: ShareData): Promise<ShareOutcome> {
   try {
-    await navigator.share(navigator.canShare(withCaption) ? withCaption : { files });
+    await navigator.share(data);
     return 'shared';
   } catch (error) {
     if (errorName(error) === 'AbortError') return 'dismissed';
     if (errorName(error) === 'NotAllowedError') return 'blocked';
     throw error;
   }
+}
+
+/** Open the share sheet with the image and the caption, or the image alone when the sheet takes no caption with it. */
+export function shareImage(image: Blob, fileName: string, text: string, title: string): Promise<ShareOutcome> {
+  const files = [new File([image], fileName, { type: 'image/png' })];
+  const withCaption: ShareData = { files, text, title };
+  return openShareSheet(acceptsFiles(files) && navigator.canShare(withCaption) ? withCaption : { files });
+}
+
+/** Open the share sheet with the caption and the link, for sheets that take no files. */
+export function shareLink(url: string, text: string, title: string): Promise<ShareOutcome> {
+  return openShareSheet({ title, text, url });
 }
 
 /** Put the image on the clipboard. Takes the image while it is still being built: see below. */

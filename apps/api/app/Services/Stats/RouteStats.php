@@ -31,6 +31,7 @@ class RouteStats
             ->values();
 
         // Only flights between two known, different airports have a distance to compare.
+        // The longest flight is the one with the most hours, not the most miles: distance only breaks a tie.
         $measured = $legs->filter(fn ($flight) => $flight['distance'] > 0 && $flight['dep'] !== $flight['dest']);
         $top = $routes->first();
 
@@ -42,7 +43,7 @@ class RouteStats
                 'destination_name' => $this->airports->find($top['destination'])['name'] ?? null,
                 'share' => round($top['count'] / max(1, $legs->count()), 2),
             ] : null,
-            'longest' => $this->leg($measured->sortByDesc('distance')->first()),
+            'longest' => $this->leg($measured->sortBy([['seconds', 'desc'], ['distance', 'desc']])->first()),
             'shortest' => $this->leg($measured->sortBy('distance')->first()),
             'network' => $routes->take(self::NETWORK_ROUTES)->map(fn ($route) => [
                 'departure' => $route['departure'],

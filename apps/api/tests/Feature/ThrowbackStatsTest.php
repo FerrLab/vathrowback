@@ -115,6 +115,16 @@ it('builds the stats document from flights and ATC sessions', function () {
     expect($stats['archetype']['key'])->toBeIn(ArchetypeResolver::KEYS);
 });
 
+it('picks the longest flight by hours, not by miles', function () {
+    $stats = app(ThrowbackStatsCalculator::class)->calculate(throwbackWith(flights: [
+        ['SBGR', 'LPPT', 'B77W', '2026-07-01T02:00:00+00:00', 36000, '41000'],
+        ['SBGR', 'SBRJ', 'C172', '2026-07-02T02:00:00+00:00', 40000, '8000'],
+    ]));
+
+    expect($stats['routes']['longest'])->toMatchArray(['departure' => 'SBGR', 'destination' => 'SBRJ', 'seconds' => 40000]);
+    expect($stats['routes']['shortest'])->toMatchArray(['departure' => 'SBGR', 'destination' => 'SBRJ']);
+});
+
 it('leaves another year\'s recap out of the stats', function () {
     throwbackWith(year: 2025, flights: [
         ['SBGR', 'SBRJ', 'A320', '2025-05-01T12:00:00+00:00', 3000, '35000'],

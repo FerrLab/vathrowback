@@ -173,6 +173,8 @@
 
 @layer base {
   :root {
+    /* Dark by design. Without it, Edge's dark mode for websites repaints the light parts of the cards (hero number, pills, badges). See index.html. */
+    color-scheme: dark;
     --background: 232 65% 12%;
     --foreground: 0 0% 100%;
     --card: 233 59% 19%;

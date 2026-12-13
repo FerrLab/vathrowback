@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { ThrowbackData, ThrowbackStats } from '@/types/throwback';
 import { cn } from '@/lib/utils';
@@ -8,11 +8,12 @@ import { soundManager } from '@/lib/sounds';
 import { BrandLockup, ChevronLeftIcon, IconButton } from '../primitives';
 import { CardPreview } from './CardPreview';
 import { FormatTabs } from './FormatTabs';
+import { HeldImage } from './HeldImage';
 import { ShareActions, type ImageAction } from './ShareActions';
 import { ShareCard } from './ShareCard';
 import { CaptionField, IncludeOptions, SECTION_LABEL, ThemePills } from './StudioControls';
 import { buildCardModel, defaultCaption, type ShareOptions } from './cardModel';
-import { canCopyImages, canShare, canShareImages, copyImage, copyText, downloadImage, imageFileName, inAppBrowser, openInBrowser, prepareExport, renderCardImage, shareImage, shareLink } from './exportImage';
+import { canCopyImages, canShare, canShareImages, copyImage, copyText, downloadImage, imageDataUrl, imageFileName, inAppBrowser, openInBrowser, prepareExport, renderCardImage, shareImage, shareLink } from './exportImage';
 import { exportSize, formatById, type ShareFormatId } from './formats';
 import { themeById, type ShareThemeId } from './themes';
 
@@ -40,6 +41,8 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
   // Null until the member types in the caption field: until then the caption follows the data and the language.
   const [editedCaption, setEditedCaption] = useState<string | null>(null);
   const [busy, setBusy] = useState<ImageAction | null>(null);
+  // The card shown full screen for a long press, in browsers that drop downloads.
+  const [heldImage, setHeldImage] = useState<string | null>(null);
   const [support] = useState(() => ({ share: canShare(), shareImage: canShareImages(), copyImage: canCopyImages(), inApp: inAppBrowser() }));
 
   const format = formatById(formatId);
@@ -84,6 +87,11 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
 
   const save = () =>
     run('save', async () => {
+      // Instagram's browser and the like drop downloads: show the card, to be saved with a long press.
+      if (support.inApp) {
+        setHeldImage(await imageDataUrl(await buildImage()));
+        return;
+      }
       downloadImage(await buildImage(), fileName);
       soundManager.playSuccess();
       toast.success(copy.toasts.saved);
@@ -119,6 +127,8 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
       toast.error(copy.toasts.copyFailed);
     }
   };
+
+  const closeHeldImage = useCallback(() => setHeldImage(null), []);
 
   const chooseFormat = (next: ShareFormatId) => {
     if (next !== formatId) soundManager.playClick();
@@ -188,6 +198,8 @@ export function ShareStudio({ data, stats, onBack }: ShareStudioProps) {
           </div>
         </main>
       </div>
+
+      {heldImage && <HeldImage src={heldImage} alt={fill(copy.shareTitle, { year: data.year })} onClose={closeHeldImage} />}
 
       {/* Source of the exported image. Clipped to nothing, but laid out at full size: html-to-image needs real boxes. */}
       <div aria-hidden="true" className="pointer-events-none fixed left-0 top-0 size-0 overflow-hidden">

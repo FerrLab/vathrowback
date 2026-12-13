@@ -13,14 +13,15 @@ use Filament\Widgets\View\WidgetsIconAlias;
 
 class ThrowbacksOverTimeWidget extends ChartWidget
 {
-    // protected static ?string $heading = 'Throwbacks over time';
+    /** Without a heading the widget has no header, so the interval filter has nowhere to show. */
+    protected ?string $heading = 'Throwbacks over time';
 
     protected int|string|array $columnSpan = 'full';
 
     /** Last on the dashboard. */
     protected static ?int $sort = 3;
 
-    public ?string $filter = 'day';
+    public ?string $filter = 'hour';
 
     public function getFiltersSchema(): Schema
     {
@@ -51,7 +52,7 @@ class ThrowbacksOverTimeWidget extends ChartWidget
 
     protected function getData(): array
     {
-        $interval = $this->filter ?? 'day';
+        $interval = $this->filter ?? 'hour';
 
         switch ($interval) {
             case 'hour':

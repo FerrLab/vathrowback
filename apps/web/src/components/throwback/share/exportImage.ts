@@ -63,6 +63,19 @@ export function downloadImage(image: Blob, fileName: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/**
+ * The image as a data: URL, to be shown on the page and saved with a long press where downloads go nowhere.
+ * In-app browsers save a data: image where a blob: one fails.
+ */
+export function imageDataUrl(image: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(image);
+  });
+}
+
 /** True when the device has a share sheet. Some take only text and links: then the caption and link go instead of the image. */
 export function canShare(): boolean {
   return typeof navigator.share === 'function';

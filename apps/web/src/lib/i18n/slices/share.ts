@@ -47,14 +47,9 @@ const en = {
     share: 'Share to…',
     copyImage: 'Copy image',
     copyLink: 'Copy link',
-    openInBrowser: 'Open in browser',
-    inAppHint: "This app's browser can't share images. Open the page in your browser to share it.",
+    openInBrowser: 'Open in browser to share',
+    inAppHint: "This app's browser can't save or share images. If the button does nothing, open the app's ••• menu and choose to open in your browser.",
     busy: 'Preparing…',
-  },
-  heldImage: {
-    hint: 'Press and hold the image, then save it to your photos.',
-    done: 'Done',
-    close: 'Close',
   },
   toasts: {
     saved: 'Image ready for departure. Check your downloads.',
@@ -162,14 +157,9 @@ const pt: typeof en = {
     share: 'Compartilhar…',
     copyImage: 'Copiar imagem',
     copyLink: 'Copiar link',
-    openInBrowser: 'Abrir no navegador',
-    inAppHint: 'O navegador deste app não compartilha imagens. Abra a página no seu navegador para compartilhar.',
+    openInBrowser: 'Abrir no navegador para compartilhar',
+    inAppHint: 'O navegador deste app não salva nem compartilha imagens. Se o botão não fizer nada, abra o menu ••• do app e escolha abrir no navegador.',
     busy: 'Preparando…',
-  },
-  heldImage: {
-    hint: 'Toque e segure a imagem, depois salve nas suas fotos.',
-    done: 'Pronto',
-    close: 'Fechar',
   },
   toasts: {
     saved: 'Imagem pronta para decolar. Confira seus downloads.',

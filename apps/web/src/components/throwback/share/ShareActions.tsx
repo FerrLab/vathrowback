@@ -12,7 +12,7 @@ interface ShareActionsProps {
   onSave: () => void;
   /** Left out when the device has no share sheet for files. */
   onShare?: () => void;
-  /** Given in the browsers built into social apps, which have no share sheet: takes "Share to…"'s place. */
+  /** Given in the browsers built into social apps, which can neither save nor share images: then it is the only action. */
   onOpenInBrowser?: () => void;
   /** Left out when the browser cannot put images on the clipboard. */
   onCopyImage?: () => void;
@@ -23,12 +23,23 @@ interface ShareActionsProps {
 /**
  * Save, share, copy. Phones show "Share to…" beside "Copy link" as in the phone design;
  * wide screens show "Copy image" and "Copy link", with "Share to…" underneath when it exists.
- * In-app browsers (Instagram…) show "Open in browser" in its place, with a line on why.
+ * In-app browsers (Instagram…) show only "Open in browser to share", with a line on why.
  */
 export function ShareActions({ busy, onSave, onShare, onOpenInBrowser, onCopyImage, onCopyLink, className }: ShareActionsProps) {
   const { t } = useTranslation();
   const copy = t.share.actions;
   const waiting = busy !== null;
+
+  if (onOpenInBrowser) {
+    return (
+      <div className={cn('flex flex-col gap-2.5', className)}>
+        <PillButton size="lg" fullWidth onClick={onOpenInBrowser}>
+          {copy.openInBrowser}
+        </PillButton>
+        <p className="text-center text-[13px] font-medium text-tb-muted">{copy.inAppHint}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={cn('flex flex-col gap-2.5', className)}>
@@ -43,15 +54,6 @@ export function ShareActions({ busy, onSave, onShare, onOpenInBrowser, onCopyIma
           </>
         )}
       </PillButton>
-
-      {onOpenInBrowser && (
-        <>
-          <PillButton variant="secondary" fullWidth disabled={waiting} onClick={onOpenInBrowser}>
-            {copy.openInBrowser}
-          </PillButton>
-          <p className="text-center text-[13px] font-medium text-tb-muted">{copy.inAppHint}</p>
-        </>
-      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         {onShare && (

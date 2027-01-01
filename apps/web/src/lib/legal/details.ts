@@ -12,13 +12,14 @@ export const LEGAL_DETAILS = {
   operator: 'FerrLab',
   operatorUrl: 'https://ferrlab.com',
   /** The company behind that name, as registered in Brazil (razão social and CNPJ). */
-  legalName: '60921973 KEWYN DA COSTA FERREIRA',
-  registration: '60.921.973/0001-95',
+  legalName: 'KEWYN DA COSTA FERREIRA LTDA',
+  // TODO: fill in the CNPJ of the new company before publishing.
+  registration: '[preencher]',
   site: 'vatrecap.ferrlab.com',
   /** Where members write about their data or the terms. */
   contactEmail: CONTACT_EMAIL,
   /** The day these texts take effect (YYYY-MM-DD), shown at the top of both pages. */
-  effectiveDate: '2026-12-06',
+  effectiveDate: '2027-01-01',
 };
 
 const GOVERNING_LAW: Record<Language, string> = {

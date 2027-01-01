@@ -14,7 +14,7 @@ export const privacy: Record<Language, LegalDocument> = {
       {
         heading: 'Who runs Recap',
         body: [
-          'Recap ({site}) is run by {operator}, the trading name of {legalName}, a company registered in Brazil under CNPJ {registration}. It decides how the data described here is used.',
+          'Recap ({site}) is run by {operator}, the trading name of {legalName}, a company registered in Brazil under CNPJ {registration}. {legalName} is the controller of the personal data described here: it decides how that data is used.',
           'For any question or request about your data, write to {email}.',
         ],
       },
@@ -98,7 +98,7 @@ export const privacy: Record<Language, LegalDocument> = {
       {
         heading: 'Quem opera o Recap',
         body: [
-          'O Recap ({site}) é operado pela {operator}, nome fantasia de {legalName}, empresa registrada no Brasil sob o CNPJ {registration}. É ela quem decide como os dados descritos aqui são usados.',
+          'O Recap ({site}) é operado pela {operator}, nome fantasia de {legalName}, empresa registrada no Brasil sob o CNPJ {registration}. A {legalName} é a controladora dos dados pessoais descritos aqui: é ela quem decide como eles são usados.',
           'Para qualquer dúvida ou pedido sobre os seus dados, escreva para {email}.',
         ],
       },
